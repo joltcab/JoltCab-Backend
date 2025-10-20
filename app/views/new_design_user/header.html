@@ -21,10 +21,15 @@
 <body>
 	
 	<header>
-		<div class="top shadownone">
+		<div class="top shadownone" style="background-color: #000; border-bottom: 1px solid #333;">
 			<div class="container">
 				<div class="top_l">
-					<h1><a href="/">JoltCab</a></h1>
+					<h1 style="display: flex; align-items: center; gap: 12px;">
+						<a href="/" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
+							<img src="/web_images/title_image.png" alt="JoltCab Logo" style="width: 40px; height: 40px; border-radius: 50%;" />
+							<span style="color: #fff; font-size: 24px; font-weight: 700;">JoltCab</span>
+						</a>
+					</h1>
 					<div class="menu">
 						<!-- <ul>
 							<% if(typeof page_type != 'undefined' && page_type == 1){ %>
@@ -68,14 +73,14 @@
 				</div>
 				<div class="top_r">
 					<div class="menu2">
-						<ul>
-							<li><a href="#">HELP</a></li>
-							<% if(typeof page_type != 'undefined' && page_type == 3){ %>
-							<li class="active">
-								<% } else { %>
+						<ul style="display: flex; align-items: center; gap: 20px;">
+							<li><a href="#" style="color: #fff;">HELP</a></li>
 							<li>
-								<% } %>
-							<a href="/login">SIGN IN</a></li>
+								<a href="/login" style="color: #fff; padding: 8px 20px; border: 1px solid #fff; border-radius: 4px; text-decoration: none; transition: all 0.3s;" onmouseover="this.style.backgroundColor='#fff'; this.style.color='#000';" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#fff';">SIGN IN</a>
+							</li>
+							<li>
+								<a href="/login#signup" style="color: #000; background-color: #fff; padding: 8px 20px; border-radius: 4px; text-decoration: none; font-weight: 600; transition: all 0.3s;" onmouseover="this.style.backgroundColor='#e0e0e0';" onmouseout="this.style.backgroundColor='#fff';">SIGN UP</a>
+							</li>
 						</ul>
 					</div>
 					<!-- <div class="map">
