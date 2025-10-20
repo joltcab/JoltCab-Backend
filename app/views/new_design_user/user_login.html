@@ -43,6 +43,50 @@
 		.hero-image img { width: 100%; height: 100%; object-fit: cover; }
 		@media (max-width: 1024px) { .hero-grid { grid-template-columns: 1fr; gap: 40px; } .hero-content h1 { font-size: 42px; } .hero-image { height: 400px; } }
 		@media (max-width: 768px) { .hero-content h1 { font-size: 36px; } .hero-content h1 span { font-size: 32px; } .date-time-grid { grid-template-columns: 1fr; } }
+		/* Features Section */
+		.features-section { padding: 100px 20px; background: #fff; }
+		.features-container { max-width: 1400px; margin: 0 auto; }
+		.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 60px; margin-bottom: 60px; }
+		.feature-card { text-align: left; }
+		.feature-icon { width: 64px; height: 64px; margin-bottom: 24px; }
+		.feature-card h3 { font-size: 24px; font-weight: 700; color: #000; margin: 0 0 16px; }
+		.feature-card p { font-size: 16px; line-height: 1.6; color: #545454; margin: 0; }
+		.cta-button { display: inline-flex; align-items: center; gap: 12px; padding: 16px 32px; background: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; transition: all 0.3s; }
+		.cta-button:hover { background: #333; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+		.cta-button i { font-size: 18px; }
+		/* Drive Section */
+		.drive-section { padding: 120px 20px; background: linear-gradient(135deg, #000 0%, #1a1a1a 100%); color: #fff; text-align: center; }
+		.drive-content { max-width: 800px; margin: 0 auto; }
+		.drive-content h2 { font-size: 48px; font-weight: 800; line-height: 1.2; margin: 0 0 24px; }
+		.drive-content h2 span { display: block; font-size: 36px; font-weight: 600; color: #b3b3b3; margin-bottom: 12px; }
+		.drive-content p { font-size: 18px; line-height: 1.6; color: #e0e0e0; margin: 0 0 40px; }
+		.cta-button-white { background: #fff; color: #000; }
+		.cta-button-white:hover { background: #f0f0f0; }
+		/* Testimonials Section */
+		.testimonials-section { padding: 100px 20px; background: #f6f6f6; }
+		.testimonials-container { max-width: 1400px; margin: 0 auto; }
+		.testimonials-header { text-align: center; margin-bottom: 60px; }
+		.testimonials-header h2 { font-size: 48px; font-weight: 800; color: #000; margin: 0; }
+		.testimonials-header h2 span { display: block; font-size: 20px; font-weight: 600; color: #666; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+		.testimonial-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.08); transition: transform 0.3s; }
+		.testimonial-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+		.testimonial-image { width: 100%; height: 300px; object-fit: cover; }
+		.testimonial-content { padding: 32px; }
+		.testimonial-content p { font-size: 18px; line-height: 1.6; color: #000; margin: 0 0 20px; font-style: italic; }
+		.testimonial-author { font-size: 16px; font-weight: 600; color: #545454; }
+		/* Video Section */
+		.video-section { padding: 100px 20px; background: #fff; }
+		.video-container { max-width: 1400px; margin: 0 auto; }
+		.video-header { text-align: center; margin-bottom: 60px; }
+		.video-header h2 { font-size: 48px; font-weight: 800; color: #000; margin: 0 0 16px; }
+		.video-header h2 span { display: block; font-size: 20px; font-weight: 600; color: #666; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+		.video-header p { font-size: 18px; line-height: 1.6; color: #545454; max-width: 800px; margin: 0 auto 24px; }
+		.video-wrapper { position: relative; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.15); }
+		.video-wrapper iframe { width: 100%; height: 600px; border: none; }
+		.learn-more-link { display: inline-flex; align-items: center; gap: 8px; color: #000; font-size: 16px; font-weight: 600; text-decoration: none; transition: gap 0.3s; }
+		.learn-more-link:hover { gap: 12px; }
+		@media (max-width: 1024px) { .features-grid { grid-template-columns: 1fr; gap: 40px; } .drive-content h2 { font-size: 36px; } .video-wrapper iframe { height: 400px; } }
+		@media (max-width: 768px) { .features-section, .drive-section, .testimonials-section, .video-section { padding: 60px 20px; } .testimonials-header h2, .video-header h2, .drive-content h2 { font-size: 32px; } }
 	</style>
 </head>
 <%- include('header.html') %>
@@ -108,130 +152,100 @@
 			</div>
 		</div>
 	</section>
-	<div class="inner_con">
-		<div class="container">
-		<div class="hsection1">
-			<div class="container">
-				<div class="travel_info htravelinfo">
-					<div class="row">
-						<div class="col_3">
-							<div class="icon_div"><img src="new_design/images/icon1.png" alt="briefcase"></div>
-							<div class="overflow_div">
-								<h4>Easiest way around</h4>
-								<p>JoltCab is, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos.</p>
-							</div>
-						</div>
-						<div class="col_3">
-							<div class="icon_div"><img src="new_design/images/icon2.png" alt="icon"></div>	
-							<div class="overflow_div">							
-								<h4>Anywhere, anytime</h4>
-								<p>Curabitur sodales ligula in libero. Sed dignissim lacinia nunc. Curabitur tortor. Pellentesque nibh. Aenean quam. In scelerisque sem at dolor. Maecenas mattis. Sed convallis tristique sem. Proin ut ligula vel nunc egestas porttitor. Morbi lectus risus, iaculis vel, suscipit quis, luctus non, massa. Fusce ac turpis quis ligula lacinia aliquet.</p>
-							</div>
-						</div>
-						<div class="col_3">
-							<div class="icon_div"><img src="new_design/images/icon3.png" alt="icon"></div>	
-							<div class="overflow_div">
-								<h4>Low-cost to luxury</h4>
-								<p>Mauris ipsum. Nulla metus metus, ullamcorper vel, tincidunt sed, euismod in, nibh. Quisque volutpat condimentum velit. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Nam nec ante. Sed lacinia, urna non tincidunt mattis, tortor neque adipiscing diam, a cursus ipsum ante quis turpis. Nulla facilisi. Ut fringilla. Suspendisse potenti. Nunc feugiat mi a tellus consequat imperdiet. Vestibulum sapien. Proin quam.</p>
-							</div>
-						</div>
-						<div class="clear"></div>
-					</div>
-					<div class="reasonbtn">
-						<a href="/ride" class="btn">REASONS TO RIDE<i class="fa fa-long-arrow-right"></i></a>
-					</div>
-					
+	
+	<!-- Features Section -->
+	<section class="features-section">
+		<div class="features-container">
+			<div class="features-grid">
+				<div class="feature-card">
+					<img src="new_design/images/icon1.png" alt="Easiest way" class="feature-icon">
+					<h3>Easiest way around</h3>
+					<p>Request a ride, hop in, and go. With JoltCab, getting around your city has never been easier. Available 24/7 with just a tap.</p>
+				</div>
+				<div class="feature-card">
+					<img src="new_design/images/icon2.png" alt="Anywhere anytime" class="feature-icon">
+					<h3>Anywhere, anytime</h3>
+					<p>Daily commute, weekend getaway, or late-night ride home. JoltCab is ready when you are, wherever you need to go.</p>
+				</div>
+				<div class="feature-card">
+					<img src="new_design/images/icon3.png" alt="Low-cost to luxury" class="feature-icon">
+					<h3>Low-cost to luxury</h3>
+					<p>Choose from a variety of ride options to match your budget and style. From affordable rides to premium comfort.</p>
 				</div>
 			</div>
-		</div>
-		<!-- Formulario de estimación de tarifa removido - ahora está en /ride -->
-		<div class="hsection4">
-			<div class="absolute_div">
-				<div class="container">
-					<h3><span>Drive when you want </span>Make what you need</h3>
-					<p>Driving with JoltCab is flexible and rewarding, helping drivers <br />meet their career and financial goals.</p>
-					<div class="reasonbtn">
-						<a href="/drive" class="btn">REASONS TO DRIVE<i class="fa fa-long-arrow-right"></i></a>
-					</div>
-				</div>
+			<div style="text-align: center;">
+				<a href="/ride" class="cta-button">REASONS TO RIDE<i class="fa fa-long-arrow-right"></i></a>
 			</div>
 		</div>
-		<div class="hsection5">
-			<div class="marl_slide">
+	</section>
+	<!-- Drive Section -->
+	<section class="drive-section">
+		<div class="drive-content">
+			<h2><span>Drive when you want</span>Make what you need</h2>
+			<p>Driving with JoltCab is flexible and rewarding, helping drivers meet their career and financial goals. Set your own schedule and earn on your terms.</p>
+			<a href="/drive" class="cta-button cta-button-white">REASONS TO DRIVE<i class="fa fa-long-arrow-right"></i></a>
+		</div>
+	</section>
+	<!-- Testimonials Section -->
+	<section class="testimonials-section">
+		<div class="testimonials-container">
+			<div class="testimonials-header">
 				<h2><span>At the wheel</span>Meet our drivers</h2>
-				<div class="nonloop owl-carousel">
-				
-					<div class="item">
-					  <div class="col_2">						
-							<div class="img_div">
-								<img src="new_design/images/driver1.jpg" alt="img1">
-							</div>
-							<div class="bg">
-								<p>“My life has changed for the better because I’ve been able to spend more quality time with my daughter and husband.”</p>
-								<div class="author">Ester, Nairobi</div>
-							</div>
+			</div>
+			<div class="nonloop owl-carousel">
+				<div class="item">
+					<div class="testimonial-card">
+						<img src="new_design/images/driver1.jpg" alt="Ester from Nairobi" class="testimonial-image">
+						<div class="testimonial-content">
+							<p>"My life has changed for the better because I've been able to spend more quality time with my daughter and husband."</p>
+							<div class="testimonial-author">Ester, Nairobi</div>
 						</div>
 					</div>
-					<div class="item">
-						<div class="col_2">						
-							<div class="img_div">
-								<img src="new_design/images/driver2.jpg" alt="img2">
-							</div>
-							<div class="bg">
-								<p>“My goal and dream has always been to be independent, to be an entrepreneur. JoltCab came in at the perfect moment.”</p>
-								<div class="author">Liz, Bogotá	</div>
-							</div>
+				</div>
+				<div class="item">
+					<div class="testimonial-card">
+						<img src="new_design/images/driver2.jpg" alt="Liz from Bogotá" class="testimonial-image">
+						<div class="testimonial-content">
+							<p>"My goal and dream has always been to be independent, to be an entrepreneur. JoltCab came in at the perfect moment."</p>
+							<div class="testimonial-author">Liz, Bogotá</div>
 						</div>
 					</div>
-					<div class="item">
-					  <div class="col_2">						
-							<div class="img_div">
-								<img src="new_design/images/driver1.jpg" alt="img1">
-							</div>
-							<div class="bg">
-								<p>“My life has changed for the better because I’ve been able to spend more quality time with my daughter and husband.”</p>
-								<div class="author">Ester, Nairobi</div>
-							</div>
+				</div>
+				<div class="item">
+					<div class="testimonial-card">
+						<img src="new_design/images/driver1.jpg" alt="Ester from Nairobi" class="testimonial-image">
+						<div class="testimonial-content">
+							<p>"My life has changed for the better because I've been able to spend more quality time with my daughter and husband."</p>
+							<div class="testimonial-author">Ester, Nairobi</div>
 						</div>
 					</div>
-					<div class="item">
-						<div class="col_2">						
-							<div class="img_div">
-								<img src="new_design/images/driver2.jpg" alt="img2">
-							</div>
-							<div class="bg">
-								<p>“My goal and dream has always been to be independent, to be an entrepreneur. JoltCab came in at the perfect moment.”</p>
-								<div class="author">Liz, Bogotá	</div>
-							</div>
+				</div>
+				<div class="item">
+					<div class="testimonial-card">
+						<img src="new_design/images/driver2.jpg" alt="Liz from Bogotá" class="testimonial-image">
+						<div class="testimonial-content">
+							<p>"My goal and dream has always been to be independent, to be an entrepreneur. JoltCab came in at the perfect moment."</p>
+							<div class="testimonial-author">Liz, Bogotá</div>
 						</div>
 					</div>
-			   
 				</div>
 			</div>
 		</div>
-            
-		
-		<div class="hsection6">
-			<div class="container">
-				<h3><span>Unlocking cities </span>Imagine a world with fewer, fuller cars</h3>
-				<p>Morbi in dui quis est pulvinar ullamcorper. Nulla facilisi. Integer lacinia sollicitudin massa. Cras metus. Sed aliquet risus a tortor. Integer id quam. Morbi mi. Quisque nisl felis, venenatis tristique, dignissim in, ultrices sit amet, augue. Proin sodales libero eget ante. Nulla quam. Aenean laoreet. Vestibulum nisi lectus, commodo ac, facilisis ac, ultricies eu, pede.</p>
-				
-				<div class="learnbtn"><a href="#">LEARN MORE<i class="fa  fa-angle-right"></i></a></div>
+	</section>
+	
+	<!-- Video Section -->
+	<section class="video-section">
+		<div class="video-container">
+			<div class="video-header">
+				<h2><span>Unlocking cities</span>Imagine a world with fewer, fuller cars</h2>
+				<p>We're committed to making cities more sustainable by reducing traffic congestion and carbon emissions. Join us in creating a better future for urban transportation.</p>
+				<a href="#" class="learn-more-link">LEARN MORE<i class="fa fa-angle-right"></i></a>
+			</div>
+			<div class="video-wrapper">
+				<iframe src="https://www.youtube.com/embed/wrpeEitIEpA" allow="autoplay; encrypted-media" allowfullscreen></iframe>
 			</div>
 		</div>
-		<div class="video">
-			<iframe width="100%" height="500" src="https://www.youtube.com/embed/wrpeEitIEpA" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-		</div>
-		<div class="section7">
-			<!-- <div class="container">
-				<h3><span>JoltCab is in San Francisco </span>and 632 other cities worldwide</h3>
-				<div class="city_search">
-					<input type="text" placeholder="Find a City" />
-					<button><i class="fa fa-long-arrow-right"></i></button>
-				</div>
-			</div> -->
-		</div>
-	</div>
+	</section>
 	<!-- <link href="css/bootstrap/bootstrap.min.css" rel="stylesheet"> -->
 	<!-- <div class="modal animated fadeIn" data-backdrop="static" data-keyboard="false" id="otp_verification" tabindex="-1" role="dialog" aria-labelledby="smallModalHead" aria-hidden="true">
         <div class="modal-dialog modal-sm">
