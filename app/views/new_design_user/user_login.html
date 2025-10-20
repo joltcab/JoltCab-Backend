@@ -1142,8 +1142,8 @@ if ($(window).width() < 767) {
 
 	function loadCities() {
 		$.ajax({
-			type: 'GET',
-			url: '/get_country_list',
+			type: 'POST',
+			url: '/get_country_city_list',
 			dataType: "json",
 			success: function(response) {
 				if (response.success && response.country_list) {
