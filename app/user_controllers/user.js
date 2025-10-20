@@ -1792,3 +1792,22 @@ exports.google_callback = function (req, res, next) {
 </html>
     `);
 }
+
+// Check if user is authenticated
+exports.check_user_session = function (req, res, next) {
+    if (typeof req.session.user !== 'undefined' && req.session.user) {
+        res.json({
+            authenticated: true,
+            user: {
+                id: req.session.user._id,
+                email: req.session.user.email,
+                first_name: req.session.user.first_name,
+                last_name: req.session.user.last_name
+            }
+        });
+    } else {
+        res.json({
+            authenticated: false
+        });
+    }
+}

@@ -33,4 +33,7 @@ module.exports = function (app) {
     
     app.route('/generate_user_future_trip_export_excel').post(users.generate_user_future_trip_export_excel);
     
+    // Check user session endpoint
+    app.route('/check_user_session').get(users.check_user_session);
+    
 };

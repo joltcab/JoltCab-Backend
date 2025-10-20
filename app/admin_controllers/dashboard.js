@@ -208,6 +208,8 @@ exports.components_demo = function (req, res) {
     res.render('components-demo');
 }
 
+
+
 exports.app_version_chart = function (req, res) {
 
     Settings.findOne({}, function (err, setting_data) {

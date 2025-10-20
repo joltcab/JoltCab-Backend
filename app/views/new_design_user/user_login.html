@@ -133,7 +133,7 @@
 						<h2>Go anywhere with JoltCab</h2>
 					</div>
 					
-					<form action="/fare-estimate" method="post">
+					<form id="ride-request-form" onsubmit="handleRideRequest(event)">
 						<input type="hidden" id="pickup_latitude" name="pickup_latitude">
 						<input type="hidden" id="pickup_longitude" name="pickup_longitude">
 						<input type="hidden" id="destination_latitude" name="destination_latitude">
@@ -1218,6 +1218,115 @@ if ($(window).width() < 767) {
 						}
 					}
 				});
+			});
+		}
+	});
+
+	// Handle Ride Request - Check Authentication
+	function handleRideRequest(event) {
+		event.preventDefault();
+		
+		// Validar que se hayan ingresado las ubicaciones
+		var pickupAddress = $('#pickup_address').val();
+		var destinationAddress = $('#destination_address').val();
+		
+		if (!pickupAddress || !destinationAddress) {
+			alert('Please enter both pickup and dropoff locations');
+			return false;
+		}
+		
+		// Verificar si el usuario está autenticado
+		$.ajax({
+			type: 'GET',
+			url: '/check_user_session',
+			dataType: 'json',
+			success: function(response) {
+				if (response.authenticated) {
+					// Usuario autenticado - proceder con fare estimate
+					submitFareEstimate();
+				} else {
+					// No autenticado - guardar datos y redirigir a login
+					saveRideDataToSession();
+					window.location.href = '/login';
+				}
+			},
+			error: function() {
+				// Si hay error, asumir no autenticado y redirigir
+				saveRideDataToSession();
+				window.location.href = '/login';
+			}
+		});
+		
+		return false;
+	}
+
+	// Guardar datos del viaje en localStorage
+	function saveRideDataToSession() {
+		var rideData = {
+			pickup_address: $('#pickup_address').val(),
+			pickup_latitude: $('#pickup_latitude').val(),
+			pickup_longitude: $('#pickup_longitude').val(),
+			destination_address: $('#destination_address').val(),
+			destination_latitude: $('#destination_latitude').val(),
+			destination_longitude: $('#destination_longitude').val(),
+			ride_date: $('input[name="ride_date"]').val(),
+			ride_time: $('input[name="ride_time"]').val()
+		};
+		localStorage.setItem('pendingRideRequest', JSON.stringify(rideData));
+	}
+
+	// Enviar formulario de fare estimate
+	function submitFareEstimate() {
+		var form = $('<form>', {
+			'method': 'POST',
+			'action': '/fare-estimate'
+		});
+		
+		// Agregar todos los campos del formulario
+		$('#ride-request-form').find('input').each(function() {
+			form.append($('<input>', {
+				'type': 'hidden',
+				'name': $(this).attr('name'),
+				'value': $(this).val()
+			}));
+		});
+		
+		$('body').append(form);
+		form.submit();
+	}
+
+	// Restaurar datos del viaje después del login (si existen)
+	$(document).ready(function() {
+		var pendingRide = localStorage.getItem('pendingRideRequest');
+		if (pendingRide && window.location.pathname === '/') {
+			var rideData = JSON.parse(pendingRide);
+			
+			// Verificar si el usuario está autenticado ahora
+			$.ajax({
+				type: 'GET',
+				url: '/check_user_session',
+				dataType: 'json',
+				success: function(response) {
+					if (response.authenticated) {
+						// Usuario autenticado - restaurar datos y enviar
+						$('#pickup_address').val(rideData.pickup_address);
+						$('#pickup_latitude').val(rideData.pickup_latitude);
+						$('#pickup_longitude').val(rideData.pickup_longitude);
+						$('#destination_address').val(rideData.destination_address);
+						$('#destination_latitude').val(rideData.destination_latitude);
+						$('#destination_longitude').val(rideData.destination_longitude);
+						$('input[name="ride_date"]').val(rideData.ride_date);
+						$('input[name="ride_time"]').val(rideData.ride_time);
+						
+						// Limpiar localStorage
+						localStorage.removeItem('pendingRideRequest');
+						
+						// Enviar automáticamente
+						setTimeout(function() {
+							submitFareEstimate();
+						}, 500);
+					}
+				}
 			});
 		}
 	});
