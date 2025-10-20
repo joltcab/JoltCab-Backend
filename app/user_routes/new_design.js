@@ -17,7 +17,10 @@ module.exports = function (app) {
 
     app.route('/get_city_data_new').post(users.get_city_data);
     app.route('/get_fare_estimate_all_type').post(users.get_fare_estimate_all_type);
-    app.route('/sign-in').get(users.sign_in);
+    // Redirigir /sign-in a /login (usar nueva página de login)
+    app.route('/sign-in').get(function(req, res) {
+        res.redirect('/login');
+    });
     app.route('/login').post(users.login);
     app.route('/forgot_password_:type').get(users.forgot_password);
 };
