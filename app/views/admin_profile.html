@@ -89,6 +89,7 @@
                         </div>
                     </div>
                     
+                    <% if (!admin.login_by || admin.login_by === 'manual') { %>
                     <hr>
                     
                     <!-- Change Password Section -->
@@ -114,6 +115,20 @@
                             </form>
                         </div>
                     </div>
+                    <% } else { %>
+                    <hr>
+                    
+                    <!-- Social Login Notice -->
+                    <div class="row">
+                        <div class="col-md-8 col-md-offset-2">
+                            <div class="alert alert-info" style="text-align: center;">
+                                <i class="fa fa-info-circle"></i>
+                                <strong>Social Login Account</strong>
+                                <p style="margin-top: 10px;">You signed in with <%= admin.login_by.charAt(0).toUpperCase() + admin.login_by.slice(1) %>. Password management is handled by your <%= admin.login_by.charAt(0).toUpperCase() + admin.login_by.slice(1) %> account.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <% } %>
                 </div>
             </div>
         </div>

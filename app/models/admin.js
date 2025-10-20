@@ -36,6 +36,10 @@ var adminschema = new Schema({
         password_reset_token: {type: String},
         password_reset_expires: {type: Date},
         
+        // Social Login
+        login_by: {type: String, enum: ['manual', 'google', 'facebook', 'apple'], default: 'manual'},
+        social_unique_id: {type: String, default: ""},
+        
         // Two-Factor Authentication
         two_factor_enabled: {type: Boolean, default: false},
         two_factor_secret: {type: String},

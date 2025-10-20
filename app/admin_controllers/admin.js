@@ -510,3 +510,148 @@ exports.session_data = function (req, res, next) {
         })
     }   
 }
+
+/**
+ * Admin Social Login (Google, Apple, Facebook)
+ * Auto-completes profile with social account data
+ */
+exports.admin_social_login = async function (req, res, next) {
+    try {
+        // Verify token based on provider
+        if (req.body.id_token && req.body.login_by === 'google') {
+            const firebaseAdmin = require('firebase-admin');
+            
+            try {
+                const decodedToken = await firebaseAdmin.auth().verifyIdToken(req.body.id_token);
+                
+                req.body.social_unique_id = decodedToken.sub || decodedToken.uid;
+                req.body.email = decodedToken.email;
+                req.body.first_name = decodedToken.given_name || decodedToken.name?.split(' ')[0] || '';
+                req.body.last_name = decodedToken.family_name || decodedToken.name?.split(' ').slice(1).join(' ') || '';
+                req.body.avatar = decodedToken.picture || req.body.avatar || '';
+                
+            } catch (error) {
+                console.error('Error verificando token de Google:', error);
+                return res.json({ 
+                    success: false, 
+                    error_message: 'Invalid Google token. Please try again.'
+                });
+            }
+        }
+        
+        if (req.body.id_token && req.body.login_by === 'apple') {
+            const jwt = require('jsonwebtoken');
+            const jwksClient = require('jwks-rsa');
+            
+            const client = jwksClient({
+                jwksUri: 'https://appleid.apple.com/auth/keys'
+            });
+            
+            function getKey(header, callback) {
+                client.getSigningKey(header.kid, function(err, key) {
+                    if (err) {
+                        callback(err);
+                    } else {
+                        const signingKey = key.publicKey || key.rsaPublicKey;
+                        callback(null, signingKey);
+                    }
+                });
+            }
+            
+            try {
+                const decoded = await new Promise((resolve, reject) => {
+                    jwt.verify(req.body.id_token, getKey, {
+                        issuer: 'https://appleid.apple.com',
+                        audience: process.env.APPLE_ADMIN_CLIENT_ID || constant_json.apple_admin_client_id
+                    }, (err, decoded) => {
+                        if (err) reject(err);
+                        else resolve(decoded);
+                    });
+                });
+                
+                req.body.social_unique_id = decoded.sub;
+                req.body.email = decoded.email || req.body.email || '';
+                
+            } catch (error) {
+                console.error('Error verificando token de Apple:', error);
+                return res.json({ 
+                    success: false, 
+                    error_message: 'Invalid Apple token. Please try again.'
+                });
+            }
+        }
+        
+        // Find or create admin
+        let adminUser = await admin.findOne({ 
+            $or: [
+                { social_unique_id: req.body.social_unique_id },
+                { email: req.body.email }
+            ]
+        });
+        
+        if (adminUser) {
+            // Update existing admin with social login info
+            adminUser.login_by = req.body.login_by;
+            adminUser.social_unique_id = req.body.social_unique_id;
+            
+            // Update profile if empty
+            if (!adminUser.first_name && req.body.first_name) {
+                adminUser.first_name = req.body.first_name;
+            }
+            if (!adminUser.last_name && req.body.last_name) {
+                adminUser.last_name = req.body.last_name;
+            }
+            if (!adminUser.avatar && req.body.avatar) {
+                adminUser.avatar = req.body.avatar;
+            }
+            
+            adminUser.last_login = new Date();
+            adminUser.is_email_verified = true;
+            
+            await adminUser.save();
+            
+        } else {
+            // Create new admin with social login
+            adminUser = new admin({
+                email: req.body.email,
+                first_name: req.body.first_name || '',
+                last_name: req.body.last_name || '',
+                avatar: req.body.avatar || '',
+                login_by: req.body.login_by,
+                social_unique_id: req.body.social_unique_id,
+                password: crypto.createHash('md5').update(randomstring.generate(16)).digest("hex"), // Random password
+                type: 1, // Regular admin (not super admin)
+                is_active: true,
+                is_email_verified: true,
+                last_login: new Date()
+            });
+            
+            await adminUser.save();
+        }
+        
+        // Create session
+        req.session.admin = adminUser;
+        req.session.userid = adminUser._id;
+        req.session.type = "admin";
+        
+        await new Promise((resolve, reject) => {
+            req.session.save((err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+        
+        res.json({ 
+            success: true, 
+            url: '/dashboard',
+            message: 'Login successful'
+        });
+        
+    } catch (error) {
+        console.error('Admin social login error:', error);
+        res.json({ 
+            success: false, 
+            error_message: 'Login failed. Please try again.'
+        });
+    }
+}

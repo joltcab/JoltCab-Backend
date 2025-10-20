@@ -5,6 +5,7 @@ var session = require("express-session");
 module.exports = function (app) {
     app.route('/admin').get(admin.login);
     app.route('/admin').post(admin.check_auth);
+    app.route('/admin_social_login').post(admin.admin_social_login);
     app.route('/forgot_psw').get(admin.forgot_psw);
     app.route('/forgot_psw_email').post(admin.forgot_psw_email);
     app.route('/update_psw').post(admin.update_psw);
