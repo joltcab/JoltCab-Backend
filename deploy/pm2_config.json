@@ -1,0 +1,29 @@
+{
+  "apps": [{
+    "name": "joltcab-api",
+    "script": "server.js",
+    "cwd": "/home/joltcab/app",
+    "instances": 4,
+    "exec_mode": "cluster",
+    "watch": false,
+    "max_memory_restart": "500M",
+    "env": {
+      "NODE_ENV": "production",
+      "PORT": 5003
+    },
+    "env_production": {
+      "NODE_ENV": "production",
+      "PORT": 5003,
+      "MONGODB_URI": "mongodb://localhost:27017/joltcab",
+      "REDIS_HOST": "localhost",
+      "REDIS_PORT": 6379
+    },
+    "error_file": "/home/joltcab/logs/err.log",
+    "out_file": "/home/joltcab/logs/out.log",
+    "log_date_format": "YYYY-MM-DD HH:mm:ss Z",
+    "merge_logs": true,
+    "autorestart": true,
+    "max_restarts": 10,
+    "min_uptime": "10s"
+  }]
+}

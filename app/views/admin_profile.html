@@ -1,0 +1,203 @@
+<%- include header.html %>
+
+<div class="page-content-wrap">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title"><strong>Admin Profile</strong></h3>
+                </div>
+                <div class="panel-body">
+                    <!-- Avatar Section -->
+                    <div class="row">
+                        <div class="col-md-3 text-center">
+                            <img id="avatar-preview" 
+                                 src="<%= admin.avatar || 'web_images/logo.png' %>" 
+                                 alt="Avatar" 
+                                 class="img-circle" 
+                                 style="width: 150px; height: 150px; object-fit: cover; margin-bottom: 15px;">
+                            <div>
+                                <label class="btn btn-default btn-file" style="width: 150px;">
+                                    Change Photo
+                                    <input type="file" id="avatar-input" accept="image/*" style="display: none;">
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-9">
+                            <form id="profile-form">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>First Name</label>
+                                            <input type="text" name="first_name" class="form-control" value="<%= admin.first_name || '' %>" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Last Name</label>
+                                            <input type="text" name="last_name" class="form-control" value="<%= admin.last_name || '' %>" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Email</label>
+                                            <input type="email" name="email" class="form-control" value="<%= admin.email %>" readonly>
+                                            <small class="text-muted">Email cannot be changed</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Phone</label>
+                                            <input type="tel" name="phone" class="form-control" value="<%= admin.phone || '' %>">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Department</label>
+                                            <select name="department" class="form-control">
+                                                <option value="general" <%= (admin.department === 'general' || !admin.department) ? 'selected' : '' %>>General</option>
+                                                <option value="support" <%= admin.department === 'support' ? 'selected' : '' %>>Support</option>
+                                                <option value="operations" <%= admin.department === 'operations' ? 'selected' : '' %>>Operations</option>
+                                                <option value="technical" <%= admin.department === 'technical' ? 'selected' : '' %>>Technical</option>
+                                                <option value="finance" <%= admin.department === 'finance' ? 'selected' : '' %>>Finance</option>
+                                                <option value="marketing" <%= admin.department === 'marketing' ? 'selected' : '' %>>Marketing</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Language</label>
+                                            <select name="language" class="form-control">
+                                                <option value="en" <%= admin.language === 'en' ? 'selected' : '' %>>English</option>
+                                                <option value="es" <%= admin.language === 'es' ? 'selected' : '' %>>Español</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <button type="submit" class="btn btn-primary">Update Profile</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Change Password Section -->
+                    <div class="row">
+                        <div class="col-md-6 col-md-offset-3">
+                            <h4>Change Password</h4>
+                            <form id="password-form">
+                                <div class="form-group">
+                                    <label>Current Password</label>
+                                    <input type="password" name="current_password" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>New Password</label>
+                                    <input type="password" name="new_password" class="form-control" required minlength="6">
+                                </div>
+                                <div class="form-group">
+                                    <label>Confirm New Password</label>
+                                    <input type="password" name="confirm_password" class="form-control" required minlength="6">
+                                </div>
+                                <div class="form-group">
+                                    <button type="submit" class="btn btn-warning">Change Password</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Avatar preview
+$('#avatar-input').on('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            $('#avatar-preview').attr('src', e.target.result);
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Profile form submit
+$('#profile-form').on('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData();
+    const avatarFile = $('#avatar-input')[0].files[0];
+    
+    if (avatarFile) {
+        formData.append('avatar', avatarFile);
+    }
+    
+    // Add other form fields
+    $(this).serializeArray().forEach(function(item) {
+        formData.append(item.name, item.value);
+    });
+    
+    $.ajax({
+        url: '/admin/profile/update',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function(response) {
+            if (response.success) {
+                alert('Profile updated successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + (response.message || 'Failed to update profile'));
+            }
+        },
+        error: function() {
+            alert('Error updating profile. Please try again.');
+        }
+    });
+});
+
+// Password form submit
+$('#password-form').on('submit', function(e) {
+    e.preventDefault();
+    
+    const newPassword = $('input[name="new_password"]').val();
+    const confirmPassword = $('input[name="confirm_password"]').val();
+    
+    if (newPassword !== confirmPassword) {
+        alert('New passwords do not match!');
+        return;
+    }
+    
+    $.ajax({
+        url: '/admin/profile/change-password',
+        type: 'POST',
+        data: $(this).serialize(),
+        success: function(response) {
+            if (response.success) {
+                alert('Password changed successfully!');
+                $('#password-form')[0].reset();
+            } else {
+                alert('Error: ' + (response.message || 'Failed to change password'));
+            }
+        },
+        error: function() {
+            alert('Error changing password. Please try again.');
+        }
+    });
+});
+</script>
+
+<%- include footer.html %>

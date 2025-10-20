@@ -1,0 +1,13 @@
+name = "joltcab-backend"
+main = "server.js"
+compatibility_date = "2024-01-01"
+
+[env.production]
+name = "joltcab-backend-production"
+
+# Variables de entorno (configurar en Cloudflare Dashboard)
+# NODE_ENV = "production"
+# MONGODB_URI = "tu-mongodb-uri"
+# SESSION_SECRET = "tu-secret"
+# FIREBASE_PROJECT_ID = "tu-proyecto"
+# etc.

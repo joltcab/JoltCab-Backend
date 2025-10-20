@@ -1,0 +1,38 @@
+<!-- Theme Toggle Script -->
+<script>
+    // Wait for DOM to be fully loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+        
+        // Guard against missing theme toggle button
+        if (!themeToggleBtn) {
+            console.warn('Theme toggle button not found');
+            return;
+        }
+        
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        html.classList.remove('light', 'dark');
+        html.classList.add(savedTheme);
+        
+        const updateIcon = (theme) => {
+            const icon = themeToggleBtn.querySelector('i');
+            if (icon) {
+                icon.className = theme === 'dark' ? 'ti ti-sun text-xl' : 'ti ti-moon text-xl';
+            }
+        };
+        
+        updateIcon(savedTheme);
+        
+        themeToggleBtn.addEventListener('click', () => {
+            const currentTheme = html.classList.contains('dark') ? 'dark' : 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.classList.remove(currentTheme);
+            html.classList.add(newTheme);
+            
+            localStorage.setItem('theme', newTheme);
+            updateIcon(newTheme);
+        });
+    });
+</script>

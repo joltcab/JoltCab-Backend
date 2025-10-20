@@ -1,0 +1,224 @@
+<%-  include('header.html') %>
+
+<!-- Tailwind CSS -->
+<link rel="stylesheet" href="/css/tailwind.min.css">
+
+<!-- PAGE CONTENT WRAPPER -->
+<div class="min-h-screen bg-background">
+    <!-- Theme Toggle (auto-added by theme-toggle.js) -->
+    <script src="/js/theme-toggle.js"></script>
+    
+    <div class="container mx-auto px-4 py-8">
+        <!-- Page Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-foreground">Dashboard</h1>
+            <p class="text-muted-foreground mt-2">Vista general de la plataforma JoltCab</p>
+        </div>
+
+        <!-- Users & Providers Stats -->
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold text-foreground mb-4">Usuarios y Conductores</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-users',
+                    value: detail.total_users,
+                    label: config_json.title_total_users || 'Total Users',
+                    color: 'primary'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-car',
+                    value: detail.total_providers,
+                    label: config_json.title_total_providers || 'Total Providers',
+                    color: 'secondary'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-globe',
+                    value: detail.total_countries,
+                    label: config_json.title_total_countries || 'Countries',
+                    color: 'info'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-map-marker',
+                    value: detail.total_cities,
+                    label: config_json.title_total_cities || 'Cities',
+                    color: 'success'
+                }) %>
+            </div>
+        </div>
+
+        <!-- Trips Stats -->
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold text-foreground mb-4">Viajes</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-road',
+                    value: detail.total_trips,
+                    label: config_json.title_total_trips || 'Total Trips',
+                    color: 'primary'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-check-circle',
+                    value: detail.total_trips_completed,
+                    label: config_json.title_total_completed_trips || 'Completed',
+                    color: 'success'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-spinner',
+                    value: detail.running,
+                    label: config_json.title_total_running_trip || 'Running',
+                    color: 'info'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-user-times',
+                    value: detail.cancelled_by_user,
+                    label: config_json.title_total_cancelled_by_user || 'Cancelled by User',
+                    color: 'warning'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-car-crash',
+                    value: detail.cancelled_by_provider,
+                    label: config_json.title_total_cancelled_by_provider || 'Cancelled by Provider',
+                    color: 'warning'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-ban',
+                    value: detail.is_trip_cancelled,
+                    label: config_json.title_total_cancelled_by_schedule || 'Cancelled by Schedule',
+                    color: 'danger'
+                }) %>
+            </div>
+        </div>
+
+        <!-- Payment Stats -->
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold text-foreground mb-4">Pagos (Stripe)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-dollar-sign',
+                    value: detail.Total_payment.toFixed(0),
+                    label: config_json.title_total_payment || 'Total Payment',
+                    color: 'success',
+                    trend: 'up',
+                    trendValue: '12.5%'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-credit-card',
+                    value: detail.total_card_payment.toFixed(0),
+                    label: config_json.title_card || 'Card Payments',
+                    color: 'primary'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-money-bill',
+                    value: detail.total_cash_payment.toFixed(0),
+                    label: config_json.title_cash || 'Cash Payments',
+                    color: 'secondary'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-wallet',
+                    value: detail.total_wallet_payment.toFixed(0),
+                    label: config_json.title_wallet || 'Wallet Payments',
+                    color: 'info'
+                }) %>
+            </div>
+        </div>
+
+        <!-- Earnings Stats -->
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold text-foreground mb-4">Ganancias</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-chart-line',
+                    value: detail.total_admin_earning.toFixed(0),
+                    label: 'Admin Earnings',
+                    color: 'success',
+                    trend: 'up',
+                    trendValue: '8.2%'
+                }) %>
+                
+                <%- include('components/stat-card.ejs', {
+                    icon: 'fa-user-check',
+                    value: detail.total_provider_earning.toFixed(0),
+                    label: 'Provider Earnings',
+                    color: 'primary',
+                    trend: 'up',
+                    trendValue: '5.3%'
+                }) %>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold text-foreground mb-4">Acciones Rápidas</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="card bg-card border border-border rounded-lg p-6">
+                    <%- include('components/button.ejs', {
+                        text: 'Ver Viajes Activos',
+                        type: 'primary',
+                        icon: 'fa-road',
+                        href: '/today_requests',
+                        fullWidth: true
+                    }) %>
+                </div>
+                
+                <div class="card bg-card border border-border rounded-lg p-6">
+                    <%- include('components/button.ejs', {
+                        text: 'Gestionar Usuarios',
+                        type: 'secondary',
+                        icon: 'fa-users',
+                        href: '/users',
+                        fullWidth: true
+                    }) %>
+                </div>
+                
+                <div class="card bg-card border border-border rounded-lg p-6">
+                    <%- include('components/button.ejs', {
+                        text: 'Configuración Stripe',
+                        type: 'success',
+                        icon: 'fa-credit-card',
+                        href: '/settings',
+                        fullWidth: true
+                    }) %>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Alert -->
+        <% if (typeof message !== 'undefined' && message) { %>
+        <div class="mb-8">
+            <%- include('components/alert.ejs', {
+                type: 'info',
+                title: 'Información',
+                message: message,
+                dismissible: true
+            }) %>
+        </div>
+        <% } %>
+
+        <!-- Demo Components Link -->
+        <div class="mt-12 p-6 bg-card border border-border rounded-lg">
+            <h3 class="text-lg font-semibold text-foreground mb-2">🎨 Componentes Modernos</h3>
+            <p class="text-muted-foreground mb-4">
+                Este dashboard usa componentes reutilizables de Tailwind CSS v4 con soporte dark/light theme.
+            </p>
+            <%- include('components/button.ejs', {
+                text: 'Ver Biblioteca de Componentes',
+                type: 'outline',
+                icon: 'fa-palette',
+                href: '/components-demo'
+            }) %>
+        </div>
+    </div>
+</div>
+
+<%-  include('footer.html') %>

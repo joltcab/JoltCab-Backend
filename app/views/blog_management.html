@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Management - <%= constant_json.app_name %></title>
+    <link rel="stylesheet" href="/css/tailwind.min.css">
+    <script src="https://cdn.tiny.cloud/1/t3i2l1pzz394f0qjqlq95tz4soznqwwjp2r8xtxnqrk0r838/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+    <style>
+        .modal { display: none; }
+        .modal.active { display: flex; }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Simple Admin Header -->
+    <header class="bg-black text-white py-4">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold"><%= constant_json.app_name %> Admin</h1>
+            <a href="/admin" class="px-4 py-2 bg-white text-black rounded hover:bg-gray-200">Back to Admin</a>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold">Blog Posts Management</h1>
+                <div class="flex gap-3">
+                    <button onclick="openCategoryModal()" class="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700">
+                        Manage Categories
+                    </button>
+                    <button onclick="openPostModal()" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800">
+                        Create New Post
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <select id="filterStatus" class="px-4 py-2 border border-gray-300 rounded-lg" onchange="loadPosts()">
+                    <option value="">All Status</option>
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                    <option value="archived">Archived</option>
+                </select>
+                <select id="filterCategory" class="px-4 py-2 border border-gray-300 rounded-lg" onchange="loadPosts()">
+                    <option value="">All Categories</option>
+                </select>
+                <input type="text" id="searchInput" placeholder="Search posts..." class="px-4 py-2 border border-gray-300 rounded-lg" onkeyup="searchPosts()">
+                <button onclick="loadPosts()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Refresh</button>
+            </div>
+
+            <!-- Posts Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gray-50 border-b">
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Title</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Category</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Views</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Date</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="postsTableBody">
+                        <tr>
+                            <td colspan="6" class="px-4 py-8 text-center text-gray-500">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div id="pagination" class="mt-6 flex justify-center gap-2"></div>
+        </div>
+    </div>
+
+    <!-- Post Modal -->
+    <div id="postModal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 id="modalTitle" class="text-2xl font-bold">Create New Post</h2>
+                    <button onclick="closePostModal()" class="text-gray-500 hover:text-gray-700">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <form id="postForm" onsubmit="savePost(event)">
+                    <input type="hidden" id="postId">
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Title *</label>
+                            <input type="text" id="postTitle" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Category</label>
+                                <select id="postCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                    <option value="">No Category</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Status *</label>
+                                <select id="postStatus" required class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                    <option value="draft">Draft</option>
+                                    <option value="published">Published</option>
+                                    <option value="archived">Archived</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Featured Image URL</label>
+                            <input type="url" id="postImage" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Excerpt</label>
+                            <textarea id="postExcerpt" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Content *</label>
+                            <textarea id="postContent" rows="15" class="w-full px-4 py-2 border border-gray-300 rounded-lg"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Tags (comma separated)</label>
+                            <input type="text" id="postTags" placeholder="tag1, tag2, tag3" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+
+                        <!-- SEO Section -->
+                        <div class="border-t pt-4">
+                            <h3 class="font-bold text-lg mb-3">SEO Settings</h3>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Meta Title</label>
+                                    <input type="text" id="metaTitle" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Meta Description</label>
+                                    <textarea id="metaDescription" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Meta Keywords</label>
+                                    <input type="text" id="metaKeywords" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button type="button" onclick="closePostModal()" class="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-100">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800">
+                            Save Post
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Modal -->
+    <div id="categoryModal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl m-4">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">Manage Categories</h2>
+                    <button onclick="closeCategoryModal()" class="text-gray-500 hover:text-gray-700">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <form onsubmit="saveCategory(event)" class="mb-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="text" id="categoryName" placeholder="Category Name" required class="px-4 py-2 border border-gray-300 rounded-lg">
+                        <button type="submit" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800">Add Category</button>
+                    </div>
+                    <textarea id="categoryDescription" placeholder="Description (optional)" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg mt-3"></textarea>
+                </form>
+
+                <div id="categoriesList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let categories = [];
+
+        // Initialize TinyMCE
+        tinymce.init({
+            selector: '#postContent',
+            height: 400,
+            menubar: false,
+            plugins: [
+                'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
+                'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+                'insertdatetime', 'media', 'table', 'code', 'help', 'wordcount'
+            ],
+            toolbar: 'undo redo | blocks | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | removeformat | code',
+            content_style: 'body { font-family:Inter,sans-serif; font-size:14px }'
+        });
+
+        // Load posts
+        async function loadPosts(page = 1) {
+            currentPage = page;
+            const status = document.getElementById('filterStatus').value;
+            const category = document.getElementById('filterCategory').value;
+            const search = document.getElementById('searchInput').value;
+
+            const params = new URLSearchParams({ page, limit: 10 });
+            if (status) params.append('status', status);
+            if (category) params.append('category', category);
+            if (search) params.append('search', search);
+
+            const response = await fetch(`/admin/blog/posts?${params}`);
+            const data = await response.json();
+
+            if (data.success) {
+                renderPosts(data.posts);
+                renderPagination(data.pagination);
+            }
+        }
+
+        function renderPosts(posts) {
+            const tbody = document.getElementById('postsTableBody');
+            if (posts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No posts found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = posts.map(post => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="px-4 py-3">${post.title}</td>
+                    <td class="px-4 py-3">${post.categoryName || 'Uncategorized'}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-1 text-xs rounded-full ${
+                            post.status === 'published' ? 'bg-green-100 text-green-800' :
+                            post.status === 'draft' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-gray-100 text-gray-800'
+                        }">${post.status}</span>
+                    </td>
+                    <td class="px-4 py-3">${post.views || 0}</td>
+                    <td class="px-4 py-3">${new Date(post.createdAt).toLocaleDateString()}</td>
+                    <td class="px-4 py-3">
+                        <button onclick="editPost(${post.id})" class="text-blue-600 hover:text-blue-800 mr-3">Edit</button>
+                        <button onclick="deletePost(${post.id})" class="text-red-600 hover:text-red-800">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPagination(pagination) {
+            const paginationDiv = document.getElementById('pagination');
+            let html = '';
+
+            if (pagination.page > 1) {
+                html += `<button onclick="loadPosts(${pagination.page - 1})" class="px-3 py-1 border rounded">Previous</button>`;
+            }
+
+            for (let i = 1; i <= pagination.totalPages; i++) {
+                html += `<button onclick="loadPosts(${i})" class="px-3 py-1 border rounded ${i === pagination.page ? 'bg-black text-white' : ''}">${i}</button>`;
+            }
+
+            if (pagination.page < pagination.totalPages) {
+                html += `<button onclick="loadPosts(${pagination.page + 1})" class="px-3 py-1 border rounded">Next</button>`;
+            }
+
+            paginationDiv.innerHTML = html;
+        }
+
+        async function loadCategories() {
+            const response = await fetch('/admin/blog/categories');
+            const data = await response.json();
+            
+            if (data.success) {
+                categories = data.categories;
+                
+                // Update category selects
+                const selects = [document.getElementById('postCategory'), document.getElementById('filterCategory')];
+                selects.forEach(select => {
+                    const currentValue = select.value;
+                    select.innerHTML = select.id === 'filterCategory' ? '<option value="">All Categories</option>' : '<option value="">No Category</option>';
+                    categories.forEach(cat => {
+                        select.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                    });
+                    select.value = currentValue;
+                });
+
+                // Update categories list modal
+                const list = document.getElementById('categoriesList');
+                list.innerHTML = categories.map(cat => `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                        <div>
+                            <h4 class="font-semibold">${cat.name}</h4>
+                            <p class="text-sm text-gray-600">${cat.description || 'No description'}</p>
+                        </div>
+                        <button onclick="deleteCategory(${cat.id})" class="text-red-600 hover:text-red-800">Delete</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function savePost(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('postId').value;
+            const data = {
+                title: document.getElementById('postTitle').value,
+                content: tinymce.get('postContent').getContent(),
+                excerpt: document.getElementById('postExcerpt').value,
+                featuredImage: document.getElementById('postImage').value,
+                categoryId: document.getElementById('postCategory').value || null,
+                status: document.getElementById('postStatus').value,
+                metaTitle: document.getElementById('metaTitle').value,
+                metaDescription: document.getElementById('metaDescription').value,
+                metaKeywords: document.getElementById('metaKeywords').value,
+                tags: document.getElementById('postTags').value.split(',').map(t => t.trim()).filter(t => t)
+            };
+
+            const url = id ? `/admin/blog/posts/${id}` : '/admin/blog/posts';
+            const method = id ? 'PUT' : 'POST';
+
+            const response = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert('Post saved successfully!');
+                closePostModal();
+                loadPosts(currentPage);
+            } else {
+                alert('Error saving post');
+            }
+        }
+
+        async function editPost(id) {
+            const response = await fetch(`/admin/blog/posts/${id}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                const post = data.post;
+                document.getElementById('modalTitle').textContent = 'Edit Post';
+                document.getElementById('postId').value = post.id;
+                document.getElementById('postTitle').value = post.title;
+                document.getElementById('postExcerpt').value = post.excerpt || '';
+                document.getElementById('postImage').value = post.featuredImage || '';
+                document.getElementById('postCategory').value = post.categoryId || '';
+                document.getElementById('postStatus').value = post.status;
+                tinymce.get('postContent').setContent(post.content);
+                document.getElementById('postTags').value = post.tags ? post.tags.map(t => t.name).join(', ') : '';
+                document.getElementById('metaTitle').value = post.metaTitle || '';
+                document.getElementById('metaDescription').value = post.metaDescription || '';
+                document.getElementById('metaKeywords').value = post.metaKeywords || '';
+                
+                document.getElementById('postModal').classList.add('active');
+            }
+        }
+
+        async function deletePost(id) {
+            if (!confirm('Are you sure you want to delete this post?')) return;
+
+            const response = await fetch(`/admin/blog/posts/${id}`, { method: 'DELETE' });
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('Post deleted successfully!');
+                loadPosts(currentPage);
+            }
+        }
+
+        async function saveCategory(event) {
+            event.preventDefault();
+            
+            const data = {
+                name: document.getElementById('categoryName').value,
+                description: document.getElementById('categoryDescription').value
+            };
+
+            const response = await fetch('/admin/blog/categories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                document.getElementById('categoryName').value = '';
+                document.getElementById('categoryDescription').value = '';
+                loadCategories();
+            }
+        }
+
+        async function deleteCategory(id) {
+            if (!confirm('Are you sure? This will unlink all posts from this category.')) return;
+
+            await fetch(`/admin/blog/categories/${id}`, { method: 'DELETE' });
+            loadCategories();
+        }
+
+        function openPostModal() {
+            document.getElementById('modalTitle').textContent = 'Create New Post';
+            document.getElementById('postForm').reset();
+            document.getElementById('postId').value = '';
+            tinymce.get('postContent').setContent('');
+            document.getElementById('postModal').classList.add('active');
+        }
+
+        function closePostModal() {
+            document.getElementById('postModal').classList.remove('active');
+        }
+
+        function openCategoryModal() {
+            document.getElementById('categoryModal').classList.add('active');
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('categoryModal').classList.remove('active');
+        }
+
+        function searchPosts() {
+            clearTimeout(window.searchTimeout);
+            window.searchTimeout = setTimeout(() => loadPosts(1), 500);
+        }
+
+        // Initialize
+        window.onload = function() {
+            loadCategories();
+            loadPosts();
+        };
+    </script>
+</body>
+</html>

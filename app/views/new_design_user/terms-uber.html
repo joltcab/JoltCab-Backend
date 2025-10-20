@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms & Conditions - <%= constant_json.app_name %></title>
+    <link rel="icon" href="/web_images/title_image.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/css/tailwind.min.css?v=<%= Date.now() %>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .content-area { line-height: 1.8; }
+        .content-area h2 { font-size: 1.5rem; font-weight: 700; margin-top: 2rem; margin-bottom: 1rem; }
+        .content-area h3 { font-size: 1.25rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.75rem; }
+        .content-area p { margin-bottom: 1rem; }
+        .content-area ul, .content-area ol { margin-left: 2rem; margin-bottom: 1rem; }
+        .content-area ul li { list-style: disc; }
+        .content-area ol li { list-style: decimal; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <%- include('includes/navbar-uber.html') %>
+    
+    <main class="pt-24 pb-12">
+        <div class="max-w-4xl mx-auto px-6 lg:px-8">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Terms & Conditions</h1>
+            <p class="text-gray-600 mb-8">Last updated: <%= new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></p>
+            <div class="bg-white rounded-lg shadow-sm p-8 content-area" id="content">
+                <div class="flex items-center justify-center py-12">
+                    <div class="text-center">
+                        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
+                        <p class="text-gray-600">Loading terms and conditions...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <%- include('includes/footer-uber.html') %>
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            var terms_and_condition = <%-JSON.stringify(setting_detail.user_terms_and_condition)%>;
+            $('#content').html(terms_and_condition);
+        });
+    </script>
+</body>
+</html>

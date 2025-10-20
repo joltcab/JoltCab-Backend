@@ -1,0 +1,27 @@
+{
+  "title": "Pagos",
+  "methods": "Métodos de Pago",
+  "card": "Tarjeta",
+  "cash": "Efectivo",
+  "wallet": "Cartera Digital",
+  "pay_now": "Pagar Ahora",
+  "amount": "Monto",
+  "reference": "Referencia",
+  "status": {
+    "pending": "Pendiente",
+    "processing": "Procesando",
+    "succeeded": "Exitoso",
+    "requires_payment_method": "Requiere Método de Pago",
+    "requires_confirmation": "Requiere Confirmación",
+    "requires_action": "Requiere Acción",
+    "canceled": "Cancelado",
+    "failed": "Fallido",
+    "refunded": "Reembolsado"
+  },
+  "stripe": {
+    "secure_payment": "Pago seguro con Stripe",
+    "processing": "Procesando tu pago...",
+    "success": "¡Pago exitoso!",
+    "error": "Error al procesar el pago"
+  }
+}

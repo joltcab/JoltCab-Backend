@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= constant_json.app_name %> - Your Ride, Your Way</title>
+    <link rel="icon" href="web_images/title_image.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/css/tailwind.min.css?v=<%= Date.now() %>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=<%=setting_data.web_app_google_key%>&libraries=places&callback=initMap" async defer></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
+</head>
+<body class="bg-white">
+    
+    <!-- Navbar Estilo Uber - Negra -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-black">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="text-2xl font-bold text-white"><%= constant_json.app_name %></div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="#services" class="text-sm font-medium text-white hover:text-gray-300 transition-colors">Services</a>
+                    <a href="#about" class="text-sm font-medium text-white hover:text-gray-300 transition-colors">About</a>
+                    <a href="#safety" class="text-sm font-medium text-white hover:text-gray-300 transition-colors">Safety</a>
+                    <a href="/login" class="text-sm font-medium text-white hover:text-gray-300 transition-colors">Log in</a>
+                    
+                    <!-- Sign up Dropdown -->
+                    <div class="relative">
+                        <button id="signup-dropdown-btn" class="px-5 py-2.5 bg-white text-black text-sm font-medium rounded-md hover:bg-gray-100 transition-colors flex items-center gap-2">
+                            Sign up
+                            <svg class="w-4 h-4 transition-transform" id="signup-dropdown-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        
+                        <!-- Dropdown Menu -->
+                        <div id="signup-dropdown-menu" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 overflow-hidden">
+                            <a href="/user_register" class="block px-6 py-4 hover:bg-gray-50 transition-colors border-b border-gray-100">
+                                <div class="flex items-start gap-3">
+                                    <svg class="w-6 h-6 text-gray-700 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                    </svg>
+                                    <div>
+                                        <div class="text-sm font-semibold text-gray-900">Sign up to ride</div>
+                                        <div class="text-xs text-gray-600 mt-0.5">Request rides anywhere</div>
+                                    </div>
+                                </div>
+                            </a>
+                            <a href="/provider_register" class="block px-6 py-4 hover:bg-gray-50 transition-colors border-b border-gray-100">
+                                <div class="flex items-start gap-3">
+                                    <svg class="w-6 h-6 text-gray-700 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                    </svg>
+                                    <div>
+                                        <div class="text-sm font-semibold text-gray-900">Sign up to drive</div>
+                                        <div class="text-xs text-gray-600 mt-0.5">Earn money driving</div>
+                                    </div>
+                                </div>
+                            </a>
+                            <a href="/dispatcher_login" class="block px-6 py-4 hover:bg-gray-50 transition-colors">
+                                <div class="flex items-start gap-3">
+                                    <svg class="w-6 h-6 text-gray-700 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    <div>
+                                        <div class="text-sm font-semibold text-gray-900">Dispatcher login</div>
+                                        <div class="text-xs text-gray-600 mt-0.5">Manage ride bookings</div>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Mobile Menu Button -->
+                <button class="md:hidden p-2 text-white" id="mobile-menu-btn">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-black border-t border-gray-800">
+            <div class="px-6 py-4 space-y-3">
+                <a href="#services" class="block text-sm font-medium text-white hover:text-gray-300 py-2">Services</a>
+                <a href="#about" class="block text-sm font-medium text-white hover:text-gray-300 py-2">About</a>
+                <a href="#safety" class="block text-sm font-medium text-white hover:text-gray-300 py-2">Safety</a>
+                <a href="/login" class="block text-sm font-medium text-white hover:text-gray-300 py-2">Log in</a>
+                <div class="pt-2 space-y-2">
+                    <a href="/user_register" class="block w-full px-5 py-2.5 bg-white text-black text-sm font-medium rounded-md hover:bg-gray-100 text-center">Sign up to ride</a>
+                    <a href="/provider_register" class="block w-full px-5 py-2.5 bg-white text-black text-sm font-medium rounded-md hover:bg-gray-100 text-center">Sign up to drive</a>
+                    <a href="/dispatcher_login" class="block w-full px-5 py-2.5 bg-white text-black text-sm font-medium rounded-md hover:bg-gray-100 text-center">Dispatcher login</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Hero Section -->
+    <section class="pt-24 pb-12 lg:pt-28 lg:pb-20 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+                <div class="space-y-8">
+                    <div class="space-y-4">
+                        <h1 class="text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight">
+                            Go anywhere with <%= constant_json.app_name %>
+                        </h1>
+                        <p class="text-xl text-gray-600">Request a ride, hop in, and go.</p>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow-lg p-6 max-w-md">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Pickup location</label>
+                                <input type="text" id="pickup_location" placeholder="Enter pickup location" class="w-full px-4 py-3 bg-gray-100 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Dropoff location</label>
+                                <input type="text" id="dropoff_location" placeholder="Enter destination" class="w-full px-4 py-3 bg-gray-100 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black">
+                            </div>
+                            <button id="see_prices_btn" class="w-full bg-black text-white py-4 rounded-md font-medium hover:bg-gray-800">
+                                See prices
+                            </button>
+                            <div id="location_message" class="hidden text-sm text-red-600"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="relative">
+                    <div class="bg-gradient-to-br from-gray-100 to-gray-200 rounded-3xl overflow-hidden" style="aspect-ratio: 16/12;">
+                        <img src="/new_design/images/car1.png" alt="<%= constant_json.app_name %> ride" class="object-cover w-full h-full">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <section id="services" class="py-20">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl lg:text-5xl font-bold mb-4">Suggestions</h2>
+                <p class="text-xl text-gray-600">See all the ways you can move</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-gray-50 rounded-2xl p-8 hover:shadow-xl transition-shadow cursor-pointer">
+                    <svg class="w-12 h-12 mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    <h3 class="text-2xl font-bold mb-3">Ride</h3>
+                    <p class="text-gray-600 mb-4">Go anywhere with <%= constant_json.app_name %>. Request a ride, hop in, and relax.</p>
+                    <a href="/register" class="inline-flex items-center gap-2 text-sm font-medium">
+                        <span>Details</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
+                
+                <div class="bg-gray-50 rounded-2xl p-8 hover:shadow-xl transition-shadow cursor-pointer">
+                    <svg class="w-12 h-12 mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
+                    </svg>
+                    <h3 class="text-2xl font-bold mb-3">Drive</h3>
+                    <p class="text-gray-600 mb-4">Make money by driving with <%= constant_json.app_name %>. Drive when you want, make what you need.</p>
+                    <a href="/register" class="inline-flex items-center gap-2 text-sm font-medium">
+                        <span>Details</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
+                
+                <div class="bg-gray-50 rounded-2xl p-8 hover:shadow-xl transition-shadow cursor-pointer">
+                    <svg class="w-12 h-12 mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    <h3 class="text-2xl font-bold mb-3">Business</h3>
+                    <p class="text-gray-600 mb-4">Transform the way your company moves and feeds its people.</p>
+                    <a href="/register" class="inline-flex items-center gap-2 text-sm font-medium">
+                        <span>Details</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <section id="about" class="py-20 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-4xl lg:text-5xl font-bold mb-6">It's easier in the apps</h2>
+                    <p class="text-xl text-gray-600 mb-8">
+                        Download the <%= constant_json.app_name %> app to get precise pickup locations, live trip updates, and more.
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#" class="inline-flex items-center gap-2 px-6 py-3 bg-black text-white rounded-md font-medium hover:bg-gray-800">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+                            </svg>
+                            App Store
+                        </a>
+                        <a href="#" class="inline-flex items-center gap-2 px-6 py-3 bg-black text-white rounded-md font-medium hover:bg-gray-800">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.5,12.92 20.16,13.19L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
+                            </svg>
+                            Google Play
+                        </a>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-br from-gray-100 to-gray-200 rounded-3xl overflow-hidden" style="aspect-ratio: 4/5;">
+                    <img src="/new_design/images/car2.png" alt="<%= constant_json.app_name %> app" class="object-cover w-full h-full">
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <section id="safety" class="py-20">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+                <div class="lg:order-2">
+                    <h2 class="text-4xl lg:text-5xl font-bold mb-6">Safety First</h2>
+                    <p class="text-xl text-gray-600 mb-8">
+                        Your safety drives everything we do. From verifying drivers to building safety features in our apps.
+                    </p>
+                    <a href="#" class="inline-flex items-center gap-2 text-lg font-medium underline hover:no-underline">
+                        <span>Learn about safety</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
+                <div class="lg:order-1 bg-gradient-to-br from-gray-100 to-gray-200 rounded-3xl overflow-hidden" style="aspect-ratio: 1/1;">
+                    <img src="/new_design/images/car1.png" alt="Safety" class="object-cover w-full h-full">
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <section class="py-20 bg-black text-white">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8 text-center">
+            <h2 class="text-4xl lg:text-5xl font-bold mb-6">Ready to go?</h2>
+            <p class="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">Sign up now and get your first ride.</p>
+            <a href="/register" class="inline-block px-8 py-4 bg-white text-black text-lg font-medium rounded-md hover:bg-gray-100">
+                Get started
+            </a>
+        </div>
+    </section>
+    
+    <footer class="bg-black text-white py-12">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="grid md:grid-cols-4 gap-8 mb-12">
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Company</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white">About us</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Our offerings</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Newsroom</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Investors</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Products</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white">Ride</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Drive</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Business</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Freight</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Global citizenship</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white">Safety</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Diversity</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Sustainability</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Travel</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white">Reserve</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Airports</a></li>
+                        <li><a href="/cities" class="text-gray-400 hover:text-white">Cities</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="mb-8">
+                <div class="mb-4">
+                    <h4 class="text-sm font-semibold text-gray-400 mb-2">Top Countries</h4>
+                    <div id="country_name" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div>
+                    <h4 class="text-sm font-semibold text-gray-400 mb-2">Top Cities</h4>
+                    <div id="city_name" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-gray-400 text-sm">© <%= new Date().getFullYear() %> <%= constant_json.app_name %>. All rights reserved.</div>
+                <div class="flex gap-6">
+                    <a href="/privacy" class="text-gray-400 hover:text-white">Privacy</a>
+                    <a href="/terms&condition" class="text-gray-400 hover:text-white">Terms</a>
+                    <a href="#" class="text-gray-400 hover:text-white">Sitemap</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // Global variables
+        var userCity = '';
+        var userSubAdminCity = '';
+        var userLat = null;
+        var userLng = null;
+        var pickupCity = '';
+        var pickupSubAdminCity = '';
+        var pickupAutocomplete, dropoffAutocomplete;
+        
+        // Initialize Google Maps - called automatically when Maps API loads
+        function initMap() {
+            // Detect user's location automatically
+            detectUserLocation();
+            
+            // Google Maps Autocomplete for Pickup
+            var pickupInput = document.getElementById('pickup_location');
+            pickupAutocomplete = new google.maps.places.Autocomplete(pickupInput);
+            
+            // Google Maps Autocomplete for Dropoff
+            var dropoffInput = document.getElementById('dropoff_location');
+            dropoffAutocomplete = new google.maps.places.Autocomplete(dropoffInput);
+            
+            // Handle pickup location selection
+            pickupAutocomplete.addListener('place_changed', function() {
+                var place = pickupAutocomplete.getPlace();
+                
+                if (place.address_components) {
+                    for (var i = 0; i < place.address_components.length; i++) {
+                        if (place.address_components[i].types[0] == "locality") {
+                            pickupCity = place.address_components[i].long_name;
+                            userCity = pickupCity;
+                        }
+                        if (place.address_components[i].types[0] == "administrative_area_level_2") {
+                            pickupSubAdminCity = place.address_components[i].long_name;
+                            userSubAdminCity = pickupSubAdminCity;
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Detect user's location
+        function detectUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        userLat = position.coords.latitude;
+                        userLng = position.coords.longitude;
+                        
+                        // Reverse geocode to get city name
+                        var geocoder = new google.maps.Geocoder();
+                        var latlng = { lat: userLat, lng: userLng };
+                        
+                        geocoder.geocode({ location: latlng }, function(results, status) {
+                            if (status === 'OK' && results[0]) {
+                                var cityName = '';
+                                for (var i = 0; i < results[0].address_components.length; i++) {
+                                    var component = results[0].address_components[i];
+                                    if (component.types.includes('locality')) {
+                                        cityName = component.long_name;
+                                        userCity = cityName;
+                                    }
+                                    if (component.types.includes('administrative_area_level_2')) {
+                                        userSubAdminCity = component.long_name;
+                                    }
+                                    if (component.types.includes('administrative_area_level_1') && !cityName) {
+                                        cityName = component.long_name;
+                                        userCity = cityName;
+                                    }
+                                }
+                                
+                                if (cityName) {
+                                    $('#pickup_location').val(cityName);
+                                }
+                            }
+                        });
+                    },
+                    function(error) {
+                        console.log('Geolocation error:', error);
+                    }
+                );
+            }
+        }
+        
+        // jQuery document ready
+        $(document).ready(function() {
+            // Update location bar when user types in pickup field
+            $('#pickup_location').on('change blur', function() {
+                var manualInput = $(this).val().trim();
+                if (manualInput && manualInput !== userCity) {
+                    userCity = manualInput;
+                }
+            });
+            
+            // Handle See Prices button click
+            $('#see_prices_btn').click(function() {
+                var manualPickup = $('#pickup_location').val().trim();
+                
+                // Priority: manual pickup > autocomplete city > detected user city
+                var cityToCheck = manualPickup || pickupCity || userCity;
+                var subAdminCityToCheck = pickupSubAdminCity || userSubAdminCity;
+                
+                if (!cityToCheck) {
+                    $('#location_message').removeClass('hidden').addClass('text-red-600').text('Please enter a pickup location or allow location access');
+                    return;
+                }
+                
+                // If user typed manually (not from autocomplete), use that as the city
+                if (manualPickup && !pickupCity) {
+                    cityToCheck = manualPickup;
+                }
+                
+                // Store locations in sessionStorage for the fare-estimate page
+                sessionStorage.setItem('pickup_location', cityToCheck);
+                sessionStorage.setItem('dropoff_location', $('#dropoff_location').val());
+                sessionStorage.setItem('pickup_city', cityToCheck);
+                sessionStorage.setItem('pickup_subadmin', subAdminCityToCheck);
+                
+                $.ajax({
+                    type: 'POST',
+                    url: '/get_city_data_new',
+                    data: { city: cityToCheck, subAdminCity: subAdminCityToCheck },
+                    dataType: "json",
+                    success: function(response) {
+                        if (response.success) {
+                            window.location.href = "/fare-estimate";
+                        } else {
+                            $('#location_message').removeClass('hidden').addClass('text-red-600').text('<%= constant_json.app_name %> is currently not available in this location');
+                        }
+                    },
+                    error: function() {
+                        $('#location_message').removeClass('hidden').addClass('text-red-600').text('Error checking location availability');
+                    }
+                });
+            });
+            
+            // Smooth scroll for anchor links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            });
+            
+            // Load top countries
+            $.ajax({
+                type: 'GET',
+                url: '/countries',
+                dataType: "json",
+                success: function(res) {
+                    $.each(res.country, function(i, country) {
+                        if (i > 5) {
+                            return false;
+                        } else {
+                            $("#country_name").append('<a href="/cities" class="text-sm text-gray-400 hover:text-white px-2 py-1 rounded bg-gray-800">' + country.countryname + '</a>');
+                        }
+                    });
+                }
+            });
+            
+            // Load top cities
+            $.ajax({
+                type: 'POST',
+                url: '/citilist_selectedcountry',
+                data: { country: "" },
+                dataType: "json",
+                success: function(res) {
+                    $.each(res.city, function(i, city) {
+                        if (i > 5) {
+                            return false;
+                        } else {
+                            $("#city_name").append('<a href="/cities" class="text-sm text-gray-400 hover:text-white px-2 py-1 rounded bg-gray-800">' + city.cityname + '</a>');
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+
+    <!-- Role Selector Modal for Sign Up -->
+    <div id="role_selector_modal" class="hidden fixed inset-0 bg-white flex items-center justify-center z-50 p-4">
+        <div class="max-w-6xl w-full">
+            <div class="flex justify-between items-center mb-12">
+                <h3 class="text-4xl font-bold text-black">Choose how to sign up</h3>
+                <button onclick="closeRoleSelector()" class="text-black hover:text-gray-600 transition-colors">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- User -->
+                <a href="/register" class="group p-8 bg-white border border-gray-200 rounded-xl hover:border-black hover:shadow-xl transition-all duration-200">
+                    <div class="text-5xl mb-4">👤</div>
+                    <h4 class="text-xl font-bold text-black mb-2">User</h4>
+                    <p class="text-sm text-gray-600">Sign up as a rider</p>
+                </a>
+
+                <!-- Driver -->
+                <a href="/provider_register" class="group p-8 bg-white border border-gray-200 rounded-xl hover:border-black hover:shadow-xl transition-all duration-200">
+                    <div class="text-5xl mb-4">🚗</div>
+                    <h4 class="text-xl font-bold text-black mb-2">Driver</h4>
+                    <p class="text-sm text-gray-600">Drive and earn</p>
+                </a>
+
+                <!-- Partner -->
+                <a href="/partner_register" class="group p-8 bg-white border border-gray-200 rounded-xl hover:border-black hover:shadow-xl transition-all duration-200">
+                    <div class="text-5xl mb-4">🤝</div>
+                    <h4 class="text-xl font-bold text-black mb-2">Partner</h4>
+                    <p class="text-sm text-gray-600">Partner with us</p>
+                </a>
+
+                <!-- Corporate -->
+                <a href="/corporate_register" class="group p-8 bg-white border border-gray-200 rounded-xl hover:border-black hover:shadow-xl transition-all duration-200">
+                    <div class="text-5xl mb-4">🏢</div>
+                    <h4 class="text-xl font-bold text-black mb-2">Corporate</h4>
+                    <p class="text-sm text-gray-600">Business accounts</p>
+                </a>
+
+                <!-- Hotel -->
+                <a href="/hotel_register" class="group p-8 bg-white border border-gray-200 rounded-xl hover:border-black hover:shadow-xl transition-all duration-200">
+                    <div class="text-5xl mb-4">🏨</div>
+                    <h4 class="text-xl font-bold text-black mb-2">Hotel</h4>
+                    <p class="text-sm text-gray-600">Hotel services</p>
+                </a>
+
+                <!-- Dispatcher -->
+                <a href="/dispatcher_login" class="group p-8 bg-white border border-gray-200 rounded-xl hover:border-black hover:shadow-xl transition-all duration-200">
+                    <div class="text-5xl mb-4">📡</div>
+                    <h4 class="text-xl font-bold text-black mb-2">Dispatcher</h4>
+                    <p class="text-sm text-gray-600">Manage rides</p>
+                </a>
+
+                <!-- Admin -->
+                <a href="/admin" class="group p-8 bg-white border border-gray-200 rounded-xl hover:border-black hover:shadow-xl transition-all duration-200">
+                    <div class="text-5xl mb-4">⚙️</div>
+                    <h4 class="text-xl font-bold text-black mb-2">Admin</h4>
+                    <p class="text-sm text-gray-600">System admin</p>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Functions -->
+    <script>
+        // Mobile menu toggle
+        $(document).ready(function() {
+            $('#mobile-menu-btn').click(function() {
+                $('#mobile-menu').toggleClass('hidden');
+            });
+            
+            // Close mobile menu when clicking on a link
+            $('#mobile-menu a').click(function() {
+                $('#mobile-menu').addClass('hidden');
+            });
+            
+            // Sign up dropdown toggle
+            $('#signup-dropdown-btn').click(function(e) {
+                e.stopPropagation();
+                $('#signup-dropdown-menu').toggleClass('hidden');
+                $('#signup-dropdown-icon').toggleClass('rotate-180');
+            });
+            
+            // Close dropdown when clicking outside
+            $(document).click(function(e) {
+                if (!$(e.target).closest('#signup-dropdown-btn, #signup-dropdown-menu').length) {
+                    $('#signup-dropdown-menu').addClass('hidden');
+                    $('#signup-dropdown-icon').removeClass('rotate-180');
+                }
+            });
+        });
+        
+        function showRoleSelector() {
+            $('#role_selector_modal').removeClass('hidden');
+        }
+
+        function closeRoleSelector() {
+            $('#role_selector_modal').addClass('hidden');
+        }
+    </script>
+</body>
+</html>

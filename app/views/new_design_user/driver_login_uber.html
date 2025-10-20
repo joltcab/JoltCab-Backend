@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Login - <%= constant_json.app_name %></title>
+    <link rel="icon" href="/web_images/title_image.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/css/tailwind.min.css?v=<%= Date.now() %>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script type='text/javascript' src='/js/plugins/jquery-validation/jquery.validate.js'></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Header Simple -->
+    <nav class="bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="/" class="text-2xl font-bold text-black"><%= constant_json.app_name %></a>
+                <div class="hidden md:flex items-center gap-4">
+                    <span class="text-sm text-gray-600">Not a driver?</span>
+                    <a href="/login" class="px-5 py-2.5 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800">Rider login</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-md w-full space-y-8">
+            
+            <!-- Alert Messages -->
+            <% if(typeof message != 'undefined'){ %>
+            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                <p class="text-sm text-green-800 text-center"><%= message %></p>
+            </div>
+            <% } %>
+            
+            <!-- Login Card -->
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">Drive with <%= constant_json.app_name %></h1>
+                    <p class="mt-2 text-sm text-gray-600">Sign in to your driver account</p>
+                </div>
+
+                <!-- Social Login Buttons -->
+                <div class="space-y-3 mb-6">
+                    <button onclick="google_login()" class="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                        <span class="text-sm font-medium text-gray-700">Continue with Google</span>
+                    </button>
+                    
+                    <button onclick="apple_login()" class="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+                        </svg>
+                        <span class="text-sm font-medium text-gray-700">Continue with Apple</span>
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div class="relative my-6">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div class="relative flex justify-center text-sm">
+                        <span class="px-2 bg-white text-gray-500">Or sign in with email or phone</span>
+                    </div>
+                </div>
+
+                <!-- Email/Password Form -->
+                <form action="/provider_login" id="login_form" method="post" class="space-y-4">
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email or Phone</label>
+                        <input 
+                            type="text" 
+                            name="email" 
+                            id="email" 
+                            required
+                            placeholder="Enter your email or phone number"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <input 
+                            type="password" 
+                            name="password" 
+                            id="password" 
+                            required
+                            placeholder="Enter your password"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+                        />
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <input 
+                                id="remember_me" 
+                                name="remember_me" 
+                                type="checkbox" 
+                                class="h-4 w-4 text-black focus:ring-black border-gray-300 rounded"
+                            />
+                            <label for="remember_me" class="ml-2 block text-sm text-gray-700">
+                                Remember me
+                            </label>
+                        </div>
+                        <a href="#" id="for_link" class="text-sm font-medium text-black hover:underline">
+                            Forgot password?
+                        </a>
+                    </div>
+
+                    <button 
+                        type="submit" 
+                        class="w-full bg-black text-white py-3 rounded-md font-medium hover:bg-gray-800 transition-colors focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
+                    >
+                        Sign in
+                    </button>
+                </form>
+
+                <!-- Registration Link -->
+                <div class="mt-6 text-center">
+                    <p class="text-sm text-gray-600">
+                        New driver? 
+                        <a href="/provider_register" class="font-medium text-black hover:underline">Sign up to drive</a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Terms and Privacy -->
+            <p class="text-center text-xs text-gray-500">
+                By proceeding, you consent to get calls, WhatsApp or SMS messages, including by automated means, from <%= constant_json.app_name %> and its affiliates to the number provided.
+            </p>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgot_password_modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-900">Reset Password</h3>
+                <button onclick="closeForgotModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="forgot_password_form" class="space-y-4">
+                <div>
+                    <label for="forgot_email" class="block text-sm font-medium text-gray-700 mb-2">Email address</label>
+                    <input 
+                        type="email" 
+                        id="forgot_email" 
+                        name="email" 
+                        required
+                        placeholder="Enter your email"
+                        class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                    />
+                </div>
+                <button 
+                    type="submit" 
+                    class="w-full bg-black text-white py-3 rounded-md font-medium hover:bg-gray-800"
+                >
+                    Send reset link
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hidden type field for authentication (2 = provider/driver) -->
+    <input type="hidden" id="type" value="2">
+
+    <!-- Facebook SDK -->
+    <div id="fb-root"></div>
+    <script>
+        window.fbAsyncInit = function() {
+            FB.init({
+                appId      : '<%= constant_json.facebook_app_id %>',
+                cookie     : true,
+                xfbml      : true,
+                version    : 'v2.10'
+            });
+            FB.AppEvents.logPageView();
+        };
+
+        (function(d, s, id){
+             var js, fjs = d.getElementsByTagName(s)[0];
+             if (d.getElementById(id)) {return;}
+             js = d.createElement(s); js.id = id;
+             js.src = "https://connect.facebook.net/en_US/sdk.js";
+             fjs.parentNode.insertBefore(js, fjs);
+        }(document, 'script', 'facebook-jssdk'));
+    </script>
+
+    <!-- Scripts from original provider_login.html -->
+    <script>
+        // Facebook Login
+        function apple_login(){
+            alert('Apple Sign In requiere configuración adicional. Por favor contacta al administrador o usa Google Sign In.');
+            // Apple Sign In implementation will be added here
+        }
+        
+        function facebook_login(){
+            FB.login(function(response) {
+                if (response.authResponse) {
+                    FB.api('/me?fields=id', function(response) {
+                        var id = response.id;
+                        var type = $('#type').val();
+                        var json = {
+                            social_unique_id: id,
+                            device_type: "web",
+                            login_by: "facebook",
+                            type: type
+                        }
+                        $.ajax({
+                            type: 'POST',
+                            url: '/provider_social_login_web',
+                            data: json,
+                            dataType: "json",
+                            success:function(res){
+                                if(res.success){
+                                    window.location.href=res.url;
+                                } else {
+                                    location.reload();   
+                                }
+                            }
+                        });
+                    });
+                } 
+            });
+        }
+
+        // Google Login
+        function google_login(){
+            var type = $('#type').val();
+            var client_id = '<%= constant_json.google_provider_app_id %>';
+            var redirect_uri = window.location.origin + '/google_callback';
+            var scope = 'profile email';
+            var state = btoa(JSON.stringify({type: type, action: 'login', return_url: '/provider_login'}));
+            
+            var oauth_url = 'https://accounts.google.com/o/oauth2/v2/auth?' +
+                'client_id=' + encodeURIComponent(client_id) +
+                '&redirect_uri=' + encodeURIComponent(redirect_uri) +
+                '&response_type=token' +
+                '&scope=' + encodeURIComponent(scope) +
+                '&state=' + encodeURIComponent(state);
+            
+            window.location.href = oauth_url;
+        }
+
+        // Forgot Password Modal
+        document.getElementById('for_link').addEventListener('click', function(e) {
+            e.preventDefault();
+            document.getElementById('forgot_password_modal').classList.remove('hidden');
+        });
+
+        function closeForgotModal() {
+            document.getElementById('forgot_password_modal').classList.add('hidden');
+        }
+
+        // Handle Forgot Password Form
+        $('#forgot_password_form').on('submit', function(e) {
+            e.preventDefault();
+            var email = $('#forgot_email').val();
+            
+            $.ajax({
+                type: 'POST',
+                url: '/provider_forgot_password',
+                data: { email: email },
+                dataType: 'json',
+                success: function(response) {
+                    if (response.success) {
+                        alert('Password reset link has been sent to your email');
+                        closeForgotModal();
+                    } else {
+                        alert(response.error_message || 'Error sending reset link');
+                    }
+                },
+                error: function() {
+                    alert('Error processing your request');
+                }
+            });
+        });
+
+        // Form Validation
+        $('#login_form').validate({
+            rules: {
+                email: {
+                    required: true
+                },
+                password: {
+                    required: true,
+                    minlength: 6
+                }
+            },
+            messages: {
+                email: {
+                    required: "Please enter your email or phone number"
+                },
+                password: {
+                    required: "Please enter your password",
+                    minlength: "Password must be at least 6 characters"
+                }
+            },
+            errorElement: 'span',
+            errorPlacement: function(error, element) {
+                error.addClass('text-red-500 text-xs mt-1');
+                error.insertAfter(element);
+            },
+            highlight: function(element) {
+                $(element).addClass('border-red-500').removeClass('border-gray-300');
+            },
+            unhighlight: function(element) {
+                $(element).removeClass('border-red-500').addClass('border-gray-300');
+            }
+        });
+
+        // Auto-dismiss alerts
+        setTimeout(function() {
+            $('.bg-green-50').fadeOut('fast');
+        }, 3000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+2025-10-15 01:55:44.36
+4e6917dc
+User
+Verifying services...
+2025-10-15 01:55:44.38
+4e6917dc
+User
+All services ready.
+2025-10-15 01:55:44.38
+4e6917dc
+User
+Building Tailwind CSS...
+2025-10-15 01:55:47.34
+4e6917dc
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:55:47.34
+4e6917dc
+User
+> node scripts/build-css.js
+2025-10-15 01:55:51.86
+4e6917dc
+User
+🔨 Building Tailwind CSS...
+2025-10-15 01:56:42.61
+4e6917dc
+System
+a port configuration was specified but the required port was never opened
+2025-10-15 01:57:36.45
+4e6917dc
+System
+starting up user application
+2025-10-15 01:57:36.45
+4e6917dc
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-10-15 01:57:36.85
+4e6917dc
+User
+Using MongoDB Atlas (configured via MONGODB_URI)
+2025-10-15 01:57:36.96
+4e6917dc
+User
+Starting Redis...
+2025-10-15 01:57:38.19
+4e6917dc
+User
+Redis started successfully
+2025-10-15 01:57:38.19
+4e6917dc
+User
+Verifying services...
+2025-10-15 01:57:38.21
+4e6917dc
+User
+All services ready.
+2025-10-15 01:57:38.21
+4e6917dc
+User
+Building Tailwind CSS...
+2025-10-15 01:57:40.93
+4e6917dc
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:57:40.93
+4e6917dc
+User
+> node scripts/build-css.js
+2025-10-15 01:57:43.27
+4e6917dc
+User
+🔨 Building Tailwind CSS...
+2025-10-15 01:58:22.47
+4e6917dc
+User
+✅ Tailwind CSS built successfully!
+2025-10-15 01:58:22.47
+4e6917dc
+User
+Output: /home/runner/workspace/public/css/tailwind.min.css
+2025-10-15 01:58:23.29
+4e6917dc
+User
+npm notice
+2025-10-15 01:58:23.29
+4e6917dc
+User
+npm notice New major version of npm available! 10.8.2 -> 11.6.2
+2025-10-15 01:58:23.29
+4e6917dc
+User
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.2
+2025-10-15 01:58:23.29
+4e6917dc
+User
+npm notice To update run: npm install -g npm@11.6.2
+2025-10-15 01:58:23.29
+4e6917dc
+User
+npm notice
+2025-10-15 01:58:23.47
+4e6917dc
+User
+Starting JoltCab application on port 5000...
+2025-10-15 01:58:36.46
+4e6917dc
+System
+a port configuration was specified but the required port was never opened
+2025-10-15 01:58:59.98
+4e6917dc
+System
+starting up user application
+2025-10-15 01:58:59.98
+4e6917dc
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-10-15 01:59:00.21
+4e6917dc
+User
+Using MongoDB Atlas (configured via MONGODB_URI)
+2025-10-15 01:59:00.35
+4e6917dc
+User
+Starting Redis...
+2025-10-15 01:59:01.73
+4e6917dc
+User
+Redis started successfully
+2025-10-15 01:59:01.73
+4e6917dc
+User
+Verifying services...
+2025-10-15 01:59:01.74
+4e6917dc
+User
+All services ready.
+2025-10-15 01:59:01.74
+4e6917dc
+User
+Building Tailwind CSS...
+2025-10-15 01:59:02.91
+4e6917dc
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:59:02.91
+4e6917dc
+User
+> node scripts/build-css.js
+2025-10-15 01:59:05.46
+4e6917dc
+User
+🔨 Building Tailwind CSS...

@@ -1,0 +1,90 @@
+<!-- Sidebar -->
+<div class="fixed inset-y-0 left-0 z-50 w-[70px] hover:w-[200px] bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 group">
+    <!-- Logo -->
+    <div class="h-16 flex items-center justify-center border-b border-gray-200 dark:border-gray-700">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                <span class="text-white font-bold text-xl">J</span>
+            </div>
+            <span class="text-xl font-bold text-gray-900 dark:text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">JoltCab</span>
+        </div>
+    </div>
+    
+    <!-- Navigation -->
+    <nav class="p-4 space-y-2">
+        <!-- Main Section -->
+        <div class="space-y-1">
+            <a href="/dashboard" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'dashboard' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-layout-dashboard text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Dashboard</span>
+            </a>
+            <a href="/maps" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'maps' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-map text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Live Map</span>
+            </a>
+        </div>
+        
+        <!-- Trips Section -->
+        <div class="pt-4 space-y-1">
+            <div class="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity">Trips</div>
+            <a href="/request_list" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'trips' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-car text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Active Trips</span>
+            </a>
+            <a href="/providers_history" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors">
+                <i class="ti ti-history text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">All Trips</span>
+            </a>
+            <a href="/schedules_list" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors">
+                <i class="ti ti-calendar text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Scheduled</span>
+            </a>
+        </div>
+        
+        <!-- Users Section -->
+        <div class="pt-4 space-y-1">
+            <div class="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity">Users</div>
+            <a href="/customers_list" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'users' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-users text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Users</span>
+            </a>
+            <a href="/providers_list" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'drivers' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-steering-wheel text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Drivers</span>
+            </a>
+            <a href="/partner_list" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'partners' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-briefcase text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Partners</span>
+            </a>
+            <a href="/corporate_list" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'corporate' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-building text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Corporate</span>
+            </a>
+            <a href="/hotel_list" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'hotel' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-building-skyscraper text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Hotels</span>
+            </a>
+            <a href="/dispatcher_list" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'dispatcher' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-headset text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Dispatchers</span>
+            </a>
+        </div>
+        
+        <!-- Settings Section -->
+        <div class="pt-4 space-y-1">
+            <div class="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity">Settings</div>
+            <a href="/settings" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors <%= typeof currentPage !== 'undefined' && currentPage === 'settings' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : '' %>">
+                <i class="ti ti-settings text-xl"></i>
+                <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Settings</span>
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Theme Toggle (Bottom) -->
+    <div class="absolute bottom-4 left-0 right-0 px-4">
+        <button id="theme-toggle" class="w-full flex items-center justify-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors">
+            <i class="ti ti-moon text-xl"></i>
+            <span class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Theme</span>
+        </button>
+    </div>
+</div>

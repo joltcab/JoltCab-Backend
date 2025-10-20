@@ -1,0 +1,19 @@
+{
+  "watch": [
+    "server.js",
+    "app/**/*",
+    "config/**/*",
+    "shared/**/*",
+    "scripts/**/*"
+  ],
+  "ignore": [
+    "flutter_apps/**/*",
+    "node_modules/**/*",
+    "public/**/*",
+    "test/**/*",
+    "*.log",
+    "*.md"
+  ],
+  "ext": "js,json",
+  "verbose": false
+}

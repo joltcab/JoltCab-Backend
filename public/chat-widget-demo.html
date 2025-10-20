@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JoltCab - Demo Widget de Chat con IA</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .demo-container {
+      background: white;
+      border-radius: 20px;
+      padding: 60px 40px;
+      max-width: 800px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 48px;
+      font-weight: 700;
+      color: #111;
+      margin-bottom: 20px;
+    }
+
+    .subtitle {
+      font-size: 24px;
+      color: #666;
+      margin-bottom: 40px;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 30px;
+      margin-top: 50px;
+    }
+
+    .feature {
+      padding: 30px;
+      background: #f9fafb;
+      border-radius: 12px;
+      transition: transform 0.2s;
+    }
+
+    .feature:hover {
+      transform: translateY(-5px);
+    }
+
+    .feature-icon {
+      font-size: 40px;
+      margin-bottom: 15px;
+    }
+
+    .feature-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #111;
+      margin-bottom: 10px;
+    }
+
+    .feature-text {
+      font-size: 14px;
+      color: #666;
+      line-height: 1.6;
+    }
+
+    .cta {
+      margin-top: 50px;
+      padding: 20px 30px;
+      background: #10b981;
+      color: white;
+      border-radius: 12px;
+      font-size: 16px;
+    }
+
+    .cta-arrow {
+      display: inline-block;
+      margin-left: 10px;
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(5px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+    <div class="logo">JoltCab</div>
+    <div class="subtitle">Asistente de IA - Soporte 24/7</div>
+    
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon">🤖</div>
+        <div class="feature-title">IA Inteligente</div>
+        <div class="feature-text">Respuestas instantáneas con inteligencia artificial avanzada</div>
+      </div>
+      
+      <div class="feature">
+        <div class="feature-icon">🌍</div>
+        <div class="feature-title">Multilingüe</div>
+        <div class="feature-text">Soporte en español e inglés automáticamente</div>
+      </div>
+      
+      <div class="feature">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Disponible 24/7</div>
+        <div class="feature-text">Asistencia inmediata en cualquier momento</div>
+      </div>
+    </div>
+
+    <div class="cta">
+      Haz clic en el botón verde abajo <span class="cta-arrow">→</span>
+    </div>
+  </div>
+
+  <!-- 
+    ============================================
+    INSTALACIÓN DEL WIDGET
+    ============================================
+    
+    Opción 1: Auto-inicialización con data attributes
+    NOTA: Cambiar data-language="en" para inglés
+  -->
+  <div data-joltcab-chat 
+       data-language="es" 
+       data-user-role="User"
+       data-position="bottom-right"
+       data-primary-color="#10b981">
+  </div>
+  
+  <!-- Cargar el script del widget -->
+  <script src="/js/ai-chat-widget.js"></script>
+  
+  <!-- Toggle para cambiar idioma (solo para demo) -->
+  <script>
+    // Botón de prueba para cambiar idioma
+    setTimeout(() => {
+      const widget = document.querySelector('.joltcab-chat-widget');
+      if (widget) {
+        const toggleBtn = document.createElement('div');
+        toggleBtn.id = 'lang-toggle-btn';
+        toggleBtn.innerHTML = '🌐 ES';
+        toggleBtn.style.cssText = `
+          position: fixed;
+          bottom: 100px;
+          right: 20px;
+          width: 50px;
+          height: 50px;
+          background: white;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+          z-index: 9998;
+          font-size: 12px;
+          font-weight: bold;
+          transition: transform 0.2s;
+        `;
+        toggleBtn.addEventListener('mouseenter', () => {
+          toggleBtn.style.transform = 'scale(1.1)';
+        });
+        toggleBtn.addEventListener('mouseleave', () => {
+          toggleBtn.style.transform = 'scale(1)';
+        });
+        
+        let isEnglish = false;
+        toggleBtn.addEventListener('click', () => {
+          isEnglish = !isEnglish;
+          toggleBtn.innerHTML = isEnglish ? '🌐 EN' : '🌐 ES';
+          
+          // Remover completamente el widget anterior y sus estilos
+          const oldWidget = document.querySelector('.joltcab-chat-widget');
+          if (oldWidget) {
+            oldWidget.remove();
+          }
+          
+          // Limpiar estilos del widget anterior
+          const oldStyles = document.getElementById('joltcab-chat-styles');
+          if (oldStyles) {
+            oldStyles.remove();
+          }
+          
+          // Crear nuevo widget con idioma cambiado
+          window.joltcabChat = new JoltCabChatWidget({
+            language: isEnglish ? 'en' : 'es',
+            userRole: 'User',
+            position: 'bottom-right',
+            primaryColor: '#10b981'
+          });
+          
+          console.log(`Widget recreado en idioma: ${isEnglish ? 'English' : 'Español'}`);
+        });
+        document.body.appendChild(toggleBtn);
+      }
+    }, 500);
+  </script>
+
+  <!-- 
+    Opción 2: Inicialización manual (comentada)
+    
+    <script src="/js/ai-chat-widget.js"></script>
+    <script>
+      // Inicializar manualmente con opciones personalizadas
+      window.joltcabChat = new JoltCabChatWidget({
+        apiEndpoint: '/api/ai/support-chat',
+        language: 'es', // 'es' o 'en'
+        userRole: 'User', // User, Driver, Admin, etc.
+        position: 'bottom-right', // 'bottom-right' o 'bottom-left'
+        primaryColor: '#10b981' // Color principal del widget
+      });
+    </script>
+  -->
+</body>
+</html>

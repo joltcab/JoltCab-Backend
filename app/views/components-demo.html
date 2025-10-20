@@ -1,0 +1,247 @@
+<%- include('header.html') %>
+
+<!-- PAGE CONTENT -->
+<div class="page-content-wrap">
+    <div class="max-w-7xl mx-auto p-6 space-y-8">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-foreground">Tailwind Components Demo</h1>
+                <p class="text-muted-foreground mt-1">Biblioteca de componentes reutilizables con Tailwind CSS v4</p>
+            </div>
+            <div id="manual-theme-toggle-demo">
+                <button id="theme-toggle-btn" class="p-2 rounded-lg border border-border bg-card hover:bg-accent transition-colors">
+                    <svg class="sun-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/>
+                        <line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/>
+                        <line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                    <svg class="moon-icon w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stat Cards Section -->
+        <section>
+            <h2 class="text-2xl font-semibold text-foreground mb-4">Stat Cards</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <%- include('components/stat-card', {
+                    title: 'Total Users',
+                    value: '2,543',
+                    icon: 'fa-users',
+                    trend: '+12.5',
+                    trendUp: true,
+                    color: 'blue'
+                }) %>
+                
+                <%- include('components/stat-card', {
+                    title: 'Active Drivers',
+                    value: '892',
+                    icon: 'fa-car',
+                    trend: '+8.2',
+                    trendUp: true,
+                    color: 'green'
+                }) %>
+                
+                <%- include('components/stat-card', {
+                    title: 'Total Trips',
+                    value: '15,234',
+                    icon: 'fa-route',
+                    trend: '-3.1',
+                    trendUp: false,
+                    color: 'purple'
+                }) %>
+                
+                <%- include('components/stat-card', {
+                    title: 'Revenue',
+                    value: '$45,890',
+                    icon: 'fa-dollar-sign',
+                    trend: '+23.5',
+                    trendUp: true,
+                    color: 'orange',
+                    subtitle: 'This month'
+                }) %>
+            </div>
+        </section>
+
+        <!-- Buttons Section -->
+        <section>
+            <h2 class="text-2xl font-semibold text-foreground mb-4">Buttons</h2>
+            <div class="bg-card border border-border rounded-xl p-6 space-y-4">
+                <div class="flex flex-wrap gap-3">
+                    <h3 class="w-full text-lg font-medium text-foreground mb-2">Button Types</h3>
+                    <%- include('components/button', { text: 'Primary', type: 'primary', icon: 'fa-check' }) %>
+                    <%- include('components/button', { text: 'Secondary', type: 'secondary', icon: 'fa-gear' }) %>
+                    <%- include('components/button', { text: 'Success', type: 'success', icon: 'fa-check-circle' }) %>
+                    <%- include('components/button', { text: 'Danger', type: 'danger', icon: 'fa-trash' }) %>
+                    <%- include('components/button', { text: 'Ghost', type: 'ghost', icon: 'fa-eye' }) %>
+                    <%- include('components/button', { text: 'Outline', type: 'outline', icon: 'fa-pencil' }) %>
+                </div>
+                
+                <div class="flex flex-wrap gap-3">
+                    <h3 class="w-full text-lg font-medium text-foreground mb-2">Button Sizes</h3>
+                    <%- include('components/button', { text: 'Small', type: 'primary', size: 'sm' }) %>
+                    <%- include('components/button', { text: 'Medium', type: 'primary', size: 'md' }) %>
+                    <%- include('components/button', { text: 'Large', type: 'primary', size: 'lg' }) %>
+                </div>
+                
+                <div class="space-y-3">
+                    <h3 class="w-full text-lg font-medium text-foreground mb-2">With Icons</h3>
+                    <%- include('components/button', { text: 'Save', type: 'primary', icon: 'fa-save', iconPosition: 'left' }) %>
+                    <%- include('components/button', { text: 'Download', type: 'secondary', icon: 'fa-download', iconPosition: 'right' }) %>
+                    <%- include('components/button', { text: 'Full Width Button', type: 'primary', fullWidth: true, icon: 'fa-arrow-right', iconPosition: 'right' }) %>
+                </div>
+            </div>
+        </section>
+
+        <!-- Inputs Section -->
+        <section>
+            <h2 class="text-2xl font-semibold text-foreground mb-4">Form Inputs</h2>
+            <div class="bg-card border border-border rounded-xl p-6 space-y-4">
+                <%- include('components/input', {
+                    label: 'Email Address',
+                    name: 'email_demo',
+                    type: 'email',
+                    placeholder: 'Enter your email',
+                    icon: 'fa-envelope',
+                    help: 'We will never share your email with anyone else.'
+                }) %>
+                
+                <%- include('components/input', {
+                    label: 'Password',
+                    name: 'password_demo',
+                    type: 'password',
+                    placeholder: 'Enter your password',
+                    icon: 'fa-lock',
+                    required: true
+                }) %>
+                
+                <%- include('components/input', {
+                    label: 'Username (with error)',
+                    name: 'username_demo',
+                    type: 'text',
+                    placeholder: 'Enter username',
+                    value: 'admin',
+                    icon: 'fa-user',
+                    error: 'This username is already taken'
+                }) %>
+            </div>
+        </section>
+
+        <!-- Alerts Section -->
+        <section>
+            <h2 class="text-2xl font-semibold text-foreground mb-4">Alerts</h2>
+            <div class="space-y-4">
+                <%- include('components/alert', {
+                    type: 'info',
+                    title: 'Information',
+                    message: 'This is an informational alert. Use it to provide helpful information to users.'
+                }) %>
+                
+                <%- include('components/alert', {
+                    type: 'success',
+                    title: 'Success!',
+                    message: 'Your changes have been saved successfully.'
+                }) %>
+                
+                <%- include('components/alert', {
+                    type: 'warning',
+                    title: 'Warning',
+                    message: 'Please review your changes before submitting.'
+                }) %>
+                
+                <%- include('components/alert', {
+                    type: 'error',
+                    title: 'Error!',
+                    message: 'There was an error processing your request. Please try again.'
+                }) %>
+            </div>
+        </section>
+
+        <!-- Modal Section -->
+        <section>
+            <h2 class="text-2xl font-semibold text-foreground mb-4">Modals</h2>
+            <div class="flex gap-3">
+                <%- include('components/button', { 
+                    text: 'Open Small Modal', 
+                    type: 'primary',
+                    onclick: 'showModal("smallModal")' 
+                }) %>
+                
+                <%- include('components/button', { 
+                    text: 'Open Large Modal', 
+                    type: 'secondary',
+                    onclick: 'showModal("largeModal")' 
+                }) %>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<!-- Modal Examples -->
+<%- include('components/modal', {
+    id: 'smallModal',
+    title: 'Small Modal',
+    size: 'sm',
+    content: `
+        <p class="text-muted-foreground mb-4">This is a small modal. Perfect for simple confirmations or short messages.</p>
+        <div class="flex gap-2 justify-end">
+            ${include('components/button', { text: 'Cancel', type: 'ghost', onclick: 'hideModal("smallModal")' })}
+            ${include('components/button', { text: 'Confirm', type: 'primary', onclick: 'hideModal("smallModal")' })}
+        </div>
+    `
+}) %>
+
+<%- include('components/modal', {
+    id: 'largeModal',
+    title: 'Large Modal with Form',
+    size: 'lg',
+    content: `
+        <form class="space-y-4">
+            ${include('components/input', { label: 'Full Name', name: 'name', icon: 'fa-user', required: true })}
+            ${include('components/input', { label: 'Email', name: 'email', type: 'email', icon: 'fa-envelope', required: true })}
+            ${include('components/input', { label: 'Phone', name: 'phone', type: 'tel', icon: 'fa-phone' })}
+            <div class="flex gap-2 justify-end pt-4">
+                ${include('components/button', { text: 'Cancel', type: 'ghost', onclick: 'hideModal("largeModal")' })}
+                ${include('components/button', { text: 'Submit', type: 'primary', icon: 'fa-check' })}
+            </div>
+        </form>
+    `
+}) %>
+
+<!-- Theme Toggle Script -->
+<script src="/js/theme-toggle.js"></script>
+<script>
+document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
+    window.themeManager?.toggle();
+});
+
+window.addEventListener('themechange', (e) => {
+    const button = document.getElementById('theme-toggle-btn');
+    if (!button) return;
+    
+    const sunIcon = button.querySelector('.sun-icon');
+    const moonIcon = button.querySelector('.moon-icon');
+    const isDark = e.detail.theme === 'dark' || (e.detail.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    
+    if (isDark) {
+        sunIcon.classList.add('hidden');
+        moonIcon.classList.remove('hidden');
+    } else {
+        sunIcon.classList.remove('hidden');
+        moonIcon.classList.add('hidden');
+    }
+});
+</script>
+
+<%- include('footer.html') %>

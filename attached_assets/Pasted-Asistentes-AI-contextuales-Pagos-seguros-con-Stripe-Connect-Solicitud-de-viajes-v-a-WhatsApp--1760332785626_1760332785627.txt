@@ -1,0 +1,232 @@
+Asistentes AI contextuales
+💳 Pagos seguros con Stripe Connect
+📱 Solicitud de viajes vía WhatsApp
+💰 Negociación dinámica de precios
+🏢 Sistema multi-tenant para empresas/hoteles/partners
+🏗️ Arquitectura del Sistema
+Stack Tecnológico
+Backend: Express + TypeScript
+Frontend: React + Vite
+Base de Datos: PostgreSQL (Neon)
+UI: Shadcn UI + Radix UI + Tailwind CSS
+Estado: TanStack Query (React Query v5)
+Diseño UI/UX
+Color Primario: Blue (#2563eb)
+Colores de Acento: Teal (#0891b2) para pasajeros, Purple (#8b5cf6) para drivers
+Dark Mode: Soporte completo
+Internacionalización: Inglés (default) y Español
+🔐 Sistemas de Seguridad y Autenticación
+Autenticación ✅
+OAuth vía Replit Auth (Google, GitHub, Apple, Email)
+JWTs con auto-refresh
+Sesiones en PostgreSQL
+2FA vía SMS con Twilio
+Control de Acceso (RBAC) ✅
+Roles implementados:
+
+Admin
+Supervisor
+Dispatcher
+Employee
+Hotel Manager
+Partner
+Corporate Admin
+Permisos granulares gestionados vía middleware
+
+💼 Funcionalidades del Negocio
+1. Sistema Multi-Tenant ✅
+Organizaciones separadas (Hoteles, Partners, Corporativos)
+Asignación de conductores por organización
+Filtrado inteligente basado en proximidad y organización
+Notificaciones filtradas por organización
+2. Sistema de Partners (3 Niveles) ✅
+Comisiones configurables:
+
+Categoría 1: 3% comisión de plataforma
+Categoría 2: 5% comisión de plataforma
+Categoría 3: 8% comisión de plataforma
+Drivers Individuales: 10% comisión (default)
+Proceso de aplicación:
+
+Sistema de solicitudes de partners
+Auto-creación de organización al aprobar
+Cálculo dinámico de comisiones en Stripe
+3. Tipos de Servicio Configurables ✅ (RECIÉN IMPLEMENTADO)
+Categorías de viaje:
+
+Joltcab X (Economy)
+Joltcab XL (Para grupos)
+Joltcab Premium
+Joltcab Comfort
+Joltcab Black (Lujo)
+JOLTCAB TAXI (WhatsApp exclusivo)
+Características:
+
+Precios base configurables
+Tarifa por km y por minuto personalizables
+Drivers pueden ofrecer múltiples tipos de servicio
+Relación many-to-many vía tabla driverServiceTypes
+4. Canal WhatsApp ✅ (RECIÉN IMPLEMENTADO)
+Tracking de órdenes:
+
+Campo orderSource distingue app vs WhatsApp
+Service type "JOLTCAB TAXI" dedicado para WhatsApp
+Analytics separados para canal WhatsApp
+Endpoints dedicados:
+
+GET /api/admin/analytics/whatsapp - Métricas diarias
+GET /api/admin/whatsapp-orders - Historial completo de órdenes
+🚗 Gestión de Viajes
+Ciclo de Vida del Viaje ✅
+Estados:
+
+requesting → Buscando conductor
+negotiating → Negociación de precio
+assigned → Conductor asignado
+arriving → Conductor en camino
+in_progress → Viaje en curso
+completed → Finalizado
+cancelled → Cancelado
+Negociación de Precios ✅
+Hasta 3 contra-ofertas
+AI-driven dynamic pricing
+Búsqueda incremental de conductores
+Ajustes automáticos de precio
+Cancelación de Viajes ✅
+Tracking de quién canceló (pasajero/conductor)
+Razón de cancelación requerida
+Timestamp de cancelación
+Notificaciones en tiempo real
+Analytics de patrones de cancelación
+Viajes Programados ✅
+Scheduling para viajes futuros
+Campo scheduledFor en base de datos
+Endpoint dedicado: GET /api/admin/rides/scheduled
+💳 Sistema de Pagos
+Stripe Connect ✅
+Onboarding automatizado de conductores
+Split payments (90% conductor, 10% plataforma)
+Destination Charges para pagos seguros
+Prevención de fraude integrada
+Comisiones Dinámicas ✅
+Cálculo basado en tier del partner
+Almacenamiento de breakdown completo:
+platformCommission
+driverEarnings
+platformCommissionRate
+📊 Dashboard Administrativo
+Analytics en Tiempo Real ✅
+Charts disponibles:
+
+Pagos: Totales diarios y conteo de transacciones
+Ganancias: Platform earnings vs driver earnings
+Registros: Trends de usuarios/drivers/pasajeros
+Viajes: Counts por estado (completados, cancelados, en progreso)
+Data Tables con Filtros:
+
+Viajes de hoy
+Viajes programados
+Reviews (ratings + feedback)
+Cancelaciones (con tracking de usuario)
+WhatsApp Orders (NUEVO) - Historial completo con métricas
+Gestión de Documentos ✅
+Uploads vía Firebase Storage
+Verificación de documentos de conductores:
+Foto de perfil
+Documentos del conductor
+Fotos del vehículo
+Status tracking: pending, approved, rejected
+Background Checks ✅
+Auto-verificación de conductores:
+
+Criminal record check
+Driving record check
+Identity verification
+Employment verification
+🔔 Sistema de Notificaciones
+Canales ✅
+WebSockets: Notificaciones en tiempo real
+Firebase Cloud Messaging (FCM): Push notifications
+SMS: Vía Twilio (2FA, alertas)
+Eventos notificados:
+Actualizaciones de estado de viaje
+Confirmaciones de pago
+Ofertas de negociación
+Asignación de conductor
+Cancelaciones
+📋 Sistema de Soporte
+Tickets ✅
+Estados: open, in_progress, resolved, closed
+Prioridades: low, medium, high, urgent
+Endpoint: GET /api/admin/support-tickets
+Dispatcher Calls ✅
+Tracking de llamadas
+Detección de fraude
+Almacenamiento de metadatos de llamadas
+📄 Sistema de Términos y Condiciones
+Terms & Conditions ✅
+Por organización:
+
+Custom T&C para cada organización
+Insurance liability notice
+Version tracking (termsLastUpdated)
+Tabla de aceptación:
+
+termsAcceptance - Tracking de quien aceptó qué y cuándo
+IP address y User Agent logging
+Soporte para términos platform-wide y específicos de org
+Endpoints:
+
+POST /api/terms/accept - Aceptar términos
+GET /api/organizations/:id/terms - Ver términos de organización
+PUT /api/organizations/:id/terms - Admin actualiza términos
+GET /api/terms/check-acceptance - Verificar aceptación
+🗄️ Estructura de Base de Datos
+Tablas Principales:
+users - Usuarios del sistema
+drivers - Perfiles de conductores
+passengers - Perfiles de pasajeros
+rides - Viajes
+price_negotiations - Negociaciones de precio
+payments - Registro de pagos
+organizations - Hoteles, Partners, Corporativos
+employees - Personal administrativo
+service_types ✨ (NUEVO) - Tipos de servicio configurables
+driver_service_types ✨ (NUEVO) - Junction table drivers-services
+terms_acceptance - Aceptación de términos
+support_tickets - Tickets de soporte
+user_documents - Documentos de usuarios
+background_checks - Verificaciones de antecedentes
+device_tokens - Tokens FCM para push notifications
+ai_conversations - Conversaciones con AI
+ai_messages - Mensajes de AI
+🔌 Integraciones Externas
+Servicio	Uso
+Stripe	Pagos, Connect, driver onboarding
+Twilio	WhatsApp, SMS, 2FA
+OpenAI	AI agents para pasajeros/drivers
+Firebase	FCM (push notifications), Storage (archivos)
+Google Maps	GPS tracking, routing (planeado)
+CarAPI.app	Datos de vehículos, VIN decoding
+📈 Estado Actual del Proyecto
+✅ Completamente Implementado:
+✅ Multi-tenant architecture
+✅ Dynamic commission calculation
+✅ Terms & Conditions system
+✅ Ride cancellation tracking
+✅ Configurable service types (RECIÉN COMPLETADO)
+✅ WhatsApp order tracking & analytics (RECIÉN COMPLETADO)
+✅ Admin analytics dashboard backend
+✅ RBAC con permisos granulares
+✅ Stripe Connect payments
+✅ Firebase FCM + Storage
+✅ 2FA con SMS
+✅ Background checks automation
+✅ Price negotiation system
+🚧 En Preparación:
+Frontend para service types management
+Frontend para WhatsApp analytics dashboard
+Google Maps integration (GPS tracking real)
+AI agents implementation (backend listo)
+📊 Endpoints API - Resumen Completo
+Service Types (NUEVO)

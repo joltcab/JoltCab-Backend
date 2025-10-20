@@ -1,0 +1,79 @@
+2025-10-15 13:41:03.15
+✓ Session created for admin: joltcab@gmail.com
+2025-10-15 13:41:03.15
+✓ Role: super_admin
+2025-10-15 13:41:03.15
+✓ Session saved successfully
+2025-10-15 15:13:21.69
+🔐 Firebase login attempt:
+2025-10-15 15:13:21.69
+UID: ekdISmrCcMQyF1lDEvrOdX4hSnp2
+2025-10-15 15:13:21.73
+✅ Settings loaded for auth check
+2025-10-15 15:13:21.74
+✅ Admin login successful
+2025-10-15 15:13:21.84
+✓ Session created for admin: joltcab@gmail.com
+2025-10-15 15:13:21.84
+✓ Role: super_admin
+2025-10-15 16:02:58.65
+starting up user application
+2025-10-15 16:02:58.65
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-10-15 16:03:00.14
+Using MongoDB Atlas (configured via MONGODB_URI)
+2025-10-15 16:03:00.70
+Starting Redis...
+2025-10-15 16:03:05.43
+Redis started successfully
+2025-10-15 16:03:05.43
+Verifying services...
+2025-10-15 16:03:05.45
+All services ready.
+2025-10-15 16:03:05.45
+Tailwind CSS already built (skipping)
+2025-10-15 16:03:05.45
+Starting JoltCab application on port 5000...
+2025-10-15 16:03:18.09
+[nodemon] 3.1.10
+2025-10-15 16:03:18.09
+[nodemon] to restart at any time, enter `rs`
+2025-10-15 16:03:18.09
+[nodemon] watching path(s): server.js app/**/* config/**/* shared/**/* scripts/**/*
+2025-10-15 16:03:18.09
+[nodemon] watching extensions: js,json
+2025-10-15 16:03:18.09
+[nodemon] starting `node server.js`
+2025-10-15 16:03:24.50
+📝 Session middleware configured
+2025-10-15 16:03:32.34
+✅ Rutas de IA configuradas
+2025-10-15 16:03:32.99
+✓ Using Firebase credentials from local file (development)
+2025-10-15 16:03:33.28
+✓ Firebase Admin SDK initialized successfully
+2025-10-15 16:03:34.44
+(node:57) [MONGOOSE] DeprecationWarning: Mongoose: the `strictQuery` option will be switched back to `false` by default in Mongoose 7. Use `mongoose.set('strictQuery', false);` if you want to prepare for this change. Or use `mongoose.set('strictQuery', true);` to suppress this warning.
+2025-10-15 16:03:34.44
+(Use `node --trace-deprecation ...` to show where the warning was created)
+2025-10-15 16:03:34.45
+(node:57) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2025-10-15 16:03:34.45
+(node:57) NOTE: The AWS SDK for JavaScript (v2) is in maintenance mode.
+2025-10-15 16:03:34.45
+SDK releases are limited to address critical bug fixes and security issues only.
+2025-10-15 16:03:34.45
+2025-10-15 16:03:34.45
+Please migrate your code to use AWS SDK for JavaScript (v3).
+2025-10-15 16:03:34.45
+For more information, check the blog post at https://a.co/cUPnyil
+2025-10-15 16:03:35.92
+✅ Settings loaded successfully
+2025-10-15 16:03:36.12
+📡 Socket.IO using in-memory adapter (development mode)
+2025-10-15 16:03:36.12
+Magic happens on port 5000
+
+Wrap
+
+Colors

@@ -1,0 +1,246 @@
+/* Dark Theme for Admin Dashboard */
+
+body.dark-theme {
+    background-color: #1a1a1a;
+    color: #e0e0e0;
+}
+
+/* Page Container */
+body.dark-theme .page-container {
+    background-color: #1a1a1a;
+}
+
+/* Sidebar */
+body.dark-theme .page-sidebar {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+}
+
+body.dark-theme .x-navigation > li > a {
+    color: #e0e0e0;
+    border-bottom-color: #404040;
+}
+
+body.dark-theme .x-navigation > li > a:hover {
+    background-color: #404040;
+}
+
+body.dark-theme .x-navigation > li.active > a {
+    background-color: #404040;
+    color: #fff;
+}
+
+/* Top Navigation */
+body.dark-theme .x-navigation-horizontal {
+    background-color: #2d2d2d;
+    border-bottom-color: #404040;
+}
+
+body.dark-theme .x-navigation-horizontal > li > a {
+    color: #e0e0e0;
+}
+
+body.dark-theme .x-navigation-horizontal > li > a:hover {
+    background-color: #404040;
+}
+
+/* Page Content */
+body.dark-theme .page-content {
+    background-color: #1a1a1a;
+}
+
+/* Panels */
+body.dark-theme .panel {
+    background-color: #2d2d2d;
+    border-color: #404040;
+}
+
+body.dark-theme .panel-heading {
+    background-color: #353535;
+    border-color: #404040;
+    color: #e0e0e0;
+}
+
+body.dark-theme .panel-body {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+}
+
+body.dark-theme .panel-title {
+    color: #fff;
+}
+
+/* Tables */
+body.dark-theme table {
+    color: #e0e0e0;
+}
+
+body.dark-theme .table > thead > tr > th {
+    background-color: #353535;
+    color: #fff;
+    border-color: #404040;
+}
+
+body.dark-theme .table > tbody > tr > td {
+    border-color: #404040;
+    color: #e0e0e0;
+}
+
+body.dark-theme .table-striped > tbody > tr:nth-of-type(odd) {
+    background-color: #2a2a2a;
+}
+
+body.dark-theme .table-hover > tbody > tr:hover {
+    background-color: #353535;
+}
+
+/* Forms */
+body.dark-theme .form-control {
+    background-color: #353535;
+    border-color: #555;
+    color: #e0e0e0;
+}
+
+body.dark-theme .form-control:focus {
+    background-color: #404040;
+    border-color: #666;
+    color: #fff;
+}
+
+body.dark-theme .input-group-addon {
+    background-color: #353535;
+    border-color: #555;
+    color: #e0e0e0;
+}
+
+/* Buttons */
+body.dark-theme .btn-default {
+    background-color: #353535;
+    border-color: #555;
+    color: #e0e0e0;
+}
+
+body.dark-theme .btn-default:hover {
+    background-color: #404040;
+    color: #fff;
+}
+
+/* Dropdowns */
+body.dark-theme .dropdown-menu {
+    background-color: #2d2d2d;
+    border-color: #404040;
+}
+
+body.dark-theme .dropdown-menu > li > a {
+    color: #e0e0e0;
+}
+
+body.dark-theme .dropdown-menu > li > a:hover {
+    background-color: #404040;
+    color: #fff;
+}
+
+/* Modals */
+body.dark-theme .modal-content {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+}
+
+body.dark-theme .modal-header {
+    background-color: #353535;
+    border-color: #404040;
+}
+
+body.dark-theme .modal-footer {
+    background-color: #353535;
+    border-color: #404040;
+}
+
+/* Alerts */
+body.dark-theme .alert {
+    border-color: #555;
+}
+
+body.dark-theme .alert-info {
+    background-color: #1a3d5c;
+    color: #9dd9f3;
+}
+
+body.dark-theme .alert-success {
+    background-color: #1a4d1a;
+    color: #a3e6a3;
+}
+
+body.dark-theme .alert-warning {
+    background-color: #5c4d1a;
+    color: #f3d99d;
+}
+
+body.dark-theme .alert-danger {
+    background-color: #5c1a1a;
+    color: #f39d9d;
+}
+
+/* Wells */
+body.dark-theme .well {
+    background-color: #2a2a2a;
+    border-color: #404040;
+}
+
+/* Select */
+body.dark-theme select {
+    background-color: #353535;
+    border-color: #555;
+    color: #e0e0e0;
+}
+
+/* Labels & Badges */
+body.dark-theme .label {
+    background-color: #404040;
+    color: #fff;
+}
+
+body.dark-theme .badge {
+    background-color: #404040;
+    color: #fff;
+}
+
+/* Text colors */
+body.dark-theme .text-muted {
+    color: #999 !important;
+}
+
+/* Links */
+body.dark-theme a {
+    color: #6cb4e8;
+}
+
+body.dark-theme a:hover {
+    color: #8fc9ee;
+}
+
+/* Charts (if using Chart.js) */
+body.dark-theme canvas {
+    filter: invert(0.9) hue-rotate(180deg);
+}
+
+/* Theme Toggle Button */
+#theme-toggle {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+#theme-toggle:hover {
+    transform: rotate(20deg);
+}
+
+/* Smooth transitions */
+body, 
+.page-sidebar, 
+.page-content, 
+.panel, 
+.form-control, 
+.btn,
+.x-navigation > li > a {
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}

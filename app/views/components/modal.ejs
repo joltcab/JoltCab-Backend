@@ -1,0 +1,50 @@
+<%
+const {
+    id = 'modal',
+    title = 'Modal Title',
+    size = 'md',
+    content = ''
+} = locals;
+
+const sizeClasses = {
+    sm: 'max-w-md',
+    md: 'max-w-lg',
+    lg: 'max-w-2xl',
+    xl: 'max-w-4xl',
+    full: 'max-w-7xl'
+};
+%>
+
+<div id="<%= id %>" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm" onclick="if(event.target===this) this.classList.add('hidden')">
+    <div class="<%= sizeClasses[size] %> w-full mx-4 bg-card border border-border rounded-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between p-6 border-b border-border">
+            <h3 class="text-lg font-semibold text-foreground"><%= title %></h3>
+            <button onclick="document.getElementById('<%= id %>').classList.add('hidden')" class="text-muted-foreground hover:text-foreground transition-colors">
+                <i class="fa fa-times text-xl"></i>
+            </button>
+        </div>
+        <div class="p-6">
+            <%- content %>
+        </div>
+    </div>
+</div>
+
+<script>
+// Helper function to show modal
+function showModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+}
+
+// Helper function to hide modal
+function hideModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+</script>

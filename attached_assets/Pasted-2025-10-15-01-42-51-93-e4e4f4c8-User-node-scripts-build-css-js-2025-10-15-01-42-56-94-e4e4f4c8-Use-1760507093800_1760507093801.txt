@@ -1,0 +1,152 @@
+2025-10-15 01:42:51.93
+e4e4f4c8
+User
+> node scripts/build-css.js
+2025-10-15 01:42:56.94
+e4e4f4c8
+User
+🔨 Building Tailwind CSS...
+2025-10-15 01:43:38.54
+e4e4f4c8
+System
+a port configuration was specified but the required port was never opened
+2025-10-15 01:43:44.09
+e4e4f4c8
+System
+starting up user application
+2025-10-15 01:43:44.09
+e4e4f4c8
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-10-15 01:43:44.37
+e4e4f4c8
+User
+Using MongoDB Atlas (configured via MONGODB_URI)
+2025-10-15 01:43:44.55
+e4e4f4c8
+User
+Starting Redis...
+2025-10-15 01:43:45.87
+e4e4f4c8
+User
+Redis started successfully
+2025-10-15 01:43:45.87
+e4e4f4c8
+User
+Verifying services...
+2025-10-15 01:43:45.89
+e4e4f4c8
+User
+All services ready.
+2025-10-15 01:43:45.89
+e4e4f4c8
+User
+Building Tailwind CSS...
+2025-10-15 01:43:48.36
+e4e4f4c8
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:43:48.36
+e4e4f4c8
+User
+> node scripts/build-css.js
+2025-10-15 01:43:50.18
+e4e4f4c8
+User
+🔨 Building Tailwind CSS...
+2025-10-15 01:44:23.83
+e4e4f4c8
+User
+✅ Tailwind CSS built successfully!
+2025-10-15 01:44:23.83
+e4e4f4c8
+User
+Output: /home/runner/workspace/public/css/tailwind.min.css
+2025-10-15 01:44:25.03
+e4e4f4c8
+User
+npm notice
+2025-10-15 01:44:25.03
+e4e4f4c8
+User
+npm notice New major version of npm available! 10.8.2 -> 11.6.2
+2025-10-15 01:44:25.03
+e4e4f4c8
+User
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.2
+2025-10-15 01:44:25.03
+e4e4f4c8
+User
+npm notice To update run: npm install -g npm@11.6.2
+2025-10-15 01:44:25.03
+e4e4f4c8
+User
+npm notice
+2025-10-15 01:44:25.08
+e4e4f4c8
+User
+Starting JoltCab application on port 5000...
+2025-10-15 01:44:31.98
+e4e4f4c8
+User
+[nodemon] 3.1.10
+2025-10-15 01:44:31.98
+e4e4f4c8
+User
+[nodemon] to restart at any time, enter `rs`
+2025-10-15 01:44:31.98
+e4e4f4c8
+User
+[nodemon] watching path(s): *.*
+2025-10-15 01:44:31.98
+e4e4f4c8
+User
+[nodemon] watching extensions: js,mjs,cjs,json
+2025-10-15 01:44:31.98
+e4e4f4c8
+User
+[nodemon] starting `node server.js`
+2025-10-15 01:44:37.71
+e4e4f4c8
+User
+[nodemon] Internal watch failed: ENOSPC: System limit for number of file watchers reached, watch '/home/runner/workspace/flutter_apps/native_apps_analysis/ios_user/Pods/Pods.xcodeproj/xcuserdata/elluminatimac1.xcuserdatad/xcschemes/FacebookCore.xcscheme'
+2025-10-15 01:44:37.77
+e4e4f4c8
+System
+command finished with error [bash start.sh]: exit status 1
+2025-10-15 01:44:37.81
+e4e4f4c8
+User
+Using MongoDB Atlas (configured via MONGODB_URI)
+2025-10-15 01:44:37.82
+e4e4f4c8
+User
+Redis already running
+2025-10-15 01:44:37.82
+e4e4f4c8
+User
+Verifying services...
+2025-10-15 01:44:37.83
+e4e4f4c8
+User
+All services ready.
+2025-10-15 01:44:37.83
+e4e4f4c8
+User
+Building Tailwind CSS...
+2025-10-15 01:44:38.17
+e4e4f4c8
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:44:38.17
+e4e4f4c8
+User
+> node scripts/build-css.js
+2025-10-15 01:44:39.68
+e4e4f4c8
+User
+🔨 Building Tailwind CSS...
+2025-10-15 01:44:44.94
+e4e4f4c8
+System
+a port configuration was specified but the required port was never opened

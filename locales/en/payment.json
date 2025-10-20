@@ -1,0 +1,27 @@
+{
+  "title": "Payments",
+  "methods": "Payment Methods",
+  "card": "Card",
+  "cash": "Cash",
+  "wallet": "Digital Wallet",
+  "pay_now": "Pay Now",
+  "amount": "Amount",
+  "reference": "Reference",
+  "status": {
+    "pending": "Pending",
+    "processing": "Processing",
+    "succeeded": "Succeeded",
+    "requires_payment_method": "Requires Payment Method",
+    "requires_confirmation": "Requires Confirmation",
+    "requires_action": "Requires Action",
+    "canceled": "Canceled",
+    "failed": "Failed",
+    "refunded": "Refunded"
+  },
+  "stripe": {
+    "secure_payment": "Secure payment with Stripe",
+    "processing": "Processing your payment...",
+    "success": "Payment successful!",
+    "error": "Error processing payment"
+  }
+}

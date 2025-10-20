@@ -1,0 +1,312 @@
+<%-  include('header.html') %>
+
+<div class="page-content-wrap">
+    <div class="page-title">
+        <h2><span class="fa fa-cog"></span> Configuración de Notificaciones</h2>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="fa fa-bell"></span> Preferencias de Notificaciones
+                    </h3>
+                </div>
+                <div class="panel-body">
+                    <form id="settings-form">
+                        <!-- Tipos de notificaciones -->
+                        <h4>Tipos de Notificaciones</h4>
+                        <p class="text-muted">Selecciona qué notificaciones deseas recibir</p>
+                        
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="new_user" checked> 
+                                    <strong>👤 Nuevos Usuarios</strong> - Cuando un nuevo usuario se registra
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="new_provider" checked> 
+                                    <strong>🚗 Nuevos Drivers</strong> - Cuando un nuevo driver se registra
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="new_trip" checked> 
+                                    <strong>🗺️ Nuevos Viajes</strong> - Cuando se solicita un nuevo viaje
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="trip_cancelled" checked> 
+                                    <strong>🚫 Viajes Cancelados</strong> - Cuando se cancela un viaje
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="payment_received" checked> 
+                                    <strong>💰 Pagos Recibidos</strong> - Cuando se recibe un pago
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="document_uploaded" checked> 
+                                    <strong>📄 Documentos Subidos</strong> - Cuando un driver sube un documento
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="problem_reported" checked> 
+                                    <strong>⚠️ Problemas Reportados</strong> - Cuando se reporta un problema
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="trip_completed"> 
+                                    <strong>✔️ Viajes Completados</strong> - Cuando se completa un viaje (puede generar muchas notificaciones)
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="provider_offline" checked> 
+                                    <strong>📴 Driver Desconectado</strong> - Cuando un driver se desconecta durante un viaje
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="low_wallet_balance"> 
+                                    <strong>💳 Balance Bajo</strong> - Cuando un usuario tiene balance bajo en su wallet
+                                </label>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Opciones generales -->
+                        <h4>Opciones Generales</h4>
+                        
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="sound_enabled" id="sound_enabled" checked> 
+                                    <strong>Activar sonido</strong> para notificaciones
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="desktop_notifications" id="desktop_notifications" checked> 
+                                    <strong>Notificaciones de escritorio</strong> (requiere permiso del navegador)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="email_notifications" id="email_notifications"> 
+                                    <strong>Notificaciones por email</strong>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Frecuencia de notificaciones</label>
+                            <select class="form-control" name="notification_frequency" id="notification_frequency">
+                                <option value="instant">Instantáneas</option>
+                                <option value="every_5min">Cada 5 minutos</option>
+                                <option value="every_15min">Cada 15 minutos</option>
+                                <option value="every_hour">Cada hora</option>
+                                <option value="daily">Resumen diario</option>
+                            </select>
+                        </div>
+
+                        <hr>
+
+                        <!-- Horario silencioso -->
+                        <h4>Horario Silencioso</h4>
+                        <p class="text-muted">No recibir notificaciones durante estas horas</p>
+                        
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="quiet_hours_enabled" id="quiet_hours_enabled"> 
+                                    <strong>Activar horario silencioso</strong>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="row" id="quiet-hours-config" style="display: none;">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Hora de inicio</label>
+                                    <input type="time" class="form-control" name="quiet_hours_start" id="quiet_hours_start" value="22:00">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Hora de fin</label>
+                                    <input type="time" class="form-control" name="quiet_hours_end" id="quiet_hours_end" value="08:00">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <span class="fa fa-save"></span> Guardar Configuración
+                            </button>
+                            <a href="/notifications" class="btn btn-default btn-lg">
+                                <span class="fa fa-arrow-left"></span> Volver
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="panel panel-info">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="fa fa-info-circle"></span> Información
+                    </h3>
+                </div>
+                <div class="panel-body">
+                    <h4>Notificaciones en Tiempo Real</h4>
+                    <p>Las notificaciones aparecerán automáticamente en la esquina superior derecha cuando ocurran eventos en el sistema.</p>
+                    
+                    <h4>Badge de Notificaciones</h4>
+                    <p>El icono de campana en el header mostrará el número de notificaciones no leídas.</p>
+                    
+                    <h4>Frecuencia</h4>
+                    <ul>
+                        <li><strong>Instantáneas:</strong> Recibes cada notificación al momento</li>
+                        <li><strong>Agrupadas:</strong> Las notificaciones se agrupan y envían en intervalos</li>
+                        <li><strong>Resumen diario:</strong> Un email con todas las notificaciones del día</li>
+                    </ul>
+                    
+                    <h4>Horario Silencioso</h4>
+                    <p>Durante el horario silencioso, las notificaciones se guardarán pero no se mostrarán hasta que termine el periodo.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Cargar configuración actual
+function loadSettings() {
+    fetch('/admin/notifications/settings')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.settings) {
+                const settings = data.settings;
+                
+                // Tipos de notificaciones
+                if (settings.enabled_notifications) {
+                    Object.keys(settings.enabled_notifications).forEach(key => {
+                        const checkbox = document.querySelector(`input[name="${key}"]`);
+                        if (checkbox) {
+                            checkbox.checked = settings.enabled_notifications[key];
+                        }
+                    });
+                }
+                
+                // Opciones generales
+                document.getElementById('sound_enabled').checked = settings.sound_enabled !== false;
+                document.getElementById('desktop_notifications').checked = settings.desktop_notifications !== false;
+                document.getElementById('email_notifications').checked = settings.email_notifications === true;
+                document.getElementById('notification_frequency').value = settings.notification_frequency || 'instant';
+                
+                // Horario silencioso
+                if (settings.quiet_hours) {
+                    document.getElementById('quiet_hours_enabled').checked = settings.quiet_hours.enabled === true;
+                    document.getElementById('quiet_hours_start').value = settings.quiet_hours.start_time || '22:00';
+                    document.getElementById('quiet_hours_end').value = settings.quiet_hours.end_time || '08:00';
+                    
+                    if (settings.quiet_hours.enabled) {
+                        document.getElementById('quiet-hours-config').style.display = 'block';
+                    }
+                }
+            }
+        })
+        .catch(error => console.error('Error loading settings:', error));
+}
+
+// Guardar configuración
+document.getElementById('settings-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    
+    // Construir objeto de configuración
+    const settings = {
+        enabled_notifications: {
+            new_user: formData.get('new_user') === 'on',
+            new_provider: formData.get('new_provider') === 'on',
+            new_trip: formData.get('new_trip') === 'on',
+            trip_cancelled: formData.get('trip_cancelled') === 'on',
+            payment_received: formData.get('payment_received') === 'on',
+            document_uploaded: formData.get('document_uploaded') === 'on',
+            problem_reported: formData.get('problem_reported') === 'on',
+            trip_completed: formData.get('trip_completed') === 'on',
+            provider_offline: formData.get('provider_offline') === 'on',
+            low_wallet_balance: formData.get('low_wallet_balance') === 'on'
+        },
+        sound_enabled: formData.get('sound_enabled') === 'on',
+        desktop_notifications: formData.get('desktop_notifications') === 'on',
+        email_notifications: formData.get('email_notifications') === 'on',
+        notification_frequency: formData.get('notification_frequency'),
+        quiet_hours: {
+            enabled: formData.get('quiet_hours_enabled') === 'on',
+            start_time: formData.get('quiet_hours_start'),
+            end_time: formData.get('quiet_hours_end')
+        }
+    };
+    
+    fetch('/admin/notifications/settings', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(settings)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✓ Configuración guardada exitosamente');
+            
+            // Solicitar permisos de notificaciones de escritorio si está activado
+            if (settings.desktop_notifications && 'Notification' in window) {
+                if (Notification.permission === 'default') {
+                    Notification.requestPermission();
+                }
+            }
+        } else {
+            alert('Error al guardar la configuración');
+        }
+    })
+    .catch(error => {
+        console.error('Error saving settings:', error);
+        alert('Error al guardar la configuración');
+    });
+});
+
+// Toggle horario silencioso
+document.getElementById('quiet_hours_enabled').addEventListener('change', function() {
+    document.getElementById('quiet-hours-config').style.display = this.checked ? 'block' : 'none';
+});
+
+// Cargar al inicio
+document.addEventListener('DOMContentLoaded', function() {
+    loadSettings();
+});
+</script>
+
+<%-  include('footer.html') %>

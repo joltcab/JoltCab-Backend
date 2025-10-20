@@ -1,0 +1,152 @@
+2025-10-15 01:46:03.69
+e4e4f4c8
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:46:03.69
+e4e4f4c8
+User
+> node scripts/build-css.js
+2025-10-15 01:46:05.40
+e4e4f4c8
+User
+🔨 Building Tailwind CSS...
+2025-10-15 01:46:59.06
+e4e4f4c8
+System
+a port configuration was specified but the required port was never opened
+2025-10-15 01:47:06.52
+e4e4f4c8
+System
+starting up user application
+2025-10-15 01:47:06.52
+e4e4f4c8
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-10-15 01:47:06.93
+e4e4f4c8
+User
+Using MongoDB Atlas (configured via MONGODB_URI)
+2025-10-15 01:47:07.07
+e4e4f4c8
+User
+Starting Redis...
+2025-10-15 01:47:08.98
+e4e4f4c8
+User
+Redis started successfully
+2025-10-15 01:47:08.98
+e4e4f4c8
+User
+Verifying services...
+2025-10-15 01:47:08.99
+e4e4f4c8
+User
+All services ready.
+2025-10-15 01:47:08.99
+e4e4f4c8
+User
+Building Tailwind CSS...
+2025-10-15 01:47:11.30
+e4e4f4c8
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:47:11.30
+e4e4f4c8
+User
+> node scripts/build-css.js
+2025-10-15 01:47:13.03
+e4e4f4c8
+User
+🔨 Building Tailwind CSS...
+2025-10-15 01:48:06.71
+e4e4f4c8
+System
+a port configuration was specified but the required port was never opened
+2025-10-15 01:48:24.50
+e4e4f4c8
+System
+starting up user application
+2025-10-15 01:48:24.50
+e4e4f4c8
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-10-15 01:48:25.06
+e4e4f4c8
+User
+Using MongoDB Atlas (configured via MONGODB_URI)
+2025-10-15 01:48:25.22
+e4e4f4c8
+User
+Starting Redis...
+2025-10-15 01:48:26.45
+e4e4f4c8
+User
+Redis started successfully
+2025-10-15 01:48:26.45
+e4e4f4c8
+User
+Verifying services...
+2025-10-15 01:48:26.46
+e4e4f4c8
+User
+All services ready.
+2025-10-15 01:48:26.46
+e4e4f4c8
+User
+Building Tailwind CSS...
+2025-10-15 01:48:29.17
+e4e4f4c8
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:48:29.17
+e4e4f4c8
+User
+> node scripts/build-css.js
+2025-10-15 01:48:31.04
+e4e4f4c8
+User
+🔨 Building Tailwind CSS...
+2025-10-15 01:48:49.73
+4e6917dc
+System
+starting up user application
+2025-10-15 01:48:49.74
+4e6917dc
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-10-15 01:48:51.24
+4e6917dc
+User
+Using MongoDB Atlas (configured via MONGODB_URI)
+2025-10-15 01:48:51.81
+4e6917dc
+User
+Starting Redis...
+2025-10-15 01:48:55.42
+4e6917dc
+User
+Redis started successfully
+2025-10-15 01:48:55.42
+4e6917dc
+User
+Verifying services...
+2025-10-15 01:48:55.44
+4e6917dc
+User
+All services ready.
+2025-10-15 01:48:55.44
+4e6917dc
+User
+Building Tailwind CSS...
+2025-10-15 01:49:02.19
+4e6917dc
+User
+> JoltCab@2.0.0 build:css
+2025-10-15 01:49:02.19
+4e6917dc
+User
+> node scripts/build-css.js
+2025-10-15 01:49:07.60
+4e6917dc
+User
+🔨 Building Tailwind CSS...

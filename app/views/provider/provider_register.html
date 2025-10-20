@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= constant_json.app_name %> - Driver</title>
+    <link rel="icon" href="/web_images/title_image.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/css/tailwind.min.css?v=<%= Date.now() %>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script type='text/javascript' src='/js/plugins/jquery-validation/jquery.validate.js'></script>
+    <script src="https://apis.google.com/js/platform.js" async defer></script>
+    <meta name="google-signin-client_id" content="<%= constant_json.google_provider_app_id %>">
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Header -->
+    <nav class="bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="/" class="text-2xl font-bold text-black"><%= constant_json.app_name %></a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-md w-full space-y-8">
+            
+            <!-- Alert Messages -->
+            <% if(typeof message != 'undefined'){ %>
+            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                <p class="text-sm text-green-800 text-center"><%= message %></p>
+            </div>
+            <% } %>
+            
+            <div id="validation_error" class="hidden bg-red-50 border border-red-200 rounded-lg p-4">
+                <p class="text-sm text-red-800 text-center" id="message"></p>
+            </div>
+            
+            <!-- Dynamic Login/Register Card -->
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <!-- Mode Toggle -->
+                <div class="flex gap-2 mb-6 bg-gray-100 p-1 rounded-lg">
+                    <button id="loginTab" onclick="switchToLogin()" class="flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors bg-white text-black shadow">
+                        Log in
+                    </button>
+                    <button id="signupTab" onclick="switchToSignup()" class="flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors text-gray-600 hover:text-black">
+                        Sign up to drive
+                    </button>
+                </div>
+
+                <div class="text-center mb-8">
+                    <div class="text-5xl mb-4">🚗</div>
+                    <h1 id="formTitle" class="text-3xl font-bold text-gray-900">Welcome back</h1>
+                    <p id="formSubtitle" class="mt-2 text-sm text-gray-600">Log in to your driver account</p>
+                </div>
+
+                <!-- Social Login Buttons -->
+                <div id="socialButtons" class="space-y-3 mb-6">
+                    <button onclick="social_login('google')" type="button" class="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                        <span class="text-sm font-medium text-gray-700">Continue with Google</span>
+                    </button>
+                    
+                    <button onclick="social_login('facebook')" type="button" class="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+                        <svg class="w-5 h-5" fill="#1877F2" viewBox="0 0 24 24">
+                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                        </svg>
+                        <span class="text-sm font-medium text-gray-700">Continue with Facebook</span>
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div class="relative my-6">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div class="relative flex justify-center text-sm">
+                        <span id="dividerText" class="px-2 bg-white text-gray-500">Or continue with email or phone</span>
+                    </div>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm" action="/provider_login" method="post" class="space-y-4">
+                    <input type="hidden" name="login_by" value="manual" />
+                    <input type="hidden" name="device_type" value="web" />
+                    <input type="hidden" name="type" value="2" />
+                    <input type="hidden" name="detected_country_code" id="login_country_code" value="+1" />
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email or Phone</label>
+                        <input type="text" name="email_or_phone" id="login_email_or_phone" autocomplete="username" placeholder="Enter email or phone number" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black" required>
+                        <input type="hidden" name="email" id="login_email">
+                        <input type="hidden" name="phone" id="login_phone">
+                        <input type="hidden" name="country_phone_code" id="login_phone_code">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <input type="password" name="password" autocomplete="current-password" placeholder="Enter your password" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black" required>
+                    </div>
+
+                    <div class="flex items-center justify-end">
+                        <a href="/provider_forgot_password" class="text-sm text-black hover:underline">Forgot password?</a>
+                    </div>
+
+                    <button type="submit" class="w-full bg-black text-white py-4 rounded-md font-medium hover:bg-gray-800 transition-colors">
+                        Log in
+                    </button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="registerForm" action="/provider_register" method="post" enctype="multipart/form-data" class="space-y-4 hidden">
+                    <input type="hidden" name="login_by" id="reg_login_by" value="manual" />
+                    <input type="hidden" name="device_type" value="web" />
+                    <input type="hidden" name="type" value="2" />
+                    <input type="hidden" name="social_unique_id" id="social_id" value="" />
+                    <input id="sample_input" type="hidden" name="pictureData">
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                            <input type="text" name="first_name" id="first_name" placeholder="Enter first name" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                            <input type="text" name="last_name" id="last_name" placeholder="Enter last name" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" name="email" id="email" placeholder="Enter your email" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black" required>
+                    </div>
+
+                    <div id="password_field">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <input type="password" name="password" id="Password" autocomplete="new-password" placeholder="Enter password (min. 6 characters)" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black">
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="col-span-1">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Code</label>
+                            <select name="country_phone_code" id="country" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black">
+                                <option selected disabled hidden>Select</option>
+                                <% country.forEach(function(data) { %>
+                                <option><%= data.countryphonecode %> <%= data.countryname %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                            <input name="phone" id="phone" onkeypress="return isNumberKey(event)" type="text" maxlength="10" placeholder="Enter phone number" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">City</label>
+                        <select name="city" id="city" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black">
+                            <option selected disabled hidden>Select City...</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" id="reg_button" class="w-full bg-black text-white py-4 rounded-md font-medium hover:bg-gray-800 transition-colors">
+                        Sign up to drive
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- OTP Modal -->
+    <div id="otp_verification" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">OTP Verification</h3>
+            <form id="otp_submit" class="space-y-4">
+                <input type="hidden" id="email_otp_match">
+                <input type="hidden" id="phone_otp_match">
+                <div id="email_otp_div">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email OTP</label>
+                    <input type="text" onkeypress="return isNumberKey(event)" id="email_otp" placeholder="Enter email OTP" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black"/>
+                </div>
+                <div id="phone_otp_div">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">SMS OTP</label>
+                    <input type="text" onkeypress="return isNumberKey(event)" id="phone_otp" placeholder="Enter SMS OTP" class="w-full px-4 py-3 bg-gray-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black"/>
+                </div>
+                <button type="submit" class="w-full bg-black text-white py-3 rounded-md font-medium hover:bg-gray-800">Submit</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Facebook SDK -->
+    <div id="fb-root"></div>
+    <script>
+        window.fbAsyncInit = function() {
+            FB.init({
+                appId: '<%= constant_json.facebook_provider_app_id %>',
+                cookie: true,
+                xfbml: true,
+                version: 'v2.10'
+            });
+        };
+        (function(d, s, id){
+            var js, fjs = d.getElementsByTagName(s)[0];
+            if (d.getElementById(id)) {return;}
+            js = d.createElement(s); js.id = id;
+            js.src = "https://connect.facebook.net/en_US/sdk.js";
+            fjs.parentNode.insertBefore(js, fjs);
+        }(document, 'script', 'facebook-jssdk'));
+    </script>
+
+    <script>
+        let isLoginMode = true;
+
+        function switchToLogin() {
+            isLoginMode = true;
+            $('#loginTab').addClass('bg-white text-black shadow').removeClass('text-gray-600');
+            $('#signupTab').removeClass('bg-white text-black shadow').addClass('text-gray-600');
+            $('#formTitle').text('Welcome back');
+            $('#formSubtitle').text('Log in to your driver account');
+            $('#loginForm').removeClass('hidden');
+            $('#registerForm').addClass('hidden');
+            $('#dividerText').text('Or continue with email or phone');
+        }
+
+        function switchToSignup() {
+            isLoginMode = false;
+            $('#signupTab').addClass('bg-white text-black shadow').removeClass('text-gray-600');
+            $('#loginTab').removeClass('bg-white text-black shadow').addClass('text-gray-600');
+            $('#formTitle').text('Drive with <%= constant_json.app_name %>');
+            $('#formSubtitle').text('Start earning on your schedule');
+            $('#registerForm').removeClass('hidden');
+            $('#loginForm').addClass('hidden');
+            $('#dividerText').text('Or sign up with email');
+        }
+
+        function isNumberKey(evt){
+            var charCode = (evt.which) ? evt.which : event.keyCode
+            if (charCode > 31 && (charCode < 48 || charCode > 57))
+                return false;
+            return true;
+        }
+
+        function social_login(provider) {
+            if (provider === 'google') {
+                google_action();
+            } else if (provider === 'facebook') {
+                facebook_action();
+            }
+        }
+
+        function facebook_action() {
+            if (isLoginMode) {
+                FB.login(function(response) {
+                    if (response.authResponse) {
+                        FB.api('/me?fields=id,name,email', function(user) {
+                            $('#login_email').val(user.email);
+                            $('#loginForm').append('<input type="hidden" name="social_unique_id" value="' + user.id + '">');
+                            $('#loginForm').append('<input type="hidden" name="login_by" value="facebook">');
+                            $('#loginForm').submit();
+                        });
+                    }
+                });
+            } else {
+                FB.login(function(response) {
+                    if (response.authResponse) {
+                        FB.api('/me?fields=id,name,email', function(user) {
+                            $('#social_id').val(user.id);
+                            $('#email').val(user.email);
+                            $('#email').attr('readonly', true);
+                            const names = user.name.split(' ');
+                            $('#first_name').val(names[0] || '');
+                            $('#last_name').val(names.slice(1).join(' ') || '');
+                            $('#reg_login_by').val('facebook');
+                            $('#Password').parent().hide();
+                            const img_url = 'https://graph.facebook.com/' + user.id + '/picture?width=250&height=250';
+                            generate_file(img_url);
+                        });
+                    }
+                });
+            }
+        }
+
+        function google_action() {
+            gapi.load('auth2', function() {
+                var auth2 = gapi.auth2.getAuthInstance();
+                if(auth2){
+                    auth2.signOut();
+                }
+                auth2 = gapi.auth2.init({
+                    client_id: '<%= constant_json.google_provider_app_id %>',
+                    fetch_basic_profile: true,
+                    scope: 'profile email'
+                });
+
+                auth2.signIn().then(function() {
+                    if (auth2.isSignedIn.get()) {
+                        const profile = auth2.currentUser.get().getBasicProfile();
+                        
+                        if (isLoginMode) {
+                            $('#login_email').val(profile.getEmail());
+                            $('#loginForm').append('<input type="hidden" name="social_unique_id" value="' + profile.getId() + '">');
+                            $('#loginForm').append('<input type="hidden" name="login_by" value="google">');
+                            $('#loginForm').submit();
+                        } else {
+                            $('#social_id').val(profile.getId());
+                            $('#email').val(profile.getEmail());
+                            $('#email').attr('readonly', true);
+                            $('#first_name').val(profile.getGivenName() || '');
+                            $('#last_name').val(profile.getFamilyName() || '');
+                            $('#reg_login_by').val('google');
+                            $('#Password').parent().hide();
+                            generate_file(profile.getImageUrl());
+                        }
+                    }
+                });
+            });
+        }
+
+        function generate_file(image_url){
+            var getFileBlob = function (url, cb) {
+                var xhr = new XMLHttpRequest();
+                xhr.open("GET", url);
+                xhr.responseType = "blob";
+                xhr.addEventListener('load', function() { cb(xhr.response); });
+                xhr.send();
+            };
+            var blobToFile = function (blob) {
+                blob.lastModifiedDate = new Date();
+                blob.name = "profile";
+                return blob;
+            };
+            getFileBlob(image_url, function (blob) {
+                var reader = new FileReader();
+                reader.onload = function(e){ $('#sample_input').val(e.target.result); }
+                reader.readAsDataURL(blobToFile(blob));
+            });
+        }
+
+        $(function() {
+            // Detect email or phone in login
+            $('#login_email_or_phone').on('input', function() {
+                const input = $(this).val().trim();
+                const isEmail = input.includes('@');
+                
+                if (isEmail) {
+                    $('#login_email').val(input);
+                    $('#login_phone').val('');
+                    $('#login_phone_code').val('');
+                } else if (/^\d+$/.test(input)) {
+                    const countryCode = $('#login_country_code').val() || '+1';
+                    $('#login_phone').val(input);
+                    $('#login_phone_code').val(countryCode);
+                    $('#login_email').val('');
+                }
+            });
+
+            $("#registerForm").validate({
+                ignore: [],
+                rules: {
+                    password: { required: true, minlength: 6 },
+                    phone: { required: true, minlength: <%= phone_number_min_length || 10 %>, maxlength: <%= phone_number_length || 15 %> },
+                    city: "required",
+                    country_phone_code: "required"
+                },
+                submitHandler: function(form) {
+                    $.ajax({
+                        type: 'POST',
+                        url: '/getsettingdetail',
+                        dataType: "json",
+                        success: function(res){
+                            if(res.success && (res.providerEmailVerification || res.providerSms)) {
+                                if(!res.providerEmailVerification) $('#email_otp_div').hide();
+                                if(!res.providerSms) $('#phone_otp_div').hide();
+                                
+                                var country_phone_code = $('#country').val().split(' ')[0];
+                                $.ajax({
+                                    type: 'POST',
+                                    url: '/verification',
+                                    data: { type: 2, email: $('#email').val(), phone: $('#phone').val(), country_phone_code: country_phone_code },
+                                    dataType: "json",
+                                    success: function(res2){
+                                        if(res2.success) {
+                                            $('#email_otp_match').val(res2.otpForEmail);
+                                            $('#phone_otp_match').val(res2.otpForSMS);
+                                            if(!res.providerEmailVerification) $('#email_otp_match').val('');
+                                            if(!res.providerSms) $('#phone_otp_match').val('');
+                                            $('#otp_verification').removeClass('hidden');
+                                        } else {
+                                            $('#message').text(res2.error_code == 401 ? 'Email Already Registered' : 'Mobile Already Registered');
+                                            $('#validation_error').removeClass('hidden');
+                                            setTimeout(function(){ $('#validation_error').addClass('hidden'); }, 3000);
+                                        }
+                                    }
+                                });
+                            } else {
+                                $('#registerForm').submit();
+                            }
+                        }
+                    });
+                }
+            });
+
+            $("#otp_submit").validate({
+                rules: {
+                    email_otp: { equalTo: "#email_otp_match" },
+                    phone_otp: { equalTo: "#phone_otp_match" }
+                },
+                submitHandler: function() {
+                    $('#otp_verification').addClass('hidden');
+                    $('#registerForm').submit();
+                }
+            });
+
+            // Load cities
+            $.get('/countries', function(res) {
+                if(res.country && res.country.length > 0) {
+                    $.post('/citilist_selectedcountry', {country: res.country[0].countryname}, function(res) {
+                        res.city.forEach(function(city) {
+                            $("#city").append('<option value="' + city._id + '">' + city.cityname + '</option>');
+                        });
+                    }, 'json');
+                }
+            }, 'json');
+
+            $('#country').change(function() {
+                var countryname = $(this).val().split(' ').slice(1).join(' ');
+                $("#city").empty().append('<option selected disabled hidden>Select City...</option>');
+                $.post('/citilist_selectedcountry', {country: countryname}, function(res) {
+                    res.city.forEach(function(city) {
+                        $("#city").append('<option value="' + city._id + '">' + city.cityname + '</option>');
+                    });
+                }, 'json');
+            });
+        });
+    </script>
+</body>
+</html>

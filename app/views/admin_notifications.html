@@ -1,0 +1,347 @@
+<%-  include('header.html') %>
+
+<style>
+    .notification-item {
+        background: white;
+        border-left: 4px solid #4CAF50;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .notification-item:hover {
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        transform: translateY(-2px);
+    }
+    .notification-item.unread {
+        background: #f0f8ff;
+        border-left-color: #2196F3;
+    }
+    .notification-icon {
+        font-size: 32px;
+        margin-right: 15px;
+    }
+    .notification-title {
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 5px;
+    }
+    .notification-message {
+        color: #666;
+        font-size: 14px;
+    }
+    .notification-time {
+        color: #999;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+    .filter-btn {
+        margin-right: 10px;
+        margin-bottom: 10px;
+    }
+    .filter-btn.active {
+        background-color: #2196F3;
+        color: white;
+    }
+</style>
+
+<div class="page-content-wrap">
+    <div class="page-title">
+        <h2><span class="fa fa-bell"></span> Notifications</h2>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="fa fa-list"></span> Notification History
+                    </h3>
+                    <div class="panel-controls">
+                        <a href="/notification-settings" class="btn btn-sm btn-primary">
+                            <span class="fa fa-cog"></span> Settings
+                        </a>
+                        <button class="btn btn-sm btn-success" onclick="markAllAsRead()">
+                            <span class="fa fa-check"></span> Mark all as read
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <!-- Filtros -->
+                    <div class="form-group">
+                        <label>Filter by type:</label>
+                        <div>
+                            <button class="btn btn-default filter-btn active" data-filter="all">
+                                All
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="new_user">
+                                👤 New Users
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="new_provider">
+                                🚗 New Drivers
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="new_trip">
+                                🗺️ New Trips
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="trip_cancelled">
+                                🚫 Cancelled Trips
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="payment_received">
+                                💰 Payments
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="document_uploaded">
+                                📄 Documents
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="problem_reported">
+                                ⚠️ Problems
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="form-group">
+                        <div class="input-group">
+                            <span class="input-group-addon"><span class="fa fa-search"></span></span>
+                            <input type="text" class="form-control" id="search-input" placeholder="Search notifications...">
+                        </div>
+                    </div>
+
+                    <!-- Notification list -->
+                    <div id="notifications-container">
+                        <div class="text-center">
+                            <i class="fa fa-spinner fa-spin fa-3x"></i>
+                            <p>Loading notifications...</p>
+                        </div>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div id="pagination-container" class="text-center" style="margin-top: 20px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPage = 1;
+let currentFilter = 'all';
+let searchQuery = '';
+
+const notificationIcons = {
+    'new_user': '👤',
+    'new_provider': '🚗',
+    'new_trip': '🗺️',
+    'provider_approved': '✅',
+    'provider_rejected': '❌',
+    'trip_cancelled': '🚫',
+    'payment_received': '💰',
+    'document_uploaded': '📄',
+    'problem_reported': '⚠️',
+    'trip_completed': '✔️',
+    'provider_offline': '📴',
+    'low_wallet_balance': '💳'
+};
+
+// Cargar notificaciones
+function loadNotifications(page = 1) {
+    currentPage = page;
+    
+    fetch(`/admin/notifications?page=${page}&limit=20`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayNotifications(data.notifications);
+                displayPagination(data.page, data.pages);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading notifications:', error);
+            document.getElementById('notifications-container').innerHTML = 
+                '<div class="alert alert-danger">Error loading notifications</div>';
+        });
+}
+
+// Mostrar notificaciones
+function displayNotifications(notifications) {
+    const container = document.getElementById('notifications-container');
+    
+    if (notifications.length === 0) {
+        container.innerHTML = '<div class="alert alert-info">No notifications</div>';
+        return;
+    }
+    
+    // Filtrar por tipo
+    let filtered = notifications;
+    if (currentFilter !== 'all') {
+        filtered = notifications.filter(n => n.type === currentFilter);
+    }
+    
+    // Filtrar por búsqueda
+    if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        filtered = filtered.filter(n => 
+            n.title.toLowerCase().includes(query) || 
+            n.message.toLowerCase().includes(query)
+        );
+    }
+    
+    if (filtered.length === 0) {
+        container.innerHTML = '<div class="alert alert-info">No notifications found</div>';
+        return;
+    }
+    
+    container.innerHTML = filtered.map(notification => {
+        const icon = notificationIcons[notification.type] || '📬';
+        const unreadClass = notification.is_read ? '' : 'unread';
+        const time = formatTime(notification.created_at);
+        
+        return `
+            <div class="notification-item ${unreadClass}" onclick="handleNotificationClick('${notification._id}', '${notification.type}')">
+                <div style="display: flex; align-items: start;">
+                    <div class="notification-icon">${icon}</div>
+                    <div style="flex: 1;">
+                        <div class="notification-title">${notification.title}</div>
+                        <div class="notification-message">${notification.message}</div>
+                        <div class="notification-time">${time}</div>
+                    </div>
+                    ${!notification.is_read ? '<span class="label label-primary">New</span>' : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Mostrar paginación
+function displayPagination(currentPage, totalPages) {
+    const container = document.getElementById('pagination-container');
+    
+    if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let html = '<ul class="pagination">';
+    
+    // Anterior
+    if (currentPage > 1) {
+        html += `<li><a href="#" onclick="loadNotifications(${currentPage - 1}); return false;">«</a></li>`;
+    }
+    
+    // Páginas
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === currentPage) {
+            html += `<li class="active"><a href="#">${i}</a></li>`;
+        } else {
+            html += `<li><a href="#" onclick="loadNotifications(${i}); return false;">${i}</a></li>`;
+        }
+    }
+    
+    // Siguiente
+    if (currentPage < totalPages) {
+        html += `<li><a href="#" onclick="loadNotifications(${currentPage + 1}); return false;">»</a></li>`;
+    }
+    
+    html += '</ul>';
+    container.innerHTML = html;
+}
+
+// Formatear tiempo
+function formatTime(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = Math.floor((now - date) / 1000);
+    
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} hours ago`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)} days ago`;
+    
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+// Manejar click en notificación
+function handleNotificationClick(id, type) {
+    // Marcar como leída
+    fetch(`/admin/notifications/${id}/read`, { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Actualizar badge
+                if (window.adminNotifications) {
+                    window.adminNotifications.loadUnreadCount();
+                }
+                
+                // Redirigir según tipo
+                const routes = {
+                    'new_user': '/user_list',
+                    'new_provider': '/pending_for_approvel',
+                    'new_trip': '/request_list',
+                    'provider_approved': '/approved_providers',
+                    'provider_rejected': '/provider_list',
+                    'trip_cancelled': '/request_list',
+                    'payment_received': '/transaction_history',
+                    'document_uploaded': '/pending_for_approvel',
+                    'problem_reported': '/request_list',
+                    'trip_completed': '/request_list',
+                    'provider_offline': '/online_providers',
+                    'low_wallet_balance': '/user_list'
+                };
+                
+                if (routes[type]) {
+                    window.location.href = routes[type];
+                }
+            }
+        });
+}
+
+// Marcar todas como leídas
+function markAllAsRead() {
+    if (!confirm('Mark all notifications as read?')) {
+        return;
+    }
+    
+    fetch('/admin/notifications/read-all', { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                loadNotifications(currentPage);
+                if (window.adminNotifications) {
+                    window.adminNotifications.loadUnreadCount();
+                }
+                alert('All notifications have been marked as read');
+            }
+        });
+}
+
+// Filtros
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentFilter = this.getAttribute('data-filter');
+        loadNotifications(1);
+    });
+});
+
+// Búsqueda
+document.getElementById('search-input').addEventListener('input', function(e) {
+    searchQuery = e.target.value;
+    loadNotifications(currentPage);
+});
+
+// Cargar al inicio
+document.addEventListener('DOMContentLoaded', function() {
+    loadNotifications(1);
+});
+</script>
+
+<%-  include('footer.html') %>

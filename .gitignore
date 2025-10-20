@@ -1,0 +1,41 @@
+node_modules/
+.env
+*.log
+logs/
+.DS_Store
+coverage/
+.nyc_output/
+*.tar.gz
+.pm2/
+.mongodb/
+.redis/
+data/
+
+# Firebase service account key (sensitive)
+config/firebase/serviceAccountKey.json
+# Archivos temporales de Replit
+.local/
+.replit
+replit.nix
+
+# Archivos de despliegue temporales
+joltcab-backend.tar.gz
+*.tar.gz
+
+# Logs
+logs/
+*.log
+
+# Node modules
+node_modules/
+
+# Variables de entorno
+.env
+.env.local
+.env.production
+
+# Dumps de base de datos
+dump.rdb
+
+# Flutter apps (están en otro repositorio)
+flutter_apps/

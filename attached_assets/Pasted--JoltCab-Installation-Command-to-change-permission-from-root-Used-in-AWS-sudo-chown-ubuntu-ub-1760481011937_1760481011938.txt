@@ -1,0 +1,372 @@
+
+JoltCab Installation
+
+Command to change permission from root (Used in AWS) :
+  sudo chown ubuntu:ubuntu -R *
+
+
+
+
+
+
+
+Step 1 : Installing NodeJS Server by PPA Method (version 8)
+
+sudo apt-get install python-software-properties
+
+
+curl -sL https://deb.nodesource.com/setup_18.x | sudo -E bash
+
+
+sudo apt-get install nodejs
+
+
+(Reference : https://tecadmin.net/install-latest-nodejs-npm-on-ubuntu/ )(always Install LTS release)
+
+
+
+
+
+
+
+
+
+
+Step 2 : Installing NGINX Server
+
+
+sudo apt-get update
+
+
+sudo apt-get install nginx
+
+
+sudo ufw app list
+
+
+sudo ufw allow 'Nginx Full’
+
+
+systemctl status nginx
+
+
+sudo systemctl start nginx
+
+
+(Reference : https://www.digitalocean.com/community/tutorials/how-to-install-nginx-on-ubuntu-20-04 )
+
+
+
+
+
+
+
+
+
+
+
+
+Step 3 : Installing MongoDB Server (3.4)
+
+
+sudo apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv 0C49F3730359A14518585931BC711F9BA15703C6
+
+
+echo "deb [ arch=amd64,arm64 ] http://repo.mongodb.org/apt/ubuntu xenial/mongodb-org/3.4 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-3.4.list
+
+
+sudo apt-get update
+
+
+sudo apt-get install -y mongodb-org
+
+
+sudo service mongod start
+
+
+(Reference : https://docs.mongodb.com/v3.4/tutorial/install-mongodb-on-ubuntu/ )
+
+
+
+
+Step-4 : Installing Redis Session Management Server
+
+
+sudo apt-get update
+
+
+sudo apt-get install build-essential
+
+
+sudo apt-get install tcl8.6
+ 
+wget http://download.redis.io/releases/redis-stable.tar.gz
+
+
+
+
+tar xzf redis-stable.tar.gz
+
+
+cd redis-stable
+
+
+make
+
+
+make test
+
+
+sudo make install
+
+
+cd utils
+
+
+sudo ./install_server.sh
+
+
+sudo service redis_6379 start
+
+
+Step-5 : Installing Git & Checkout Code 
+
+
+sudo apt-get install git
+Change path :
+cd /var/www/html  (for ubuntu)
+cd /root  (for root )
+sudo chmod 777 backend
+sudo chmod -R -c a+w /backend/*
+
+
+
+
+
+
+
+
+
+
+git clone https://github.com/joltcab/backend.git
+
+
+
+
+Step-6 : Installing required modules & Configure database for production environment
+
+
+cd backend
+
+
+npm install
+
+
+npm install nodemon -g
+
+
+sudo npm install -g forever
+
+
+export NODE_ENV=production
+
+
+//CONFIGURE DATABASE NAME IN PRODUCTION AND DEVELOPMENT ENVIRONMENT
+sudo nano /root/backend/config/env/production.js (for root)
+sudo nano /var/www/html/joltcabapp/config/env/production.js (for ubuntu)
+
+
+//Edit below line with your database name db: 'mongodb://localhost:27017/joltcab'
+
+
+
+
+Step-7 : Configure your NGINX Server config file
+
+
+
+
+sudo nano /etc/nginx/sites-available/default
+
+
+
+
+
+
+
+
+
+
+
+
+//Add below lines in the file
+
+
+server {
+  listen     80;
+        #listen       443 ssl http2 default_server;
+        #listen       [::]:443 ssl http2 default_server;
+        /var/www/html/ joltcabapp  joltcab.com;
+        root         /root/joltcabapp/;
+
+
+        #ssl_certificate "/etc/letsencrypt/live/joltcab.com/fullchain.pem";
+        #ssl_certificate_key "/etc/letsencrypt/live/joltcab.com/privkey.pem";
+        #ssl_session_cache shared:SSL:1m;
+        #ssl_session_timeout  10m;
+        #ssl_ciphers HIGH:!aNULL:!MD5;
+        #ssl_prefer_server_ciphers on;
+
+
+        #Load configuration files for the default server block.
+        include /etc/nginx/default.d/*.conf;
+
+
+        location / {
+      proxy_pass http://localhost:5000;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection 'upgrade';
+      proxy_set_header Host $host;
+      proxy_cache_bypass $http_upgrade;
+    }
+
+
+        error_page 404 /404.html;
+            location = /errorPage.html {
+        }
+
+
+  # force https-redirects
+  #if ($scheme = http) {
+  #    return 301 https://$server_name$request_uri;
+  #}
+ }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Step-8 : Get LetsEncrypt SSL Certificate for your domain
+
+
+cd /usr/local/sbin
+sudo wget https://dl.eff.org/certbot-auto
+sudo chmod a+x /usr/local/sbin/certbot-auto
+sudo certbot-auto certonly -d joltcab.com
+sudo certbot --apache -d joltcab.com -d www.joltcab.com
+
+
+
+
+
+
+
+
+
+
+Step-9 : Removing SSL comments from NGINX config file and restarting NGINX
+
+
+
+
+sudo nano /etc/nginx/sites-available/default
+
+
+
+
+
+
+//File after removing comments
+server {
+  listen     80;
+        listen       443 ssl http2 default_server;
+        listen       [::]:443 ssl http2 default_server;
+        /var/www/html/ joltcabapp  joltcab.com;
+        root         /root/joltcabapp;
+
+
+        ssl_certificate "/etc/letsencrypt/live/joltcab.com/fullchain.pem";
+        ssl_certificate_key "/etc/letsencrypt/live/joltcab.com/privkey.pem";
+        ssl_session_cache shared:SSL:1m;
+        ssl_session_timeout  10m;
+        ssl_ciphers HIGH:!aNULL:!MD5;
+        ssl_prefer_server_ciphers on;
+
+
+        #Load configuration files for the default server block.
+        include /etc/nginx/default.d/*.conf;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        location / {
+      proxy_pass http://localhost:5000;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection 'upgrade';
+      proxy_set_header Host $host;
+      proxy_cache_bypass $http_upgrade;
+    }
+
+
+        error_page 404 /404.html;
+            location = /errorPage.html {
+        }
+
+
+  
+
+
+    # force https-redirects
+    if ($scheme = http) {
+      return 301 https://$server_name$request_uri;
+    }
+ }
+
+
+
+
+//Save the file above and restart NGINX Server
+sudo systemctl restart nginx
+Step 10 : Start Forever Server
+change Path :
+cd /var/www/html/ joltcabapp  (for ubuntu)
+cd /root / backend  (for root)
+export NODE_ENV=production
+forever start server.js 
+
+
+
+
+
+
+
