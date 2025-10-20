@@ -389,11 +389,49 @@
                     });
                     destination_marker.setMap(map);
                     
+                    // Dibujar la ruta cuando ambos puntos están seleccionados
+                    if(pickup_marker && destination_marker) {
+                        calcRoute();
+                    }
 
                 });
 
 			});
 		}
+
+        // Función para calcular y dibujar la ruta
+        function calcRoute() {
+            var pickup_lat = $('#pickup_latitude').val();
+            var pickup_lng = $('#pickup_longitude').val();
+            var dest_lat = $('#destination_latitude').val();
+            var dest_lng = $('#destination_longitude').val();
+
+            if(pickup_lat && pickup_lng && dest_lat && dest_lng) {
+                var start = new google.maps.LatLng(pickup_lat, pickup_lng);
+                var end = new google.maps.LatLng(dest_lat, dest_lng);
+                
+                var request = {
+                    origin: start,
+                    destination: end,
+                    travelMode: google.maps.TravelMode.DRIVING
+                };
+
+                directionsService.route(request, function(response, status) {
+                    if (status == google.maps.DirectionsStatus.OK) {
+                        directionsDisplay.setDirections(response);
+                        // Ocultar los marcadores predeterminados de la ruta
+                        directionsDisplay.setOptions({
+                            suppressMarkers: true,
+                            polylineOptions: {
+                                strokeColor: '#4285F4',
+                                strokeWeight: 5,
+                                strokeOpacity: 0.8
+                            }
+                        });
+                    }
+                });
+            }
+        }
 </script>
 
 <script type="text/javascript">
