@@ -18,28 +18,13 @@
 
 <body class="home">
 	<div class="banner">
-		<div class="container"><h1>Get there <span>Your day belongs to you</span></h1>
-				
-			<div class="signup_form">
-			</div>	
-			</div>
-		<div class="banner_img">
+		<div class="container">
+			<h1>Get there <span>Your day belongs to you</span></h1>
 		</div>
-		
-			
-		
-		</div>
+		<div class="banner_img"></div>
+	</div>
 	<div class="inner_con">
 		<div class="container">
-			<div class="start_box">
-				<a href="#">
-					<div class="text_in">Start riding with JoltCab</div>
-					<div onclick="open_sign_up_modal()" class="signup">Sign up<i class="fa  fa-long-arrow-right"></i></div>
-				</a>
-				
-			</div>
-					
-		</div>
 		<div class="hsection1">
 			<div class="container">
 				<div class="travel_info htravelinfo">
@@ -203,12 +188,8 @@
         </div>
 	</div>  -->
 
-	<div id="popup2" class="white-popup-block mfp-hide popup_box" style="max-width: 430px;">
-		<div class="signup_form1">
-
-		</div>
-	</div>
-
+	<!-- Popups de registro removidos - usar /login#signup -->
+	
 	<div id="popup1" class="white-popup-block mfp-hide popup_box" style="max-width: 430px;">
 		<div class=""><h2 id="name"></h2><p><%= config_json.title_otp_verification %></p></div>
 
@@ -947,25 +928,10 @@ if ($(window).width() < 767) {
         });
     }
 
-	function open_sign_up_modal(){
-        $('.signup_form').html('');
-        append_data('signup_form1')
-        $.magnificPopup.open({
-            items: {
-                src: '#popup2'
-            },
-            type: 'inline'
-        });
-	}
+	// Función de popup removida - usar botón SIGN UP del header
 
   	$(function() {
-        append_data('signup_form');
-
-        $.magnificPopup.instance.close = function(){
-            $.magnificPopup.proto.close.call(this);
-            $('.signup_form1').html('');
-            // append_data('signup_form')
-        }
+        // append_data('signup_form'); // Removido - no se usa más
 
 		var Accordion = function(el, multiple) {
 			this.el = el || {};
