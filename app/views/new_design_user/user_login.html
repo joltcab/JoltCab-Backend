@@ -111,7 +111,14 @@
 		.city-item { padding: 12px 16px; background: #f6f6f6; border-radius: 8px; color: #000; text-decoration: none; font-size: 15px; font-weight: 500; transition: all 0.2s; display: block; cursor: pointer; }
 		.city-item:hover { background: #e0e0e0; }
 		/* Google Places Autocomplete Styling */
-		.pac-container { border-radius: 12px; margin-top: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); border: none; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+		.pac-container { 
+			border-radius: 12px; 
+			margin-top: 8px; 
+			box-shadow: 0 8px 24px rgba(0,0,0,0.15); 
+			border: none; 
+			font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+			z-index: 10000 !important; /* Por encima del modal */
+		}
 		.pac-item { padding: 12px 16px; border: none; cursor: pointer; font-size: 15px; }
 		.pac-item:hover { background: #f6f6f6; }
 		.pac-item-selected { background: #f6f6f6; }
