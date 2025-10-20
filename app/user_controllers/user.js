@@ -27,7 +27,7 @@ exports.user_register = function (req, res, next) {
     if (typeof req.session.user == 'undefined') {
         res.redirect('/login#signup');
     } else {
-        res.redirect('/create_trip');
+        res.redirect('/');
     }
 }
 
@@ -334,7 +334,7 @@ exports.landing = function (req, res, next) {
 
 exports.user_login_page = function (req, res, next) {
     if (typeof req.session.user != 'undefined') {
-        res.redirect('/create_trip');
+        res.redirect('/');
     } else {
         res.render('new_design_user/login_dynamic', {
             constant_json: constant_json,
@@ -560,9 +560,9 @@ exports.user_login_post = async function (req, res, next) {
         }
     } else {
         if (isAjax) {
-            res.json({ success: true, url: 'create_trip' });
+            res.json({ success: true, url: '/' });
         } else {
-            res.redirect('/create_trip');
+            res.redirect('/');
         }
     }
 };
@@ -601,13 +601,13 @@ function processUserLogin(user, req, res, isAjax) {
                     if (trip) {
                         res.json({ success: true, url: 'history' });
                     } else {
-                        res.json({ success: true, url: 'create_trip' });
+                        res.json({ success: true, url: '/' });
                     }
                 } else {
                     if (trip) {
                         res.redirect('/history');
                     } else {
-                        res.redirect('/create_trip');
+                        res.redirect('/');
                     }
                 }
             });
