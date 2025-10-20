@@ -1135,6 +1135,8 @@ if ($(window).width() < 767) {
 		modal.classList.add('active');
 		document.body.style.overflow = 'hidden';
 		loadCities();
+		// Inicializar autocomplete
+		initializeModalAutocomplete();
 		// Focus en el input de búsqueda
 		setTimeout(function() {
 			$('#modal-city-search').focus();
@@ -1196,13 +1198,17 @@ if ($(window).width() < 767) {
 	// Google Places Autocomplete for modal search
 	var modalCityAutocomplete;
 	var selectedPlace;
+	var autocompleteInitialized = false;
 	
-	$(document).ready(function() {
-		var options = {
-			types: ['(cities)']
-		};
+	function initializeModalAutocomplete() {
+		if (autocompleteInitialized) return;
+		
 		var input = document.getElementById('modal-city-search');
-		if (input) {
+		if (input && typeof google !== 'undefined' && google.maps && google.maps.places) {
+			var options = {
+				types: ['(cities)']
+			};
+			
 			modalCityAutocomplete = new google.maps.places.Autocomplete(input, options);
 			
 			modalCityAutocomplete.addListener('place_changed', function () {
@@ -1210,14 +1216,18 @@ if ($(window).width() < 767) {
 				$('#citySearchMsg').hide();
 			});
 			
-			// Enter key para buscar
-			$('#modal-city-search').on('keypress', function(e) {
-				if (e.which === 13) {
-					e.preventDefault();
-					searchCityFromModal();
-				}
-			});
+			autocompleteInitialized = true;
 		}
+	}
+	
+	$(document).ready(function() {
+		// Enter key para buscar
+		$('#modal-city-search').on('keypress', function(e) {
+			if (e.which === 13) {
+				e.preventDefault();
+				searchCityFromModal();
+			}
+		});
 		
 		// Click en botón de búsqueda
 		$('.city-search-btn').on('click', function() {
