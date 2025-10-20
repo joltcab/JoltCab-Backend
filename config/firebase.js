@@ -32,7 +32,7 @@ try {
         } catch (parseError) {
             console.error('✗ Error parsing FIREBASE_SERVICE_ACCOUNT:', parseError.message);
             console.error('✗ Secret value starts with:', process.env.FIREBASE_SERVICE_ACCOUNT.substring(0, 50));
-            throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT format. Please check the secret.');
+            throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT format. Use individual variables instead: FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL');
         }
     } 
     else {
