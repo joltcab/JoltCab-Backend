@@ -1,15 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
-    <title><%= constant_json.app_name %></title>    
-    <meta http-equiv="X-UA-Compatible" content="IE=Edge"/>           
     <meta charset="utf-8"/>
+    <title><%= constant_json.app_name %> | Ride & Drive</title>    
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge"/>           
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-	<link href="https://fonts.googleapis.com/css?family=Maven+Pro:400,500,700,900" rel="stylesheet">
+	<meta name="description" content="Get a ride or drive with <%= constant_json.app_name %>. Safe, reliable transportation at your fingertips.">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 	<link rel="stylesheet" type="text/css" href="new_design/css/font-awesome.min.css" />
 	<link rel="stylesheet" type="text/css" href="new_design/css/style.css" />
 	<link rel="stylesheet" href="user_panel/css/bootstrap-select.min.css">
-        <link rel="icon" href="web_images/title_image.png" type="image/x-icon" />
+    <link rel="icon" href="web_images/title_image.png" type="image/x-icon" />
+	<style>
+		* { box-sizing: border-box; }
+		body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 0; }
+		.modern-hero { min-height: 85vh; background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 100%); padding: 60px 20px 80px; }
+		.hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; max-width: 1400px; margin: 0 auto; align-items: center; }
+		.hero-content h1 { font-size: 56px; font-weight: 800; line-height: 1.1; color: #000; margin: 0 0 20px; }
+		.hero-content h1 span { display: block; font-size: 48px; font-weight: 600; color: #666; margin-top: 10px; }
+		.ride-form-card { background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+		.form-header { margin-bottom: 24px; }
+		.city-selector { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+		.city-selector span { font-size: 16px; font-weight: 600; color: #000; }
+		.city-selector a { font-size: 14px; color: #000; text-decoration: underline; transition: opacity 0.2s; }
+		.city-selector a:hover { opacity: 0.7; }
+		.form-header h2 { font-size: 32px; font-weight: 700; color: #000; margin: 0; }
+		.input-group { position: relative; margin-bottom: 16px; }
+		.input-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: #000; border-radius: 50%; }
+		.modern-input { width: 100%; padding: 16px 16px 16px 36px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; transition: all 0.2s; background: #f6f6f6; }
+		.modern-input:focus { outline: none; border-color: #000; background: #fff; }
+		.location-btn { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #000; font-size: 13px; cursor: pointer; text-decoration: underline; font-weight: 500; }
+		.date-time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+		.input-label { display: block; font-size: 12px; font-weight: 600; color: #545454; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+		.submit-btn { width: 100%; padding: 18px; background: #000; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+		.submit-btn:hover { background: #333; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+		.login-link { text-align: center; margin-top: 20px; }
+		.login-link a { color: #545454; font-size: 14px; text-decoration: none; transition: color 0.2s; }
+		.login-link a:hover { color: #000; text-decoration: underline; }
+		.hero-image { position: relative; height: 600px; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.15); }
+		.hero-image img { width: 100%; height: 100%; object-fit: cover; }
+		@media (max-width: 1024px) { .hero-grid { grid-template-columns: 1fr; gap: 40px; } .hero-content h1 { font-size: 42px; } .hero-image { height: 400px; } }
+		@media (max-width: 768px) { .hero-content h1 { font-size: 36px; } .hero-content h1 span { font-size: 32px; } .date-time-grid { grid-template-columns: 1fr; } }
+	</style>
 </head>
 <%- include('header.html') %>
 <script type='text/javascript' src='js/plugins/jquery-validation/jquery.validate.js'></script>
@@ -17,103 +51,63 @@
 
 
 <body class="home">
-	<div class="banner">
-		<div class="container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center;">
-			<div>
-				<h1>Get there <span>Your day belongs to you</span></h1>
+	<!-- Modern Hero Section -->
+	<section class="modern-hero">
+		<div class="hero-grid">
+			<div class="hero-content">
+				<h1>Get there<span>Your day belongs to you</span></h1>
 				
-				<!-- Formulario de búsqueda de viaje -->
-				<div class="ride-search-form" style="background: #fff; border-radius: 8px; padding: 30px; margin: 40px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-				<div style="margin-bottom: 20px;">
-					<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 15px;">
-						<span style="font-size: 16px; font-weight: 600; color: #000;">Atlanta, US</span>
-						<a href="/cities" style="font-size: 14px; color: #666; text-decoration: underline;">Change city</a>
+				<div class="ride-form-card">
+					<div class="form-header">
+						<div class="city-selector">
+							<span>Atlanta, US</span>
+							<a href="/cities">Change city</a>
+						</div>
+						<h2>Go anywhere with JoltCab</h2>
 					</div>
-					<h3 style="font-size: 28px; font-weight: 700; color: #000; margin: 0;">Go anywhere with JoltCab</h3>
-				</div>
-				
-				<form action="/fare-estimate" method="post" style="display: flex; flex-direction: column; gap: 15px;">
-					<!-- Pickup Location -->
-					<div style="position: relative;">
-						<div style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: #000; border-radius: 50%;"></div>
+					
+					<form action="/fare-estimate" method="post">
 						<input type="hidden" id="pickup_latitude" name="pickup_latitude">
 						<input type="hidden" id="pickup_longitude" name="pickup_longitude">
-						<input 
-							type="text" 
-							id="pickup_address" 
-							name="pickup_address" 
-							placeholder="Pickup location"
-							style="width: 100%; padding: 15px 15px 15px 35px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; outline: none;"
-						/>
-						<button type="button" onclick="getCurrentLocation()" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #666; font-size: 12px; cursor: pointer; text-decoration: underline;">Get exact location</button>
-					</div>
-					
-					<!-- Dropoff Location -->
-					<div style="position: relative;">
-						<div style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: #000; border-radius: 50%;"></div>
 						<input type="hidden" id="destination_latitude" name="destination_latitude">
 						<input type="hidden" id="destination_longitude" name="destination_longitude">
-						<input 
-							type="text" 
-							id="destination_address" 
-							name="destination_address" 
-							placeholder="Dropoff location"
-							style="width: 100%; padding: 15px 15px 15px 35px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; outline: none;"
-						/>
-					</div>
-					
-					<!-- Date and Time -->
-					<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-						<div>
-							<label style="display: block; font-size: 12px; color: #666; margin-bottom: 5px;">Date</label>
-							<input 
-								type="date" 
-								name="ride_date" 
-								style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;"
-							/>
+						
+						<div class="input-group">
+							<div class="input-icon"></div>
+							<input type="text" id="pickup_address" name="pickup_address" class="modern-input" placeholder="Pickup location" autocomplete="off">
+							<button type="button" onclick="getCurrentLocation()" class="location-btn">Get exact location</button>
 						</div>
-						<div>
-							<label style="display: block; font-size: 12px; color: #666; margin-bottom: 5px;">Time</label>
-							<input 
-								type="time" 
-								name="ride_time" 
-								placeholder="Now"
-								style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;"
-							/>
+						
+						<div class="input-group">
+							<div class="input-icon"></div>
+							<input type="text" id="destination_address" name="destination_address" class="modern-input" placeholder="Dropoff location" autocomplete="off">
 						</div>
-					</div>
+						
+						<div class="date-time-grid">
+							<div>
+								<label class="input-label">Date</label>
+								<input type="date" name="ride_date" class="modern-input" style="padding-left: 16px;">
+							</div>
+							<div>
+								<label class="input-label">Time</label>
+								<input type="time" name="ride_time" class="modern-input" placeholder="Now" style="padding-left: 16px;">
+							</div>
+						</div>
+						
+						<button type="submit" class="submit-btn">See prices</button>
+					</form>
 					
-					<!-- Submit Button -->
-					<button 
-						type="submit" 
-						style="width: 100%; padding: 16px; background: #000; color: #fff; border: none; border-radius: 4px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.3s;"
-						onmouseover="this.style.background='#333'"
-						onmouseout="this.style.background='#000'"
-					>
-						See prices
-					</button>
-				</form>
-				
-				<div style="margin-top: 20px; text-align: center;">
-					<a href="/login" style="color: #666; font-size: 14px; text-decoration: none;">
-						Log in to see your recent activity
-					</a>
+					<div class="login-link">
+						<a href="/login">Log in to see your recent activity</a>
+					</div>
 				</div>
 			</div>
-			</div>
 			
-			<!-- Imagen Hero -->
-			<div style="position: relative; height: 600px; border-radius: 12px; overflow: hidden;">
-				<img 
-					src="new_design/images/banner_img.jpg" 
-					alt="JoltCab Ride" 
-					style="width: 100%; height: 100%; object-fit: cover;"
-					onerror="this.src='https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=800&h=600&fit=crop'"
-				/>
+			<div class="hero-image">
+				<img src="new_design/images/banner_img.jpg" alt="JoltCab Ride" onerror="this.src='https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=1200&h=800&fit=crop'">
 			</div>
 		</div>
-		<div class="banner_img"></div>
-	</div>
+	</section>
 	<div class="inner_con">
 		<div class="container">
 		<div class="hsection1">
