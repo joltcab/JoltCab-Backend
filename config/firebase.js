@@ -11,8 +11,19 @@ try {
     if (fs.existsSync(serviceAccountPath)) {
         serviceAccount = require('./firebase/serviceAccountKey.json');
         console.log('✓ Using Firebase credentials from local file (development)');
-    } 
-    // Opción 1: Variables individuales (recomendado para Railway)
+    }
+    // Opción 1: Base64 encoded service account (más confiable para Railway)
+    else if (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
+        try {
+            const decoded = Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8');
+            serviceAccount = JSON.parse(decoded);
+            console.log('✓ Using Firebase credentials from Base64 (production)');
+        } catch (parseError) {
+            console.error('✗ Error parsing FIREBASE_SERVICE_ACCOUNT_BASE64:', parseError.message);
+            throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT_BASE64 format');
+        }
+    }
+    // Opción 2: Variables individuales (recomendado para Railway)
     else if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PRIVATE_KEY && process.env.FIREBASE_CLIENT_EMAIL) {
         serviceAccount = {
             type: "service_account",
@@ -22,7 +33,7 @@ try {
         };
         console.log('✓ Using Firebase credentials from individual environment variables (production)');
     }
-    // Opción 2: JSON completo (fallback)
+    // Opción 3: JSON completo (fallback)
     else if (process.env.FIREBASE_SERVICE_ACCOUNT) {
         try {
             // Limpiar el string por si tiene espacios extra o saltos de línea
