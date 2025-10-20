@@ -347,7 +347,7 @@ exports.user_login_page = function (req, res, next) {
 
 
 exports.user_social_login_web = async function (req, res, next) {
-    // Si viene un id_token de Google Identity Services, verificarlo primero
+    // Verificar token de Google con Firebase
     if (req.body.id_token && req.body.login_by === 'google') {
         try {
             const admin = require('firebase-admin');
@@ -364,19 +364,64 @@ exports.user_social_login_web = async function (req, res, next) {
         } catch (error) {
             console.error('Error verificando token de Google:', error);
             
-            // Proporcionar un mensaje de error más específico
             let errorMsg = 'Invalid Google token. Please try again.';
             if (error.code === 'auth/argument-error') {
                 errorMsg = 'Google authentication configuration error. Please contact support.';
             } else if (error.code === 'auth/id-token-expired') {
                 errorMsg = 'Google token has expired. Please try logging in again.';
-            } else if (error.message) {
-                console.error('Firebase error details:', error.message);
             }
             
             return res.json({ 
                 success: false, 
                 error_message: errorMsg
+            });
+        }
+    }
+    
+    // Verificar token de Apple (JWT)
+    if (req.body.id_token && req.body.login_by === 'apple') {
+        try {
+            const jwt = require('jsonwebtoken');
+            const jwksClient = require('jwks-rsa');
+            
+            // Apple's public keys endpoint
+            const client = jwksClient({
+                jwksUri: 'https://appleid.apple.com/auth/keys'
+            });
+            
+            function getKey(header, callback) {
+                client.getSigningKey(header.kid, function(err, key) {
+                    if (err) {
+                        callback(err);
+                    } else {
+                        const signingKey = key.publicKey || key.rsaPublicKey;
+                        callback(null, signingKey);
+                    }
+                });
+            }
+            
+            // Verify Apple JWT
+            const decoded = await new Promise((resolve, reject) => {
+                jwt.verify(req.body.id_token, getKey, {
+                    issuer: 'https://appleid.apple.com',
+                    audience: process.env.APPLE_CLIENT_ID || constant_json.apple_client_id
+                }, (err, decoded) => {
+                    if (err) reject(err);
+                    else resolve(decoded);
+                });
+            });
+            
+            // Extract user info from token
+            req.body.social_unique_id = decoded.sub;
+            req.body.email = decoded.email || req.body.email || '';
+            // Apple doesn't provide name in token after first login
+            // Use provided names or empty strings
+            
+        } catch (error) {
+            console.error('Error verificando token de Apple:', error);
+            return res.json({ 
+                success: false, 
+                error_message: 'Invalid Apple token. Please try again.'
             });
         }
     }
