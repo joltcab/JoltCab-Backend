@@ -475,6 +475,19 @@ exports.user_login_post = async function (req, res, next) {
             emailOrPhone = ((req.body.email).trim()).toLowerCase();
         }
 
+        // Validar que emailOrPhone no sea undefined o vacío
+        if (!emailOrPhone || emailOrPhone.trim() === '') {
+            if (isAjax) {
+                return res.json({ success: false, error_message: 'Email or phone is required' });
+            }
+            message = 'Email or phone is required';
+            return res.render('new_design_user/login_dynamic', {
+                constant_json: constant_json,
+                config_json: config_json,
+                setting_data: setting_detail
+            });
+        }
+
         const normalizedPhone = emailOrPhone.replace(/[\s\-\(\)\+]/g, '');
         const isPhone = /^\d+$/.test(normalizedPhone);
         
