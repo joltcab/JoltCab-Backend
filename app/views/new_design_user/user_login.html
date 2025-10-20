@@ -101,7 +101,8 @@
 		.city-search-container { position: relative; }
 		.city-search-input { width: 100%; padding: 16px 50px 16px 20px; border: 2px solid #e0e0e0; border-radius: 50px; font-size: 16px; transition: all 0.2s; background: #f6f6f6; }
 		.city-search-input:focus { outline: none; border-color: #000; background: #fff; }
-		.city-search-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #000; color: #fff; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+		.city-search-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #000; color: #fff; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; transition: all 0.2s; }
+		.city-search-btn:hover { background: #333; }
 		.city-search-msg { margin-top: 12px; font-size: 14px; color: #d93954; font-weight: 500; display: none; }
 		.city-modal-body { padding: 32px; }
 		.city-country-block { margin-bottom: 40px; }
@@ -109,6 +110,14 @@
 		.city-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 		.city-item { padding: 12px 16px; background: #f6f6f6; border-radius: 8px; color: #000; text-decoration: none; font-size: 15px; font-weight: 500; transition: all 0.2s; display: block; }
 		.city-item:hover { background: #e0e0e0; }
+		/* Google Places Autocomplete Styling */
+		.pac-container { border-radius: 12px; margin-top: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); border: none; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+		.pac-item { padding: 12px 16px; border: none; cursor: pointer; font-size: 15px; }
+		.pac-item:hover { background: #f6f6f6; }
+		.pac-item-selected { background: #f6f6f6; }
+		.pac-icon { display: none; }
+		.pac-item-query { font-size: 15px; font-weight: 600; color: #000; }
+		.pac-matched { font-weight: 700; }
 		@media (max-width: 768px) { .city-modal { max-width: 100%; margin: 0; border-radius: 0; max-height: 100vh; } .city-modal-header { padding: 24px 20px 20px; } .city-modal-body { padding: 20px; } .city-grid { grid-template-columns: repeat(2, 1fr); } .city-modal-title { font-size: 24px; } }
 	</style>
 </head>
@@ -1181,46 +1190,101 @@ if ($(window).width() < 767) {
 	}
 
 	// Google Places Autocomplete for modal search
+	var modalCityAutocomplete;
+	var selectedPlace;
+	
 	$(document).ready(function() {
 		var options = {
 			types: ['(cities)']
 		};
 		var input = document.getElementById('modal-city-search');
 		if (input) {
-			var autocomplete = new google.maps.places.Autocomplete(input, options);
+			modalCityAutocomplete = new google.maps.places.Autocomplete(input, options);
 			
-			autocomplete.addListener('place_changed', function () {
-				var place = autocomplete.getPlace();
-				var city = '';
-				var subAdminCity = '';
-				
-				for (var i=0; i<place.address_components.length; i++) {
-					if (place.address_components[i].types[0] == "locality") {
-						city = place.address_components[i].long_name;
-					}
-					if (place.address_components[i].types[0] == "administrative_area_level_2") {
-						subAdminCity = place.address_components[i].long_name;
-					}
+			modalCityAutocomplete.addListener('place_changed', function () {
+				selectedPlace = modalCityAutocomplete.getPlace();
+				$('#citySearchMsg').hide();
+			});
+			
+			// Enter key para buscar
+			$('#modal-city-search').on('keypress', function(e) {
+				if (e.which === 13) {
+					e.preventDefault();
+					searchCityFromModal();
 				}
-				
-				$.ajax({
-					type: 'POST',
-					url: '/get_city_data_new',
-					data: {city: city, subAdminCity: subAdminCity},
-					dataType: "json",
-					success: function(response) {
-						if (response.success) {
-							$('#current-city').text(city);
-							$('#citySearchMsg').hide();
-							closeCityModal();
-						} else {
-							$('#citySearchMsg').text("JoltCab is currently not available in this location").show();
-						}
-					}
-				});
 			});
 		}
+		
+		// Click en botón de búsqueda
+		$('.city-search-btn').on('click', function() {
+			searchCityFromModal();
+		});
 	});
+	
+	function searchCityFromModal() {
+		if (!selectedPlace || !selectedPlace.address_components) {
+			$('#citySearchMsg').text("Please select a city from the dropdown").show();
+			return;
+		}
+		
+		var city = '';
+		var subAdminCity = '';
+		var country = '';
+		
+		for (var i=0; i<selectedPlace.address_components.length; i++) {
+			var types = selectedPlace.address_components[i].types;
+			if (types.indexOf("locality") !== -1) {
+				city = selectedPlace.address_components[i].long_name;
+			}
+			if (types.indexOf("administrative_area_level_2") !== -1) {
+				subAdminCity = selectedPlace.address_components[i].long_name;
+			}
+			if (types.indexOf("country") !== -1) {
+				country = selectedPlace.address_components[i].long_name;
+			}
+		}
+		
+		if (!city && subAdminCity) {
+			city = subAdminCity;
+		}
+		
+		if (!city) {
+			$('#citySearchMsg').text("Please enter a valid city").show();
+			return;
+		}
+		
+		// Mostrar loading
+		$('#citySearchMsg').text("Checking availability...").css('color', '#545454').show();
+		
+		$.ajax({
+			type: 'POST',
+			url: '/get_city_data_new',
+			data: {city: city, subAdminCity: subAdminCity},
+			dataType: "json",
+			success: function(response) {
+				if (response.success) {
+					var displayText = city;
+					if (country) {
+						// Obtener código de país (ej: "United States" -> "US")
+						var countryCode = selectedPlace.address_components.find(c => 
+							c.types.indexOf("country") !== -1
+						)?.short_name || country;
+						displayText = city + ', ' + countryCode;
+					}
+					$('#current-city').text(displayText);
+					$('#citySearchMsg').hide();
+					$('#modal-city-search').val('');
+					selectedPlace = null;
+					closeCityModal();
+				} else {
+					$('#citySearchMsg').text("JoltCab is currently not available in this location").css('color', '#d93954').show();
+				}
+			},
+			error: function() {
+				$('#citySearchMsg').text("Error checking city availability").css('color', '#d93954').show();
+			}
+		});
+	}
 
 	// Handle Ride Request - Check Authentication
 	function handleRideRequest(event) {
