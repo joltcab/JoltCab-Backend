@@ -5,11 +5,12 @@
 
 const axios = require('axios');
 const mongoose = require('mongoose');
-const AdminSettings = mongoose.model('admin_settings');
 
 // Función para obtener la API key desde la configuración del admin
 async function getGoogleMapsApiKey() {
   try {
+    // Cargar el modelo solo cuando se necesita (después de que mongoose lo registre)
+    const AdminSettings = mongoose.model('admin_settings');
     const settings = await AdminSettings.findOne({});
     // Prioridad: 1. Admin settings, 2. Variable de entorno
     return settings?.web_app_google_key || process.env.GOOGLE_MAPS_API_KEY;
