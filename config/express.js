@@ -246,6 +246,7 @@ module.exports = function () {
     require('../app/routes/share')(app);          // Compartir viaje y Waze
     require('../app/routes/dashboard')(app);      // Dashboards actualizados
     require('../app/routes/maps')(app);           // Google Maps proxy
+    require('../app/routes/diagnostics')(app);    // Diagnostics
     // ======================================================
     
     return app;
