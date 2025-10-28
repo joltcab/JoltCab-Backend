@@ -4,9 +4,20 @@
  */
 
 const axios = require('axios');
+const mongoose = require('mongoose');
+const AdminSettings = mongoose.model('admin_settings');
 
-// Google Maps API Key desde variables de entorno
-const GOOGLE_MAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY;
+// Función para obtener la API key desde la configuración del admin
+async function getGoogleMapsApiKey() {
+  try {
+    const settings = await AdminSettings.findOne({});
+    // Prioridad: 1. Admin settings, 2. Variable de entorno
+    return settings?.web_app_google_key || process.env.GOOGLE_MAPS_API_KEY;
+  } catch (error) {
+    console.error('Error getting Google Maps API key:', error);
+    return process.env.GOOGLE_MAPS_API_KEY;
+  }
+}
 
 /**
  * Autocompletado de direcciones (Places Autocomplete)
@@ -20,6 +31,17 @@ exports.autocomplete = async (req, res) => {
         success: false,
         error_code: 400,
         message: 'input is required'
+      });
+    }
+
+    // Obtener API key desde admin settings
+    const GOOGLE_MAPS_API_KEY = await getGoogleMapsApiKey();
+    
+    if (!GOOGLE_MAPS_API_KEY) {
+      return res.json({
+        success: false,
+        error_code: 500,
+        message: 'Google Maps API key not configured. Please configure it in Admin Panel > Installation Settings'
       });
     }
 
@@ -70,6 +92,11 @@ exports.placeDetails = async (req, res) => {
         error_code: 400,
         message: 'place_id is required'
       });
+    }
+
+    const GOOGLE_MAPS_API_KEY = await getGoogleMapsApiKey();
+    if (!GOOGLE_MAPS_API_KEY) {
+      return res.json({ success: false, error_code: 500, message: 'Google Maps API key not configured' });
     }
 
     // Llamar a Google Places Details API
@@ -127,6 +154,11 @@ exports.geocode = async (req, res) => {
       });
     }
 
+    const GOOGLE_MAPS_API_KEY = await getGoogleMapsApiKey();
+    if (!GOOGLE_MAPS_API_KEY) {
+      return res.json({ success: false, error_code: 500, message: 'Google Maps API key not configured' });
+    }
+
     // Llamar a Google Geocoding API
     const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${GOOGLE_MAPS_API_KEY}`;
     
@@ -178,6 +210,11 @@ exports.reverseGeocode = async (req, res) => {
       });
     }
 
+    const GOOGLE_MAPS_API_KEY = await getGoogleMapsApiKey();
+    if (!GOOGLE_MAPS_API_KEY) {
+      return res.json({ success: false, error_code: 500, message: 'Google Maps API key not configured' });
+    }
+
     // Llamar a Google Reverse Geocoding API
     const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${GOOGLE_MAPS_API_KEY}`;
     
@@ -227,6 +264,11 @@ exports.directions = async (req, res) => {
         error_code: 400,
         message: 'origin and destination are required'
       });
+    }
+
+    const GOOGLE_MAPS_API_KEY = await getGoogleMapsApiKey();
+    if (!GOOGLE_MAPS_API_KEY) {
+      return res.json({ success: false, error_code: 500, message: 'Google Maps API key not configured' });
     }
 
     // Formato: "lat,lng" o dirección
@@ -302,6 +344,11 @@ exports.distanceMatrix = async (req, res) => {
         error_code: 400,
         message: 'origins and destinations are required'
       });
+    }
+
+    const GOOGLE_MAPS_API_KEY = await getGoogleMapsApiKey();
+    if (!GOOGLE_MAPS_API_KEY) {
+      return res.json({ success: false, error_code: 500, message: 'Google Maps API key not configured' });
     }
 
     // Convertir arrays a formato de Google Maps
