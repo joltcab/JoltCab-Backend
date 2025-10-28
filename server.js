@@ -44,6 +44,10 @@ async function init() {
     success_messages = require('config.json')('./successMessages.json');
     tooltip_json = require('config.json')('./tooltip.json');
 
+    // Initialize Cache Service (Redis)
+    const cacheService = require('./app/services/cache.service');
+    await cacheService.connect();
+
     // Load settings BEFORE starting server to avoid race conditions
     var Settings = require('mongoose').model('settings');
     try {

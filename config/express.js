@@ -26,9 +26,19 @@ module.exports = function () {
 
     // CORS Configuration - FIRST
     app.use(function(req, res, next) {
-        res.header("Access-Control-Allow-Origin", "*");
-        res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        // Permitir origen específico para desarrollo
+        const allowedOrigins = ['http://localhost:5173', 'http://localhost:3000'];
+        const origin = req.headers.origin;
+        
+        if (allowedOrigins.includes(origin)) {
+            res.header("Access-Control-Allow-Origin", origin);
+        } else {
+            res.header("Access-Control-Allow-Origin", "*");
+        }
+        
+        res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
         res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+        res.header("Access-Control-Allow-Credentials", "true");
         
         // Handle preflight requests
         if (req.method === 'OPTIONS') {
@@ -60,6 +70,10 @@ module.exports = function () {
     }));
     
     console.log('📝 Session middleware configured');
+
+    // Monitoring middleware
+    const monitoringService = require('../app/services/monitoring.service');
+    app.use(monitoringService.requestMonitor());
 
     // Body parsers and static files
     // For Twilio webhooks, we need the raw body for signature validation
@@ -208,6 +222,29 @@ module.exports = function () {
     require('../app/admin_routes/blog')(app);
     require('../app/admin_routes/profile')(app);
     require('../app/user_routes/blog')(app);
+    
+    // ==================== API ROUTES FOR REACT FRONTEND ====================
+    // Rutas API REST para el frontend React modernizado
+    app.use('/api/auth', require('../app/routes/api/auth'));
+    app.use('/api/setup', require('../app/routes/api/setup')); // Setup temporal
+    
+    // Más rutas API se agregarán aquí según se necesiten
+    // app.use('/api/admin', require('../app/routes/api/admin'));
+    // app.use('/api/users', require('../app/routes/api/users'));
+    // app.use('/api/providers', require('../app/routes/api/providers'));
+    // app.use('/api/trips', require('../app/routes/api/trips'));
+    // ======================================================================
+    
+    // ==================== MONITORING & CACHE ====================
+    require('../app/routes/monitoring')(app);
+    // ============================================================
+    
+    // ==================== NEW FEATURES ====================
+    require('../app/routes/emergency')(app);      // Botón de pánico
+    require('../app/routes/chat')(app);           // Chat en tiempo real
+    require('../app/routes/negotiation')(app);    // Ofertas/Precio negociado
+    require('../app/routes/share')(app);          // Compartir viaje y Waze
+    // ======================================================
     
     return app;
 };
