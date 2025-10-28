@@ -4,6 +4,7 @@ var moment = require('moment');
 var express = require('express');
 var app = express();
 var fs = require("fs");
+var { sanitizeName } = require('../middleware/anti-spam');
 var User = require('mongoose').model('user');
 var Provider = require('mongoose').model('provider');
 var Promo_Code = require('mongoose').model('promo_code');
@@ -270,8 +271,9 @@ exports.user_register = function (req, res, next) {
                 gender = ((gender).trim()).toLowerCase();
             }
 
-            var first_name = req.body.first_name;
-            var last_name = req.body.last_name;
+            // Sanitizar nombres para prevenir spam
+            var first_name = sanitizeName(req.body.first_name);
+            var last_name = sanitizeName(req.body.last_name);
             var email = req.body.email;
 
             if (email == undefined || email == null || email == "") {

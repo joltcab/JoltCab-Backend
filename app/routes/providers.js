@@ -1,9 +1,10 @@
 var providers = require('../../app/controllers/providers'); // include Provider controller ////
+var { antiSpamValidation } = require('../middleware/anti-spam'); // Anti-spam protection
 
 
 module.exports = function (app) {
 
-    app.route('/providerregister').post(providers.provider_register);
+    app.route('/providerregister').post(antiSpamValidation, providers.provider_register);
     app.route('/providerupdatedetail').post(providers.provider_update);
     app.route('/provider_location').post(providers.update_location);
     app.route('/providerslogin').post(providers.provider_login);

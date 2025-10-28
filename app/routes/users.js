@@ -4,6 +4,7 @@ var trip = require('../../app/controllers/trip'); // include trip controller ///
 var providers = require('../../app/controllers/providers'); // include Provider 
 var citytype = require('../controllers/citytype');
 var Citytype = require('mongoose').model('city_type'); // include Citytype model 
+var { antiSpamValidation } = require('../middleware/anti-spam'); // Anti-spam protection
 
 module.exports = function (app) {
     app.route('/check_user_registered').post(users.check_user_registered);
@@ -11,7 +12,7 @@ module.exports = function (app) {
     app.route('/update_password').post(users.update_password);
     
     app.route('/verification').post(users.verification);
-    app.route('/userregister').post(users.user_register);
+    app.route('/userregister').post(antiSpamValidation, users.user_register);
     app.route('/userupdate').post(users.user_update);
     app.route('/userslogin').post(users.user_login);
     app.route('/add_wallet_amount').post(users.add_wallet_amount);
