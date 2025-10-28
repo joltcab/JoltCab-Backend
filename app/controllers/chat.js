@@ -6,17 +6,7 @@ const mongoose = require('mongoose');
 const Trip = mongoose.model('trip');
 const User = mongoose.model('user');
 const Provider = mongoose.model('provider');
-
-// Modelo de mensaje de chat (en memoria o MongoDB)
-const ChatMessage = mongoose.model('chat_message') || mongoose.model('chat_message', new mongoose.Schema({
-  trip_id: { type: mongoose.Schema.Types.ObjectId, ref: 'trip', required: true },
-  sender_id: { type: mongoose.Schema.Types.ObjectId, required: true },
-  sender_type: { type: String, enum: ['user', 'provider'], required: true },
-  message: { type: String, required: true },
-  message_type: { type: String, enum: ['text', 'location', 'image'], default: 'text' },
-  is_read: { type: Boolean, default: false },
-  created_at: { type: Date, default: Date.now }
-}));
+const ChatMessage = mongoose.model('chat_message');
 
 /**
  * Enviar mensaje

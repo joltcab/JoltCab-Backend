@@ -6,20 +6,8 @@ const mongoose = require('mongoose');
 const Trip = mongoose.model('trip');
 const Provider = mongoose.model('provider');
 const User = mongoose.model('user');
+const TripOffer = mongoose.model('trip_offer');
 const utils = require('./utils');
-
-// Modelo de oferta
-const TripOffer = mongoose.model('trip_offer') || mongoose.model('trip_offer', new mongoose.Schema({
-  trip_id: { type: mongoose.Schema.Types.ObjectId, ref: 'trip', required: true },
-  provider_id: { type: mongoose.Schema.Types.ObjectId, ref: 'provider', required: true },
-  offered_price: { type: Number, required: true },
-  message: { type: String },
-  status: { type: String, enum: ['pending', 'accepted', 'rejected', 'expired'], default: 'pending' },
-  created_at: { type: Date, default: Date.now },
-  expires_at: { type: Date },
-  accepted_at: { type: Date },
-  rejected_at: { type: Date }
-}));
 
 /**
  * Crear viaje con precio negociable

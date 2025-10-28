@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const Trip = mongoose.model('trip');
 const Provider = mongoose.model('provider');
 const User = mongoose.model('user');
-const TripOffer = require('./negotiation').TripOffer || mongoose.model('trip_offer');
+const TripOffer = mongoose.model('trip_offer');
 const utils = require('./utils');
 
 /**

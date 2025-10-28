@@ -75,6 +75,10 @@ module.exports = function () {
     require('../app/models/task');
     require('../app/models/support_ticket');
     require('../app/models/activity_log');
+    
+    // New Features Models
+    require('../app/models/chat_message');
+    require('../app/models/trip_offer');
 
     return db;
 };
