@@ -1,0 +1,2500 @@
+================================================================================
+ARCHIVO: controllers/admin.js
+================================================================================
+
+var utils = require('./utils');
+var Settings = require('mongoose').model('settings');
+var moment = require('moment');
+var array = [];
+var User = require('mongoose').model('user');
+var User_Document = require('mongoose').model('user_document');
+var Provider_Document = require('mongoose').model('provider_document');
+var Provider = require('mongoose').model('provider');
+var console = require('./console');
+var Language = require('mongoose').model('language');
+
+exports.sendmasssms = function (req, res) {
+    //utils.sendMassSMS();
+//    User.find({"country" : "Greece"}, function (err, users) {
+//            users.forEach(function (user_detail) {
+//                utils.sendSMS(user_detail.country_phone_code+user_detail.phone, "hi");
+//               
+//            });
+//         });
+//    
+//    res.json({success: true});
+};
+
+//exports.updateDatabaseTable = function (req, res) {
+//    utils.updateNewTable();
+//    res.json({success: true});
+//};
+
+exports.updateDatabaseTable = function (req, res) {
+    //utils.updateNewTable();
+    var today = new Date();
+    var city_timezone = "Asia/Kolkata";
+    var date_in_city_timezone = utils.get_date_in_city_timezone(today, city_timezone);
+    var date_in_utc_from_city_date = utils.get_date_in_utc_from_city_date(today, city_timezone);
+    var date_now_at_city = utils.get_date_now_at_city(today, city_timezone);
+
+    res.json({success: true, today: today, date_in_city_timezone: date_in_city_timezone, date_in_utc_from_city_date: date_in_utc_from_city_date, date_now_at_city: date_now_at_city});
+};
+
+
+
+exports.getlanguages = function (req, res) {
+    Language.find({}).then((languages) => { 
+        if (languages.length == 0)
+        {
+            res.json({success: false, error_code: error_message.ERROR_CODE_LANGUAGES_NOT_FOUND});
+        } else
+        {
+            res.json({success: true, message: success_messages.MESSAGE_CODE_LANGUAGES_GET_SUCCESSFULLY, languages: languages});
+        }
+    });
+}
+
+
+//// getappkeys 
+exports.getappkeys = function (req, res, next) {
+    Settings.findOne({}).then((setting) => { 
+
+        var terms_and_condition_url = req.protocol + '://' + req.get('host') + "/terms";
+        var privacy_policy_url = req.protocol + '://' + req.get('host') + "/support";
+
+        if (!setting) {
+            res.json({success: false, error_code: error_message.ERROR_CODE_APP_KEYS_NOT_FOUND});
+        } else {
+
+            res.json({
+                success: true,
+                terms_and_condition_url: terms_and_condition_url,
+                privacy_policy_url: privacy_policy_url,
+                stripe_publishable_key: setting.stripe_publishable_key,
+                twilio_number: setting.twilio_number,
+                android_user_app_google_key: setting.android_user_app_google_key,
+                android_provider_app_google_key: setting.android_provider_app_google_key,
+                ios_user_app_google_key: setting.ios_user_app_google_key,
+                ios_provider_app_google_key: setting.ios_provider_app_google_key,
+                hotline_app_id: setting.hotline_app_id,
+                hotline_app_key: setting.hotline_app_key,
+                userEmailVerification: setting.userEmailVerification,
+                providerEmailVerification: setting.providerEmailVerification,
+                userSms: setting.userSms,
+                providerSms: setting.providerSms,
+                admin_phone: setting.admin_phone,
+                contactUsEmail: setting.contactUsEmail,
+                scheduledRequestPreStartMinute: setting.scheduled_request_pre_start_minute,
+                userPath: setting.userPath,
+                providerPath: setting.providerPath,
+                is_tip: setting.is_tip,
+                android_user_app_version_code: setting.android_user_app_version_code,
+                android_user_app_force_update: setting.android_user_app_force_update,
+                android_provider_app_version_code: setting.android_provider_app_version_code,
+                android_provider_app_force_update: setting.android_provider_app_force_update,
+                ios_user_app_version_code: setting.ios_user_app_version_code,
+                ios_user_app_force_update: setting.ios_user_app_force_update,
+                ios_provider_app_version_code: setting.ios_provider_app_version_code,
+                ios_provider_app_force_update: setting.ios_provider_app_force_update,
+                is_provider_initiate_trip: setting.is_provider_initiate_trip
+
+            });
+        }
+
+    });
+};
+
+
+//// getsettingdetail /////
+exports.getsettingdetail = function (req, res) {
+    Settings.findOne({}).then((setting) => { 
+        if (!setting) {
+            res.json({success: false, error_code: error_message.ERROR_CODE_SETTING_DETAIL_NOT_FOUND});
+        } else {
+            res.json({
+                success: true,
+                userEmailVerification: setting.userEmailVerification,
+                providerEmailVerification: setting.providerEmailVerification,
+                userSms: setting.userSms,
+                providerSms: setting.providerSms,
+                admin_phone: setting.admin_phone,
+                contactUsEmail: setting.contactUsEmail,
+                scheduledRequestPreStartMinute: setting.scheduled_request_pre_start_minute,
+                userPath: setting.userPath,
+                providerPath: setting.providerPath,
+                is_tip: setting.is_tip,
+                android_user_app_version_code: setting.android_user_app_version_code,
+                android_user_app_force_update: setting.android_user_app_force_update,
+                android_provider_app_version_code: setting.android_provider_app_version_code,
+                android_provider_app_force_update: setting.android_provider_app_force_update,
+                ios_user_app_version_code: setting.ios_user_app_version_code,
+                ios_user_app_force_update: setting.ios_user_app_force_update,
+                ios_provider_app_version_code: setting.ios_provider_app_version_code,
+                ios_provider_app_force_update: setting.ios_provider_app_force_update,
+                is_provider_initiate_trip: setting.is_provider_initiate_trip
+            });
+        }
+
+    });
+};
+
+
+
+
+exports.delete_users = function (req, res) {
+    var userarray = [
+        'demo@driver.com',
+        'sv@gmail.com',
+        'rochdykamali1@gmail.com',
+        'rochdykamali2@gmail.com',
+        'khassouani.r@hotmail.fr',
+        'driver@blinc.ma',
+        's@v.com',
+        's@v.in',
+        'rochdykamali@bichbich.com',
+        'tom@gmail.com',
+        's_vala@elluminati.in',
+        'ios@driver.com',
+        'rochdykamali@hotmail.com',
+        'tom@ladgo.com',
+        'amine.sari123@hotmail.com',
+        'jalal.mountassir1985@gmail.com',
+        'jalal.elmountassir123@gmail.com',
+        'tom@cruise.com'
+    ]
+    Provider.find({email: {$in: userarray}}, function (error, user_list) {
+        console.log("user_list: " + user_list.length)
+        user_list.forEach(function (user_data) {
+            Provider_Document.remove({user_id: user_data._id}, function (error, user_documents) {
+                Provider.findOneAndRemove({_id: user_data._id}, function (error, user) {
+
+                })
+            })
+        });
+    });
+}
+
+================================================================================
+ARCHIVO: controllers/admin_notifications.js
+================================================================================
+
+var AdminNotification = require('mongoose').model('admin_notification');
+
+/**
+ * Crear una nueva notificación para el admin
+ */
+exports.createNotification = async function(data) {
+    try {
+        const notification = new AdminNotification({
+            type: data.type,
+            title: data.title,
+            message: data.message,
+            user_id: data.user_id || null,
+            provider_id: data.provider_id || null,
+            trip_id: data.trip_id || null
+        });
+        
+        await notification.save();
+        
+        // Emitir evento de Socket.IO si está disponible
+        if (global.io) {
+            global.io.emit('admin_notification', {
+                notification: notification,
+                unread_count: await exports.getUnreadCount()
+            });
+        }
+        
+        return notification;
+    } catch (error) {
+        console.error('Error creating admin notification:', error);
+        return null;
+    }
+};
+
+/**
+ * Obtener notificaciones no leídas
+ */
+exports.getUnreadNotifications = async function() {
+    try {
+        return await AdminNotification.find({ is_read: false })
+            .sort({ created_at: -1 })
+            .limit(50)
+            .populate('user_id', 'first_name last_name email')
+            .populate('provider_id', 'first_name last_name email')
+            .exec();
+    } catch (error) {
+        console.error('Error getting unread notifications:', error);
+        return [];
+    }
+};
+
+/**
+ * Obtener todas las notificaciones (con paginación)
+ */
+exports.getAllNotifications = async function(page = 1, limit = 20) {
+    try {
+        const skip = (page - 1) * limit;
+        
+        const notifications = await AdminNotification.find({})
+            .sort({ created_at: -1 })
+            .skip(skip)
+            .limit(limit)
+            .populate('user_id', 'first_name last_name email')
+            .populate('provider_id', 'first_name last_name email')
+            .exec();
+        
+        const total = await AdminNotification.countDocuments({});
+        
+        return {
+            notifications: notifications,
+            total: total,
+            page: page,
+            pages: Math.ceil(total / limit)
+        };
+    } catch (error) {
+        console.error('Error getting all notifications:', error);
+        return { notifications: [], total: 0, page: 1, pages: 0 };
+    }
+};
+
+/**
+ * Marcar notificación como leída
+ */
+exports.markAsRead = async function(notificationId) {
+    try {
+        await AdminNotification.findByIdAndUpdate(notificationId, {
+            is_read: true,
+            read_at: new Date()
+        });
+        return true;
+    } catch (error) {
+        console.error('Error marking notification as read:', error);
+        return false;
+    }
+};
+
+/**
+ * Marcar todas como leídas
+ */
+exports.markAllAsRead = async function() {
+    try {
+        await AdminNotification.updateMany(
+            { is_read: false },
+            { is_read: true, read_at: new Date() }
+        );
+        return true;
+    } catch (error) {
+        console.error('Error marking all notifications as read:', error);
+        return false;
+    }
+};
+
+/**
+ * Obtener contador de no leídas
+ */
+exports.getUnreadCount = async function() {
+    try {
+        return await AdminNotification.countDocuments({ is_read: false });
+    } catch (error) {
+        console.error('Error getting unread count:', error);
+        return 0;
+    }
+};
+
+/**
+ * Eliminar notificación
+ */
+exports.deleteNotification = async function(notificationId) {
+    try {
+        await AdminNotification.findByIdAndDelete(notificationId);
+        return true;
+    } catch (error) {
+        console.error('Error deleting notification:', error);
+        return false;
+    }
+};
+
+/**
+ * Limpiar notificaciones antiguas (más de 30 días)
+ */
+exports.cleanOldNotifications = async function() {
+    try {
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        
+        const result = await AdminNotification.deleteMany({
+            created_at: { $lt: thirtyDaysAgo },
+            is_read: true
+        });
+        
+        console.log(`Cleaned ${result.deletedCount} old notifications`);
+        return result.deletedCount;
+    } catch (error) {
+        console.error('Error cleaning old notifications:', error);
+        return 0;
+    }
+};
+
+
+================================================================================
+ARCHIVO: controllers/ai.js
+================================================================================
+
+/**
+ * Controlador de IA para JoltCab
+ * Endpoints para precios dinámicos, asignación inteligente y soporte
+ */
+
+const aiPricing = require('../services/ai-dynamic-pricing');
+const aiMatching = require('../services/ai-driver-matching');
+const aiSupport = require('../services/ai-support-chatbot');
+const mongoose = require('mongoose');
+
+// Modelos
+const User = mongoose.model('user');
+const Provider = mongoose.model('provider');
+
+/**
+ * Calcular precio dinámico con IA
+ * POST /api/ai/pricing/calculate
+ */
+exports.calculateDynamicPrice = async function(req, res) {
+  try {
+    const {
+      basePrice,
+      pickupLocation,
+      dropoffLocation,
+      destinationLocation,
+      pickupLatitude,
+      pickupLongitude,
+      destinationLatitude,
+      destinationLongitude,
+      vehicleType,
+      estimatedDistance,
+      estimatedDuration
+    } = req.body;
+
+    // Calcular basePrice si no se proporciona
+    let calculatedBasePrice = basePrice;
+    if (!calculatedBasePrice && estimatedDistance) {
+      // Cálculo simple: $2 base + $1.50 por km + $0.25 por minuto
+      const distancePrice = estimatedDistance * 1.50;
+      const timePrice = (estimatedDuration || 0) * 0.25;
+      calculatedBasePrice = 2.0 + distancePrice + timePrice;
+    } else if (!calculatedBasePrice) {
+      return res.json({
+        success: false,
+        message: 'basePrice or estimatedDistance is required'
+      });
+    }
+
+    // Obtener datos en tiempo real del sistema
+    const availableDrivers = await Provider.countDocuments({
+      is_available: true,
+      in_trip: false
+    });
+
+    const activeTrips = await mongoose.model('trip').countDocuments({
+      is_completed: 0,
+      is_cancelled: 0
+    });
+
+    // Determinar ubicación de pickup
+    let pickupLoc = pickupLocation;
+    if (!pickupLoc && pickupLocation && pickupLocation.address) {
+      pickupLoc = pickupLocation.address;
+    } else if (!pickupLoc && pickupLatitude && pickupLongitude) {
+      pickupLoc = `${pickupLatitude},${pickupLongitude}`;
+    }
+
+    // Determinar ubicación de dropoff
+    let dropoffLoc = dropoffLocation || destinationLocation;
+    if (!dropoffLoc && dropoffLocation && dropoffLocation.address) {
+      dropoffLoc = dropoffLocation.address;
+    } else if (!dropoffLoc && destinationLatitude && destinationLongitude) {
+      dropoffLoc = `${destinationLatitude},${destinationLongitude}`;
+    }
+
+    const pricing = await aiPricing.calculateDynamicPrice({
+      basePrice: parseFloat(calculatedBasePrice),
+      pickupLocation: pickupLoc,
+      destinationLocation: dropoffLoc,
+      availableDrivers,
+      activeTrips,
+      currentTime: new Date(),
+      weatherCondition: 'good', // TODO: integrar API de clima
+      trafficLevel: 'moderate', // TODO: integrar API de tráfico
+      nearbyEvents: [] // TODO: integrar API de eventos
+    });
+
+    res.json(pricing);
+
+  } catch (error) {
+    console.error('Error en calculateDynamicPrice:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Explicar precio al usuario
+ * POST /api/ai/pricing/explain
+ */
+exports.explainPrice = async function(req, res) {
+  try {
+    const { pricingResult, language = 'es' } = req.body;
+
+    if (!pricingResult) {
+      return res.json({
+        success: false,
+        message: 'pricingResult is required'
+      });
+    }
+
+    const explanation = await aiPricing.explainPriceToUser(pricingResult, language);
+
+    res.json({
+      success: true,
+      explanation
+    });
+
+  } catch (error) {
+    console.error('Error en explainPrice:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Predecir demanda futura
+ * POST /api/ai/pricing/predict-demand
+ */
+exports.predictDemand = async function(req, res) {
+  try {
+    // Obtener datos históricos de las últimas 24 horas
+    const Trip = mongoose.model('trip');
+    const now = new Date();
+    const historicalData = [];
+
+    for (let i = 1; i <= 24; i++) {
+      const hourAgo = new Date(now - i * 60 * 60 * 1000);
+      const hourBefore = new Date(hourAgo - 60 * 60 * 1000);
+      
+      const trips = await Trip.countDocuments({
+        created_time: {
+          $gte: hourBefore,
+          $lt: hourAgo
+        }
+      });
+
+      const drivers = await Provider.countDocuments({
+        is_available: true
+      });
+
+      historicalData.push({
+        trips,
+        drivers,
+        hour: i
+      });
+    }
+
+    const prediction = await aiPricing.predictDemand(historicalData);
+
+    res.json(prediction);
+
+  } catch (error) {
+    console.error('Error en predictDemand:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Encontrar mejor conductor con IA
+ * POST /api/ai/matching/find-driver
+ */
+exports.findBestDriver = async function(req, res) {
+  try {
+    const {
+      pickupLocation,
+      pickupLatitude,
+      pickupLongitude,
+      destinationLatitude,
+      destinationLongitude,
+      userId,
+      priority = 'normal',
+      availableDrivers: providedDrivers,
+      userPreferences
+    } = req.body;
+
+    // Extraer coordenadas de pickup
+    let lat = pickupLatitude;
+    let lng = pickupLongitude;
+    
+    if (!lat && pickupLocation) {
+      lat = pickupLocation.lat;
+      lng = pickupLocation.lng;
+    }
+
+    if (!lat || !lng) {
+      return res.json({
+        success: false,
+        message: 'Pickup location is required'
+      });
+    }
+
+    // Obtener rating del usuario
+    let userRating = 0;
+    if (userId) {
+      const user = await User.findById(userId);
+      userRating = user?.rating || 0;
+    }
+
+    // Usar conductores proporcionados o buscar en la base de datos
+    let drivers = providedDrivers;
+    if (!drivers || drivers.length === 0) {
+      drivers = await Provider.find({
+        is_available: true,
+        in_trip: false
+      }).lean();
+    }
+
+    const match = await aiMatching.findBestDriver({
+      pickupLatitude: lat,
+      pickupLongitude: lng,
+      destinationLatitude,
+      destinationLongitude,
+      userRating,
+      priority,
+      userPreferences
+    }, drivers);
+
+    res.json(match);
+
+  } catch (error) {
+    console.error('Error en findBestDriver:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Chatbot de soporte
+ * POST /api/ai/support/chat
+ */
+exports.supportChat = async function(req, res) {
+  try {
+    const {
+      message,
+      sessionId,
+      userRole = 'User',
+      language = 'en',
+      history,
+      conversationHistory
+    } = req.body;
+
+    if (!message) {
+      return res.json({
+        success: false,
+        message: 'Message is required'
+      });
+    }
+
+    // Usar conversationHistory si se proporciona, sino usar history
+    const chatHistory = conversationHistory || history || [];
+
+    const response = await aiSupport.chatSupport(message, sessionId || 'default', {
+      userRole,
+      language,
+      history: chatHistory
+    });
+
+    res.json(response);
+
+  } catch (error) {
+    console.error('Error en supportChat:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Analizar sentimiento del mensaje
+ * POST /api/ai/support/sentiment
+ */
+exports.analyzeSentiment = async function(req, res) {
+  try {
+    const { message } = req.body;
+
+    if (!message) {
+      return res.json({
+        success: false,
+        message: 'Message is required'
+      });
+    }
+
+    const sentiment = await aiSupport.analyzeSentiment(message);
+
+    res.json(sentiment);
+
+  } catch (error) {
+    console.error('Error en analyzeSentiment:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Clasificar consulta de soporte
+ * POST /api/ai/support/classify
+ */
+exports.classifyQuery = async function(req, res) {
+  try {
+    const { question } = req.body;
+
+    if (!question) {
+      return res.json({
+        success: false,
+        message: 'Question is required'
+      });
+    }
+
+    const classification = await aiSupport.classifyQuery(question);
+
+    res.json(classification);
+
+  } catch (error) {
+    console.error('Error en classifyQuery:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Test endpoint - verificar configuración de IA
+ * GET /api/ai/test
+ */
+exports.test = async function(req, res) {
+  try {
+    const aiClient = require('../services/ai-client');
+    
+    const testResponse = await aiClient.chatCompletion([
+      { role: 'user', content: 'Di "JoltCab IA funcionando correctamente" en español' }
+    ], {
+      model: aiClient.MODELS.GPT_5_MINI
+    });
+
+    res.json({
+      success: true,
+      configured: testResponse.success,
+      message: testResponse.content,
+      model: testResponse.model,
+      usage: testResponse.usage
+    });
+
+  } catch (error) {
+    console.error('Error en AI test:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Obtener estadísticas de uso de IA
+ * GET /api/ai/stats
+ */
+exports.getStats = async function(req, res) {
+  try {
+    // TODO: Implementar tracking de uso en Redis o DB
+    // Por ahora retornar stats mockeadas
+    
+    res.json({
+      success: true,
+      stats: {
+        totalRequests: 0,
+        pricingRequests: 0,
+        matchingRequests: 0,
+        supportRequests: 0,
+        totalTokensUsed: 0,
+        estimatedCost: '$0.00',
+        period: '24h'
+      },
+      message: 'Stats tracking será implementado en próxima versión'
+    });
+
+  } catch (error) {
+    console.error('Error en getStats:', error);
+    res.json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+module.exports = exports;
+
+
+================================================================================
+ARCHIVO: controllers/bank_detail.js
+================================================================================
+
+var bank_detail = require('mongoose').model('bank_detail');
+var Provider = require('mongoose').model('provider');
+var utils = require('./utils');
+var fs = require("fs");
+var Settings = require('mongoose').model('settings');
+var Country = require('mongoose').model('country');
+var console = require('./console');
+
+//// ADD BANK DETAIL USING POST SERVICE 
+// exports.add_bank_detail = function (req, res) {
+//     console.log(req.body)
+//     utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'},{name: 'account_holder_name', type: 'string'},{name: 'account_holder_type', type: 'string'},
+//         {name: 'password', type: 'string'},{name: 'routing_number', type: 'string'},
+//         {name: 'dob', type: 'string'},{name: 'personal_id_number', type: 'string'},{name: 'account_number', type: 'string'}], function (response) {
+//         if (response.success) {
+
+//             var social_id = req.body.social_unique_id;
+//             var encrypted_password = req.body.password;
+//             encrypted_password = utils.encryptPassword(encrypted_password);
+
+//             Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+
+//                 if (provider) {
+//                     if (social_id == undefined || social_id == null || social_id == "") {
+//                         social_id = null;
+//                     }
+//                     if (social_id == null && encrypted_password != "" && encrypted_password != provider.password) {
+//                         res.json({
+//                             success: false,
+//                             error_code: error_message.ERROR_CODE_YOUR_PASSWORD_IS_NOT_MATCH_WITH_OLD_PASSWORD
+//                         });
+//                     } else if (social_id != null && provider.social_unique_id != social_id) {
+//                         res.json({success: false, error_code: 100});
+//                     } else {
+//                         if (req.body.web == 1) {
+//                             if (req.files != null || req.files != 'undefined') {
+//                                 var image_name = provider._id + utils.tokenGenerator(10);
+//                                 var url = utils.getImageFolderPath(req, 10) + image_name + '.jpg';
+//                                 provider.stripe_doc = url;
+//                                 utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 10);
+//                                 provider.save().then(() => {
+//                                 }, (err) => {
+//                                     console.log(err);
+//                                 });
+
+//                             }
+//                         }
+
+//                         Country.findOne({"countryname": provider.country}).then((country_detail) => {
+
+//                             if (!country_detail) {
+//                                 res.json({
+//                                     success: false,
+//                                     error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+//                                 });
+//                             } else {
+//                                 if (req.body.web == 1) {
+//                                     if (req.files != null || req.files != 'undefined') {
+//                                         var image_name = provider._id + utils.tokenGenerator(10);
+//                                         var url = utils.getImageFolderPath(req, 10) + image_name + '.jpg';
+//                                         provider.stripe_doc = url;
+//                                         utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 10);
+//                                         provider.save().then(() => {
+//                                         }, (err) => {
+//                                             console.log(err);
+//                                         });
+
+//                                     }
+//                                 }
+//                                 var stripe = require("stripe")(setting_detail.stripe_secret_key);
+//                                 stripe.tokens.create({
+//                                     bank_account: {
+//                                         country: "US", // country_detail.alpha2
+//                                         currency: "USD",
+//                                         account_holder_name: req.body.account_holder_name,
+//                                         account_holder_type: req.body.account_holder_type,
+//                                         routing_number: req.body.routing_number,
+//                                         account_number: req.body.account_number
+//                                     }
+//                                 }, function (err, token) {
+//                                     if (err) {
+//                                         var err = err;
+//                                         res.json({
+//                                             success: false,
+//                                             stripe_error: err.message,
+//                                             error_code: error_message.ERROR_CODE_FOR_ACCOUNT_DETAIL_NOT_VALID
+//                                         });
+//                                     } else {
+
+//                                         if (req.body.web == 1) {
+//                                             var pictureData_buffer = fs.readFileSync("'https://www.goingatob.com/stripedoc/5a7e7ad20893421e40dde4c0zF3Bs6G48W.jpg");
+
+//                                         } else {
+//                                             var pictureData = req.body.document;
+//                                             var pictureData_buffer = new Buffer(pictureData, 'base64');
+
+//                                         }
+//                                         stripe.fileUploads.create({
+//                                             file: {
+//                                                 data: pictureData_buffer,
+//                                                 name: "document.jpg",
+//                                                 type: "application/octet-stream",
+//                                             },
+//                                             purpose: "identity_document",
+//                                         }, function (err, fileUpload) {
+//                                             var err = err;
+//                                             if (err || !fileUpload) {
+//                                                 res.json({
+//                                                     success: false,
+//                                                     stripe_error: err.message,
+//                                                     error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_STRIPE_DOCUMENT
+//                                                 });
+//                                             } else {
+//                                                 var dob = req.body.dob
+//                                                 dob = dob.split('-');
+//                                                 stripe.accounts.create({
+//                                                     type: 'custom',
+//                                                     country: "US", // country_detail.alpha2
+//                                                     email: provider.email,
+//                                                     requested_capabilities: ['card_payments']
+//                                                     // legal_entity: {
+//                                                     //     first_name: provider.first_name,
+//                                                     //     last_name: provider.last_name,
+//                                                     //     personal_id_number: req.body.personal_id_number,
+//                                                     //     business_name: req.body.business_name,
+//                                                     //     business_tax_id: provider.tax_id,
+//                                                     //     dob: {
+//                                                     //         day: dob[0],
+//                                                     //         month: dob[1],
+//                                                     //         year: dob[2]
+//                                                     //     },
+//                                                     //     type: req.body.account_holder_type,
+//                                                     //     address: {
+//                                                     //         city: provider.city,
+//                                                     //         country: provider.country,
+//                                                     //         line1: provider.address,
+//                                                     //         line2: provider.address
+//                                                     //     },
+//                                                     //     verification: {
+//                                                     //         document: fileUpload.id
+//                                                     //     }
+//                                                     // }
+//                                                 }, function (err, account) {
+//                                                     var err = err;
+//                                                     if (err || !account) {
+//                                                         res.json({
+//                                                             success: false,
+//                                                             stripe_error: err.message,
+//                                                             error_code: error_message.ERROR_CODE_FOR_ACCOUNT_DETAIL_NOT_VALID
+//                                                         });
+//                                                     } else {
+//                                                         stripe.accounts.createExternalAccount(
+//                                                             account.id,
+//                                                             {
+//                                                                 external_account: token.id,
+//                                                                 default_for_currency: true
+//                                                             },
+//                                                             function (err, bank_account) {
+//                                                                 var err = err;
+//                                                                 if (err || !bank_account) {
+//                                                                     res.json({
+//                                                                         success: false,
+//                                                                         stripe_error: err.message,
+//                                                                         error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+//                                                                     });
+
+//                                                                 } else {
+//                                                                     provider.account_id = account.id;
+//                                                                     provider.bank_id = bank_account.id;
+//                                                                     provider.save();
+//                                                                     stripe.accounts.update(
+//                                                                         account.id,
+//                                                                         {
+//                                                                             tos_acceptance: {
+//                                                                                 date: Math.floor(Date.now() / 1000),
+//                                                                                 ip: req.connection.remoteAddress // Assumes you're not using a proxy
+//                                                                             }
+//                                                                         }, function (err, update_bank_account) {
+
+//                                                                             if (err || !update_bank_account) {
+//                                                                                 var err = err;
+//                                                                                 res.json({
+//                                                                                     success: false,
+//                                                                                     stripe_error: err.message,
+//                                                                                     error_code: error_message.ERROR_CODE_FOR_PROVIDER_BANK_DETAIL_ARE_NOT_VERIFIED
+//                                                                                 });
+//                                                                             } else {
+//                                                                                 res.json({
+//                                                                                     success: true,
+//                                                                                     message: error_message.MESSAGE_CODE_FOR_PROVIDER_BANK_DETAIL_ADDED_SUCCESSFULLY
+//                                                                                 });
+//                                                                             }
+//                                                                         });
+//                                                                 }
+//                                                             }
+//                                                         );
+//                                                     }
+
+//                                                 });
+//                                             }
+//                                         });
+//                                     }
+
+//                                 });
+//                             }
+//                         });
+
+//                     }
+
+//                 } else {
+
+//                     res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+
+//                 }
+//             });
+//         } else {
+//             res.json({
+//                 success: false,
+//                 error_code: response.error_code,
+//                 error_description: response.error_description
+//             });
+//         }
+//     });
+
+// };
+
+exports.add_bank_detail = function (req, res) {
+    console.log(req.body)
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'},{name: 'account_holder_name', type: 'string'},{name: 'account_holder_type', type: 'string'},
+        {name: 'password', type: 'string'},{name: 'routing_number', type: 'string'},
+        {name: 'dob', type: 'string'},{name: 'personal_id_number', type: 'string'},{name: 'account_number', type: 'string'}], function (response) {
+        if (response.success) {
+
+            var social_id = req.body.social_unique_id;
+            var encrypted_password = req.body.password;
+            encrypted_password = utils.encryptPassword(encrypted_password);
+
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (social_id == undefined || social_id == null || social_id == "") {
+                        social_id = null;
+                    }
+                    if (social_id == null && encrypted_password != "" && encrypted_password != provider.password) {
+                        res.json({
+                            success: false,
+                            error_code: error_message.ERROR_CODE_YOUR_PASSWORD_IS_NOT_MATCH_WITH_OLD_PASSWORD
+                        });
+                    } else if (social_id != null && provider.social_unique_id != social_id) {
+                        res.json({success: false, error_code: 100});
+                    } else {
+                        if (req.body.web == 1) {
+                            if (req.files != null || req.files != 'undefined') {
+                                var image_name = provider._id + utils.tokenGenerator(10);
+                                var url = utils.getImageFolderPath(req, 10) + image_name + '.jpg';
+                                provider.stripe_doc = url;
+                                utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 10);
+                                provider.save().then(() => {
+                                }, (err) => {
+                                    console.log(err);
+                                });
+
+                            }
+                        }
+
+                        Country.findOne({"countryname": provider.country}).then((country_detail) => {
+
+                            if (!country_detail) {
+                                res.json({
+                                    success: false,
+                                    error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+                                });
+                            } else {
+                                if (req.body.web == 1) {
+                                    if (req.files != null || req.files != 'undefined') {
+                                        var image_name = provider._id + utils.tokenGenerator(10);
+                                        var url = utils.getImageFolderPath(req, 10) + image_name + '.jpg';
+                                        provider.stripe_doc = url;
+                                        utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 10);
+                                        provider.save().then(() => {
+                                        }, (err) => {
+                                            console.log(err);
+                                        });
+
+                                    }
+                                }
+                                var stripe = require("stripe")(setting_detail.stripe_secret_key);
+                                stripe.tokens.create({
+                                    bank_account: {
+                                        country: "US", // country_detail.alpha2
+                                        currency: "USD",
+                                        account_holder_name: req.body.account_holder_name,
+                                        account_holder_type: req.body.account_holder_type,
+                                        routing_number: req.body.routing_number,
+                                        account_number: req.body.account_number
+                                    }
+                                }, function (err, token) {
+                                    if (err) {
+                                        var err = err;
+                                        res.json({
+                                            success: false,
+                                            stripe_error: err.message,
+                                            error_code: error_message.ERROR_CODE_FOR_ACCOUNT_DETAIL_NOT_VALID
+                                        });
+                                    } else {
+
+                                        if (req.body.web == 1) {
+                                            var pictureData_buffer = fs.readFileSync("'https://www.goingatob.com/stripedoc/5a7e7ad20893421e40dde4c0zF3Bs6G48W.jpg");
+
+                                        } else {
+                                            var pictureData = req.body.document;
+                                            var pictureData_buffer = new Buffer(pictureData, 'base64');
+                                            // var pictureData_buffer = fs.readFileSync(req.files[0].path);
+
+                                        }
+                                        stripe.fileUploads.create({
+                                            file: {
+                                                data: pictureData_buffer,
+                                                name: "document.jpg",
+                                                type: "application/octet-stream",
+                                            },
+                                            purpose: "identity_document",
+                                        }, function (err, fileUpload) {
+                                            var err = err;
+                                            if (err || !fileUpload) {
+                                                res.json({
+                                                    success: false,
+                                                    stripe_error: err.message,
+                                                    error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_STRIPE_DOCUMENT
+                                                });
+                                            } else {
+                                                var dob = req.body.dob;
+                                                dob = dob.split('-');
+                                                // console.log(req.body);   
+                                                var phone_number = provider.country_phone_code + provider.phone ;
+                                                                                                                                
+                                                stripe.accounts.create({
+                                                    type: 'custom',
+                                                    country: "US", // country_detail.alpha2
+                                                    email: provider.email,
+                                                    requested_capabilities: ['card_payments'],
+                                                    business_type : req.body.account_holder_type,
+                                                    business_profile: {
+                                                        mcc: "1520",
+                                                        name: null,
+                                                        product_description: "We sell courier/transportation services to passengers, and we charge once the job is complete",
+                                                        support_email: provider.email,
+                                                        support_phone: phone_number
+                                                    },
+                                                    individual: {
+                                                        first_name: provider.first_name,
+                                                        last_name: provider.last_name,
+                                                        email: provider.email,
+                                                        ssn_last_4: req.body.personal_id_number,
+                                                        phone : phone_number,
+                                                        gender: req.body.gender,
+                                                        dob: {
+                                                            day: dob[0],
+                                                            month: dob[1],
+                                                            year: dob[2]
+                                                        },
+                                                        address: {
+                                                            city: provider.city,
+                                                            country: "US",
+                                                            line1: req.body.address,
+                                                            line2:req.body.address,
+                                                            postal_code: req.body.postal_code,
+                                                            state: req.body.state,
+                                                        },
+                                                        verification: {
+                                                            document : {
+                                                                back : fileUpload.id
+                                                                // front : fileUpload.id
+                                                            }
+                                                        }
+                                                    }
+                                                }, function (err, account) {
+                                                    var err = err;
+                                                    if (err || !account) {
+                                                        res.json({
+                                                            success: false,
+                                                            stripe_error: err.message,
+                                                            error_code: error_message.ERROR_CODE_FOR_ACCOUNT_DETAIL_NOT_VALID
+                                                        });
+                                                    } else {
+                                                        stripe.accounts.createExternalAccount(
+                                                            account.id,
+                                                            {
+                                                                external_account: token.id,
+                                                                default_for_currency: true
+                                                            },
+                                                            function (err, bank_account) {
+                                                                var err = err;
+                                                                if (err || !bank_account) {
+                                                                    res.json({
+                                                                        success: false,
+                                                                        stripe_error: err.message,
+                                                                        error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+                                                                    });
+
+                                                                } else {
+                                                                    provider.account_id = account.id;
+                                                                    provider.bank_id = bank_account.id;
+                                                                    provider.save();
+                                                                    stripe.accounts.update(
+                                                                        account.id,
+                                                                        {
+                                                                            tos_acceptance: {
+                                                                                date: Math.floor(Date.now() / 1000),
+                                                                                ip: req.connection.remoteAddress // Assumes you're not using a proxy
+                                                                            }
+                                                                        }, function (err, update_bank_account) {
+
+                                                                            if (err || !update_bank_account) {
+                                                                                var err = err;
+                                                                                res.json({
+                                                                                    success: false,
+                                                                                    stripe_error: err.message,
+                                                                                    error_code: error_message.ERROR_CODE_FOR_PROVIDER_BANK_DETAIL_ARE_NOT_VERIFIED
+                                                                                });
+                                                                            } else {
+                                                                                res.json({
+                                                                                    success: true,
+                                                                                    message: error_message.MESSAGE_CODE_FOR_PROVIDER_BANK_DETAIL_ADDED_SUCCESSFULLY
+                                                                                });
+                                                                            }
+                                                                        });
+                                                                }
+                                                            }
+                                                        );
+                                                    }
+                                                });
+                                            }
+                                        });
+                                    }
+
+                                });
+                            }
+                        });
+
+                    }
+
+                } else {
+                    console.log("------1010101------");
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+
+                }
+            });
+        } else {
+            console.log("------121212------");
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+
+};
+
+exports.add_bank_detail_web = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'},{name: 'account_holder_name', type: 'string'},{name: 'account_holder_type', type: 'string'},
+        {name: 'password', type: 'string'},{name: 'social_unique_id', type: 'string'},{name: 'routing_number', type: 'string'},
+        {name: 'dob', type: 'string'},{name: 'personal_id_number', type: 'string'},{name: 'business_name', type: 'string'},
+        {name: 'account_holder_type', type: 'string'},{name: 'account_number', type: 'string'}], function (response) {
+        if (response.success) {
+            var crypto = require('crypto');
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+
+                if (provider) {
+                    if (req.body.web == 1) {
+                        if (req.files != null || req.files != 'undefined') {
+                            var image_name = provider._id + utils.tokenGenerator(10);
+                            var url = utils.getImageFolderPath(req, 10) + image_name + '.jpg';
+                            provider.stripe_doc = url;
+                            utils.saveImageFromBrowserStripe(req.files[0].path, image_name + '.jpg', 10, function (response) {
+                                if (response) {
+                                    provider.save().then(() => {
+                                    }, (err) => {
+                                        console.log(err);
+                                    });
+                                }
+                            });
+                        }
+                    }
+
+                    function stripedoc() {
+                        var password = req.body.password;
+                        var hash = crypto.createHash('md5').update(password).digest('hex');
+
+                        if (provider.password !== hash) {
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_YOUR_PASSWORD_IS_NOT_MATCH_WITH_OLD_PASSWORD
+                            });
+
+                        } else {
+                            Country.findOne({"countryname": provider.country}).then((country_detail) => {
+
+                                if (!country_detail) {
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+                                    });
+                                } else {
+                                    Settings.findOne({}, function (err, setting_data) {
+                                        var stripe = require("stripe")(setting_data.stripe_secret_key);
+                                        // var stripe = require("stripe")('sk_test_raNORnPmKIHYorwC2P16n0Z2');
+
+                                        stripe.tokens.create({
+                                            bank_account: {
+                                                country: "US", // country_detail.alpha2
+                                                currency: "USD",
+                                                account_holder_name: req.body.account_holder_name,
+                                                account_holder_type: req.body.account_holder_type,
+                                                routing_number: req.body.routing_number,
+                                                account_number: req.body.account_number
+                                            }
+                                        }, function (err, token) {
+
+                                            if (req.body.web == 1) {
+                                                var path = require("path");
+                                                var pictureData_buffer = fs.readFileSync(path.join(__dirname, '../../data/' + provider.stripe_doc));
+
+                                            } else {
+                                                var pictureData = req.body.document;
+                                                var pictureData_buffer = new Buffer(pictureData, 'base64');
+                                            }
+                                            stripe.fileUploads.create({
+                                                file: {
+                                                    data: pictureData_buffer,
+                                                    name: "document.jpg",
+                                                    type: "application/octet-stream",
+                                                },
+                                                purpose: "identity_document",
+                                            }, function (err, fileUpload) {
+                                                var err = err;
+
+                                                if (err || !fileUpload) {
+                                                    res.json({
+                                                        success: false,
+                                                        stripe_error: err.message,
+                                                        error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_STRIPE_DOCUMENT
+                                                    });
+                                                } else {
+                                                    var dob = req.body.dob
+                                                    dob = dob.split('-');
+                                                    stripe.accounts.create({
+                                                        type: 'custom',
+                                                        country: "US",
+                                                        email: provider.email,
+                                                        legal_entity: {
+                                                            first_name: provider.first_name,
+                                                            last_name: provider.last_name,
+                                                            personal_id_number: req.body.personal_id_number,
+                                                            business_name: req.body.business_name,
+                                                            business_tax_id: provider.tax_id,
+                                                            dob: {
+                                                                day: dob[0],
+                                                                month: dob[1],
+                                                                year: dob[2]
+                                                            },
+                                                            type: req.body.account_holder_type,
+                                                            address: {
+                                                                city: provider.city,
+                                                                country: provider.counrty,
+                                                                line1: provider.line1,
+                                                                line2: provider.line2
+                                                            },
+                                                            verification: {
+                                                                document: fileUpload.id
+                                                            }
+                                                        }
+                                                    }, function (err, account) {
+                                                        var err = err;
+
+                                                        if (err || !account) {
+                                                            res.json({
+                                                                success: false,
+                                                                stripe_error: err.message,
+                                                                error_code: error_message.ERROR_CODE_FOR_ACCOUNT_DETAIL_NOT_VALID
+                                                            });
+                                                        } else {
+
+                                                            stripe.accounts.createExternalAccount(
+                                                                account.id,
+                                                                {
+                                                                    external_account: token.id,
+                                                                    default_for_currency: true
+                                                                },
+                                                                function (err, bank_account) {
+                                                                    var err = err;
+
+                                                                    if (err || !bank_account) {
+                                                                        res.json({
+                                                                            success: false,
+                                                                            stripe_error: err.message,
+                                                                            error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+                                                                        });
+                                                                    } else {
+                                                                        provider.account_id = account.id;
+                                                                        provider.bank_id = bank_account.id;
+                                                                        provider.save().then(() => {
+                                                                        }, (err) => {
+                                                                            console.log(err);
+                                                                        });
+
+                                                                        stripe.accounts.update(
+                                                                            account.id,
+                                                                            {
+                                                                                tos_acceptance: {
+                                                                                    date: Math.floor(Date.now() / 1000),
+                                                                                    ip: req.connection.remoteAddress // Assumes you're not using a proxy
+                                                                                }
+                                                                            }, function (err, update_bank_account) {
+
+                                                                                if (err || !update_bank_account) {
+                                                                                    var err = err;
+
+                                                                                    res.json({
+                                                                                        success: false,
+                                                                                        stripe_error: err.message,
+                                                                                        error_code: error_message.ERROR_CODE_FOR_PROVIDER_BANK_DETAIL_ARE_NOT_VERIFIED
+                                                                                    });
+                                                                                } else {
+                                                                                    message = "Bank Detail Added Successfully";
+                                                                                    res.redirect('/provider_payments');
+                                                                                }
+                                                                            });
+                                                                    }
+                                                                }
+                                                            );
+                                                        }
+                                                        // asynchronously called
+                                                    });
+                                                }
+                                            });
+
+                                            // asynchronously called
+                                        });
+                                    });
+                                }
+                            });
+                        }
+
+                    }
+                    ;
+
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+exports.get_bank_detail = function (req, res) {
+
+    utils.check_request_params(req.body, [], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        var stripe = require("stripe")(setting_detail.stripe_secret_key);
+                        stripe.accounts.retrieveExternalAccount(
+                            provider.account_id,
+                            provider.bank_id,
+                            function (err, external_account) {
+                                var err = err;
+
+                                if (err || !external_account) {
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_GET_BANK_DETAIL,
+                                        stripe_error: err.message
+                                    });
+                                } else {
+
+                                    res.json({
+                                        success: true,
+                                        message: success_messages.MESSAGE_CODE_FOR_PROVIDER_BANK_DETAIL_GET_SUCCESSFULLY,
+                                        bankdetails: {
+                                            account_number: external_account.last4,
+                                            routing_number: external_account.routing_number,
+                                            account_holder_name: external_account.account_holder_name,
+                                            account_holder_type: external_account.account_holder_type,
+                                        }
+                                    });
+                                }
+                            }
+                        );
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+exports.delete_bank_detail = function (req, res) {
+
+    utils.check_request_params(req.body, [], function (response) {
+        if (response.success) {
+            var social_id = req.body.social_unique_id;
+            var encrypted_password = req.body.password;
+            encrypted_password = utils.encryptPassword(encrypted_password);
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+
+                if (provider) {
+                    if (social_id == undefined || social_id == null || social_id == "") {
+                        social_id = null;
+                    }
+                    if (social_id == null && encrypted_password != "" && encrypted_password != provider.password) {
+                        res.json({
+                            success: false,
+                            error_code: error_message.ERROR_CODE_YOUR_PASSWORD_IS_NOT_MATCH_WITH_OLD_PASSWORD
+                        });
+                    } else if (social_id != null && provider.social_unique_id != social_id) {
+                        res.json({success: false, error_code: 100});
+                    } else {
+                        var stripe = require("stripe")(setting_detail.stripe_secret_key);
+
+                        stripe.accounts.del(provider.account_id, function (err, test) {
+                            var err = err;
+                            if (err || !test) {
+                                res.json({
+                                    success: false,
+                                    stripe_error: err.message,
+                                    error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_DELETED_BANK_DETAIL_PLEASE_RETRY
+                                });
+                            } else {
+                                provider.account_id = "";
+                                provider.bank_id = "";
+                                provider.save().then(() => {
+                                    res.json({
+                                        success: true,
+                                        message: success_messages.MESSAGE_CODE_FOR_PROVIDER_BANK_DETAIL_DELETED_SUCCESSFULLY
+                                    });
+                                }, (err) => {
+                                    console.log(err);
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                                });
+                            }
+
+                        })
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+exports.add_bank_detail_new_old = function (req, res) {
+    
+    Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+        if (provider) {
+            if (req.body.web == 1) {
+                if (req.files != null || req.files != 'undefined') {
+                    var image_name = provider._id + utils.tokenGenerator(10);
+                    var url = utils.getImageFolderPath(req, 10) + image_name + '.jpg';
+                    provider.stripe_doc = url;
+                    utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 10);
+                    provider.save().then(() => {
+                    }, (err) => {
+                        console.log(err);
+                    });
+
+                }
+            }
+            if (req.body.token != null && provider.token != req.body.token) {
+                res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+            } else {
+                var password = req.body.password;
+                var encrypt_password = utils.encryptPassword(password);
+
+                if (provider.password !== encrypt_password) {
+                    res.json({
+                        success: false,
+                        error_code: error_message.ERROR_CODE_YOUR_PASSWORD_IS_NOT_MATCH_WITH_OLD_PASSWORD
+                    });
+
+                } else {
+
+                    Country.findOne({"countryname": provider.country}).then((country_detail) => {
+
+                        if (err || !country_detail) {
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+                            });
+                        } else {
+
+                            var stripe = require("stripe")(setting_detail.stripe_secret_key);
+                            stripe.tokens.create({
+                                bank_account: {
+                                    country: "US", // country_detail.alpha2
+                                    currency: "USD",
+                                    account_holder_name: req.body.account_holder_name,
+                                    account_holder_type: req.body.account_holder_type,
+                                    routing_number: req.body.routing_number,
+                                    account_number: req.body.account_number
+                                }
+                            }, function (err, token) {
+                                if (err) {
+                                    var err = err;
+                                    res.json({
+                                        success: false,
+                                        stripe_error: err.message,
+                                        error_code: error_message.ERROR_CODE_FOR_ACCOUNT_DETAIL_NOT_VALID
+                                    });
+                                } else {
+
+                                    if (req.body.web == 1) {
+                                        var pictureData_buffer = fs.readFileSync("'https://www.goingatob.com/stripedoc/5a7e7ad20893421e40dde4c0zF3Bs6G48W.jpg");
+
+                                    } else {
+                                        var pictureData = req.body.document;
+                                        var pictureData_buffer = new Buffer(pictureData, 'base64');
+
+                                    }
+                                    stripe.fileUploads.create({
+                                        file: {
+                                            data: pictureData_buffer,
+                                            name: "document.jpg",
+                                            type: "application/octet-stream",
+                                        },
+                                        purpose: "identity_document",
+                                    }, function (err, fileUpload) {
+                                        var err = err;
+                                        if (err || !fileUpload) {
+                                            res.json({
+                                                success: false,
+                                                stripe_error: err.message,
+                                                error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_STRIPE_DOCUMENT
+                                            });
+                                        } else {
+                                            var dob = req.body.dob
+                                            dob = dob.split('-');
+                                            stripe.accounts.create({
+                                                type: 'custom',
+                                                country: "US", // country_detail.alpha2
+                                                email: provider.email,
+                                                legal_entity: {
+                                                    first_name: provider.first_name,
+                                                    last_name: provider.last_name,
+                                                    personal_id_number: req.body.personal_id_number,
+                                                    business_name: req.body.business_name,
+                                                    business_tax_id: provider.tax_id,
+                                                    dob: {
+                                                        day: dob[0],
+                                                        month: dob[1],
+                                                        year: dob[2]
+                                                    },
+                                                    type: req.body.account_holder_type,
+                                                    address: {
+                                                        city: provider.city,
+                                                        country: provider.counrty,
+                                                        line1: provider.address,
+                                                        line2: provider.address
+                                                    },
+                                                    verification: {
+                                                        document: fileUpload.id
+                                                    }
+                                                }
+                                            }, function (err, account) {
+                                                var err = err;
+                                                if (err || !account) {
+                                                    res.json({
+                                                        success: false,
+                                                        stripe_error: err.message,
+                                                        error_code: error_message.ERROR_CODE_FOR_ACCOUNT_DETAIL_NOT_VALID
+                                                    });
+                                                } else {
+                                                    stripe.accounts.createExternalAccount(
+                                                        account.id,
+                                                        {
+                                                            external_account: token.id,
+                                                            default_for_currency: true
+                                                        },
+                                                        function (err, bank_account) {
+                                                            var err = err;
+                                                            if (err || !bank_account) {
+                                                                res.json({
+                                                                    success: false,
+                                                                    stripe_error: err.message,
+                                                                    error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+                                                                });
+
+                                                            } else {
+                                                                provider.account_id = account.id;
+                                                                provider.bank_id = bank_account.id;
+                                                                provider.save();
+                                                                stripe.accounts.update(
+                                                                    account.id,
+                                                                    {
+                                                                        tos_acceptance: {
+                                                                            date: Math.floor(Date.now() / 1000),
+                                                                            ip: req.connection.remoteAddress // Assumes you're not using a proxy
+                                                                        }
+                                                                    }, function (err, update_bank_account) {
+
+                                                                        if (err || !update_bank_account) {
+                                                                            var err = err;
+                                                                            res.json({
+                                                                                success: false,
+                                                                                stripe_error: err.message,
+                                                                                error_code: error_message.ERROR_CODE_FOR_PROVIDER_BANK_DETAIL_ARE_NOT_VERIFIED
+                                                                            });
+                                                                        } else {
+                                                                            res.json({
+                                                                                success: true,
+                                                                                message: success_messages.MESSAGE_CODE_FOR_PROVIDER_BANK_DETAIL_ADDED_SUCCESSFULLY
+                                                                            });
+                                                                        }
+                                                                    });
+                                                            }
+                                                        }
+                                                    );
+                                                }
+
+                                            });
+                                        }
+                                    });
+                                }
+
+                            });
+                        }
+                    });
+                }
+            }
+        } else {
+            res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+        }
+    });
+};
+//// ADD BANK DETAIL USING POST SERVICE 
+exports.add_bank_detail_old = function (req, res) {
+    var bank_detail_count = 1;
+    bank_detail.findOne({}, function (err, detail_count) {
+
+        if (detail_count) {
+            bank_detail_count = detail_count.unique_id + 1;
+        }
+        var bankdetail = new bank_detail({
+            bank_holder_type: req.body.bank_holder_type,
+            bank_holder_id: req.body.bank_holder_id,
+            unique_id: bank_detail_count,
+            bank_name: req.body.bank_name,
+            bank_branch: req.body.bank_branch,
+            bank_account_number: req.body.bank_account_number,
+            bank_account_holder_name: req.body.bank_account_holder_name,
+            bank_beneficiary_address: req.body.bank_beneficiary_address,
+            bank_unique_code: req.body.bank_unique_code,
+            bank_swift_code: req.body.bank_swift_code,
+            is_updated: 0
+        });
+
+        if (req.body.bank_holder_type == Number(constant_json.PROVIDER_UNIQUE_NUMBER)) {
+            Provider.findOne({_id: req.body.bank_holder_id}, function (err, provider) {
+                if (provider) {
+                    var crypto = require('crypto');
+                    var password = req.body.password;
+                    var hash = crypto.createHash('md5').update(password).digest('hex');
+                    if (provider.password !== hash) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_PASSWORD});
+                    } else {
+                        bankdetail.save(function (err) {
+                            if (err) {
+                                res.json({
+                                    success: false,
+                                    error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY
+                                }); //
+                            } else {
+                                res.json({
+                                    success: true,
+                                    message: success_messages.MESSAGE_CODE_FOR_PROVIDER_BANK_DETAIL_ADDED_SUCCESSFULLY,
+                                    bankdetail: bankdetail
+                                });
+
+                            }
+
+                        });
+
+                    }
+
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_NOT_GET_YOUR_DETAIL});
+
+                }
+
+            });
+
+        } else {
+            res.json({success: false, error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_ADD_BANK_DETAIL_PLEASE_RETRY});
+        }
+
+    }).sort({_id: -1}).limit(1);
+};
+
+
+//////////// UPDATE BANK DETAIL
+exports.update_bank_detail_old = function (req, res) {
+    var id = req.body._id;
+    if (req.body.bank_holder_type == Number(constant_json.PROVIDER_UNIQUE_NUMBER)) {
+        Provider.findOne({_id: req.body.bank_holder_id}, function (err, provider) {
+            if (provider) {
+                var crypto = require('crypto');
+                var password = req.body.password;
+                var hash = crypto.createHash('md5').update(password).digest('hex');
+
+                if (provider.password !== hash) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_PASSWORD});
+                } else {
+                    bank_detail.findOneAndUpdate({_id: id}, req.body, {new: true}, function (error, bankdetail) {
+                        bankdetail.is_updated = 1;
+                        bankdetail.save(function (err) {
+                            if (err) {
+                                res.json({
+                                    success: false,
+                                    error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_UPDATE_BANK_DETAIL_PLEASE_RETRY
+                                });
+                            } else {
+                                res.json({
+                                    success: true,
+                                    message: success_messages.MESSAGE_CODE_FOR_PROVIDER_BANK_DETAIL_UPDATED_SUCCESSFULLY
+                                });
+                            }
+                        });
+
+                    });
+                }
+
+            } else {
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_UPDATE_BANK_DETAIL_PLEASE_RETRY
+                });
+
+            }
+
+        });
+    } else {
+        res.json({success: false, error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_UPDATE_BANK_DETAIL_PLEASE_RETRY});
+
+    }
+};
+
+/////// GET BANK DETAIL 
+exports.get_bank_detail_old = function (req, res) {
+    bank_detail.findOne({
+        bank_holder_type: req.body.bank_holder_type,
+        bank_holder_id: req.body.bank_holder_id
+    }, function (err, bankdetails) {
+        if (err || !bankdetails) {
+            res.json({success: false, error_code: error_message.ERROR_CODE_FOR_PROBLEM_IN_GET_BANK_DETAIL});
+        } else {
+            res.json({
+                success: true,
+                message: success_messages.MESSAGE_CODE_FOR_PROVIDER_BANK_DETAIL_GET_SUCCESSFULLY,
+                bankdetails: bankdetails
+            });
+        }
+    });
+};
+
+================================================================================
+ARCHIVO: controllers/card.js
+================================================================================
+
+var utils = require('./utils');
+var Card = require('mongoose').model('card');
+var User = require('mongoose').model('user');
+var Trip = require('mongoose').model('trip');
+var Country = require('mongoose').model('country');
+var Provider = require('mongoose').model('provider');
+var Settings = require('mongoose').model('settings');
+var utils = require('./utils');
+var myTrips = require('./trip');
+//// ADD CARD USING POST SERVICE ///// 
+exports.add_card = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'},{name: 'payment_token', type: 'string'},
+        {name: 'token', type: 'string'},{name: 'last_four', type: 'string'},
+        {name: 'card_type', type: 'string'}], function (response) {
+        if (response.success) {
+            var type = Number(req.body.type);
+            switch (type) {
+                case Number(constant_json.USER_UNIQUE_NUMBER):
+                type = Number(constant_json.USER_UNIQUE_NUMBER);
+                Table = User;
+                break;
+                case Number(constant_json.PROVIDER_UNIQUE_NUMBER):
+                type = Number(constant_json.PROVIDER_UNIQUE_NUMBER);
+                Table = Provider;
+                break;
+                default:
+                type = Number(constant_json.USER_UNIQUE_NUMBER);
+                Table = User;
+                break;
+            }
+
+            Table.findOne({_id: req.body.user_id}).then((detail) => { 
+                if (!detail) {
+                    return res.json({success: false, error_code: error_message.ERROR_CODE_USER_DETAIL_NOT_FOUND});
+                }
+
+                // Load Stripe settings from database
+                Settings.findOne({}).then((setting_detail) => {
+                    if (!setting_detail || !setting_detail.stripe_secret_key) {
+                        return res.json({success: false, error_code: 459, message: 'Stripe not configured. Please contact administrator.'});
+                    }
+
+                    var stripe_secret_key = setting_detail.stripe_secret_key;
+                    var email = detail.email;
+                    var stripe = require("stripe")(stripe_secret_key);
+                    var payment_token = req.body.payment_token;
+                    var customer = stripe.customers.create({
+                        description: detail.email,
+                        source: payment_token // obtained with Stripe.js
+
+                    }, function (err, customer) {
+                        if (!customer) {
+                            res.json({success: false, error_code: error_message.ERROR_CODE_FOR_ENTER_VALID_PAYMENT_TOKEN});
+                        } else {
+
+                            Card.find({user_id: req.body.user_id, $or :  [{type: type}, { type: {$exists: false} }]}).then((card_data) => { 
+
+                                var customer_id = customer.id;
+                                var card = new Card({
+                                    payment_id: req.body.payment_id,
+                                    user_id: req.body.user_id,
+                                    token: req.body.token,
+                                    last_four: req.body.last_four,
+                                    payment_token: req.body.payment_token,
+                                    card_type: req.body.card_type,
+                                    customer_id: customer_id,
+                                    type: type,
+                                    is_default: constant_json.YES
+                                });
+                                if (card_data.length > 0) {
+                                    Card.findOneAndUpdate({user_id: req.body.user_id, $or :  [{type: type}, { type: {$exists: false} }], is_default: constant_json.YES}, {is_default: constant_json.NO}).then((card_data) => { 
+
+                                    });
+                                }
+                                card.save().then(() => { 
+                                    res.json({
+                                        success: true,
+                                        message: success_messages.MESSAGE_CODE_YOUR_CARD_ADDED_SUCCESSFULLY,
+                                        _id: card._id,
+                                        customer_id: customer_id,
+                                        payment_token: card.payment_token,
+                                        user_id: card.user_id,
+                                        last_four: card.last_four,
+                                        card_type: card.card_type,
+                                        is_default: card.is_default,
+                                        payment_id: card.payment_id,
+                                        type: card.type
+
+                                    });
+                                }, (err) => {
+                                    console.log(err)
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                                });
+
+                            });
+                        }
+
+                    });
+                }).catch((err) => {
+                    console.log('Error loading Stripe settings:', err);
+                    res.json({success: false, error_code: 459, message: 'Error loading payment configuration'});
+                });
+            }).catch((err) => {
+                console.log('Error finding user:', err);
+                res.json({success: false, error_code: error_message.ERROR_CODE_USER_DETAIL_NOT_FOUND});
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+//// LIST OF INDIVIDUAL USER  CARD SERVICE ////
+exports.card_list = function (req, res) {
+    
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'}], function (response) {
+        if (response.success) {
+            var type = Number(req.body.type);
+            switch (type) {
+                case Number(constant_json.USER_UNIQUE_NUMBER):
+                type = Number(constant_json.USER_UNIQUE_NUMBER);
+                Table = User;
+                break;
+                case Number(constant_json.PROVIDER_UNIQUE_NUMBER):
+                type = Number(constant_json.PROVIDER_UNIQUE_NUMBER);
+                Table = Provider;
+                break;
+                default:
+                type = Number(constant_json.USER_UNIQUE_NUMBER);
+                Table = User;
+                break;
+            }
+
+            Table.findOne({_id: req.body.user_id}).then((detail) => { 
+                if (!detail) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_FOR_PORBLEM_IN_FETCHIN_CARD}); // 
+                } else {
+
+                    var query = {};
+                    
+                    query = {$or:[{user_id: req.body.user_id, type: type},{user_id: req.body.user_id, type: {$exists: false}}]};
+                    
+                    Card.find(query).then((card) => { 
+                        var PAYMENT_TYPES = utils.PAYMENT_TYPES();
+                        var wallet = 0;
+                        var wallet_currency_code = "";
+                        var is_use_wallet = false;
+                        try {
+                            wallet = detail.wallet;
+                            wallet_currency_code = detail.wallet_currency_code;
+                            is_use_wallet = detail.is_use_wallet;
+                        } catch (error) {
+                            console.error(error);
+
+                        }
+                        if (type == Number(constant_json.USER_UNIQUE_NUMBER)) {
+                            res.json({
+                                success: true,
+                                message: success_messages.MESSAGE_CODE_GET_ALL_CARD_SUCCESSFULLY,
+                                wallet: wallet,
+                                wallet_currency_code: wallet_currency_code,
+                                is_use_wallet: is_use_wallet,
+                                payment_gateway: PAYMENT_TYPES,
+                                card: card
+                            });
+                        } else
+                        {
+                            res.json({
+                                success: true,
+                                message: success_messages.MESSAGE_CODE_GET_ALL_CARD_SUCCESSFULLY,
+                                wallet: wallet,
+                                wallet_currency_code: wallet_currency_code,
+                                payment_gateway: PAYMENT_TYPES,
+                                card: card
+                            });
+                        }
+
+                        
+
+                    });
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+exports.delete_card = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'},{name: 'card_id', type: 'string'},
+        {name: 'token', type: 'string'}], function (response) {
+        if (response.success) {
+            var type = Number(req.body.type);
+            switch (type) {
+                case Number(constant_json.USER_UNIQUE_NUMBER):
+                type = Number(constant_json.USER_UNIQUE_NUMBER);
+                Table = User;
+                break;
+                case Number(constant_json.PROVIDER_UNIQUE_NUMBER):
+                type = Number(constant_json.PROVIDER_UNIQUE_NUMBER);
+                Table = Provider;
+                break;
+                default:
+                type = Number(constant_json.USER_UNIQUE_NUMBER);
+                Table = User;
+                break;
+            }
+            Table.findOne({_id: req.body.user_id}).then((detail) => { 
+                if (detail) {
+                    if (req.body.token !== null && detail.token !== req.body.token)
+                    {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else
+                    {
+                        if (type == Number(constant_json.USER_UNIQUE_NUMBER)) {
+                            var query = {$or:[{_id :detail.current_trip_id ,payment_mode:Number(constant_json.PAYMENT_MODE_CARD)},{user_id: detail._id, is_pending_payments: 1 }]};
+                            
+                            Trip.find(query).then((trips) => { 
+
+                                if (trips.length > 0) {
+                                    res.json({success: false, error_code: error_message.ERROR_CODE_YOUR_TRIP_PAYMENT_IS_PENDING});
+                                } else {
+                                    Card.remove({_id: req.body.card_id, $or :  [{type: type}, { type: {$exists: false} }], user_id: req.body.user_id}).then(() => { 
+                                        
+                                            res.json({success: true, message: success_messages.MESSAGE_CODE_YOUR_CARD_DELETED_SUCCESSFULLY});
+                                        
+                                    });
+                                }
+                            });
+                        } else
+                        {
+                            Card.remove({_id: req.body.card_id, $or :  [{type: type}, { type: {$exists: false} }], user_id: req.body.user_id}).then(() => { 
+                                
+                                    res.json({success: true, message: success_messages.MESSAGE_CODE_YOUR_CARD_DELETED_SUCCESSFULLY});
+                                
+                            });
+                        }
+                    }
+                } else
+                {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_USER_DETAIL_NOT_FOUND});
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+////////////// CARD SELECTION  //////////////
+exports.card_selection = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'card_id', type: 'string'}], function (response) {
+        if (response.success) {
+            var type = Number(req.body.type);
+            switch (type) {
+                case Number(constant_json.USER_UNIQUE_NUMBER):
+                type = Number(constant_json.USER_UNIQUE_NUMBER);
+                break;
+                case Number(constant_json.PROVIDER_UNIQUE_NUMBER):
+                type = Number(constant_json.PROVIDER_UNIQUE_NUMBER);
+                break;
+                default:
+                type = Number(constant_json.USER_UNIQUE_NUMBER);
+                break;
+            }
+
+            Card.findOne({_id: req.body.card_id, $or :  [{type: type}, { type: {$exists: false} }], user_id: req.body.user_id}).then((card) => { 
+
+                if (!card) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_CARD_NOT_FOUND});
+                } else {
+                    card.is_default = constant_json.YES;
+                    card.save().then(() => { 
+
+                        Card.findOneAndUpdate({_id: {$nin: req.body.card_id}, $or :  [{type: type}, { type: {$exists: false} }], user_id: req.body.user_id, is_default: constant_json.YES}, {is_default: constant_json.NO}).then((card) => { 
+                            
+                            
+                            res.json({success: true, message: success_messages.MESSAGE_CODE_YOUR_GET_YOUR_SELECTED_CARD, card: card});
+                            
+                        });
+                    }, (err) => {
+                        console.log(err)
+                        res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                    });
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+////////////// CARD DE SELECTION  //////////////
+exports.card_deselect = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'card_id', type: 'string'}], function (response) {
+        if (response.success) {
+            Card.findOne({_id: req.body.card_id, user_id: req.body.user_id}).then((card) => { 
+
+                if (!card) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_CARD_NOT_FOUND});
+                } else {
+
+                    card.is_default = constant_json.NO;
+                    card.save().then(() => { 
+                        res.json({
+                            success: true, message: success_messages.MESSAGE_CODE_YOUR_CARD_DESELECTED, card: card
+                        });
+                    }, (err) => {
+                        console.log(err)
+                        res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                    });
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+/////////////// USER CHANGE PAYMENT TYPE  
+exports.change_paymenttype = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'trip_id', type: 'string'}], function (response) {
+        if (response.success) {
+            User.findOne({_id: req.body.user_id}).then((user) => { 
+                if (user)
+                {
+                    if (req.body.token != null && user.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else
+                    {
+                        var payment_type = req.body.payment_type;
+                        var trip_id = req.body.trip_id;
+                        if (payment_type == Number(constant_json.PAYMENT_MODE_CARD)) {
+                            Trip.findOne({_id: req.body.trip_id}).then((trip) => { 
+                                var user_id = trip.user_id;
+                                if(trip.trip_type == constant_json.TRIP_TYPE_CORPORATE){
+                                    user_id = trip.user_type_id;
+                                }
+                                Card.find({user_id: user_id}).then((card) => { 
+
+                                    if (card.length == 0) {
+                                        res.json({success: false, error_code: error_message.ERROR_CODE_ADD_CREDIT_CARD_FIRST});
+                                    } else {
+
+
+                                            trip.payment_mode = req.body.payment_type;
+                                            trip.save();
+                                            Provider.findOne({_id: trip.confirmed_provider}).then((provider) => { 
+
+                                                var device_token = provider.device_token;
+                                                var device_type = provider.device_type;
+                                                utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_PAYMENT_MODE_CARD, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                myTrips.trip_detail_notify(res, trip._id);
+                                                res.json({success: true, message: success_messages.MESSAGE_CODE_YOUR_PAYMEMT_MODE_CHANGE_SUCCESSFULLY});
+                                            });
+                                    }
+                                });
+
+                            });
+                        } else {
+                            Trip.findOne({_id: req.body.trip_id}).then((trip) => { 
+                                trip.payment_mode = req.body.payment_type;
+                                trip.save();
+                                Provider.findOne({_id: trip.confirmed_provider}).then((provider) => { 
+                                    var device_token = provider.device_token;
+                                    var device_type = provider.device_type;
+                                    utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_PAYMENT_MODE_CASH, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                    myTrips.trip_detail_notify(res, trip._id);
+                                    res.json({success: true, message: success_messages.MESSAGE_CODE_YOUR_PAYMEMT_MODE_CHANGE_SUCCESSFULLY});
+                                });
+                            });
+                        }
+                    }
+                } else
+                {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_USER_DETAIL_NOT_FOUND});
+                }
+
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+
+};
+
+================================================================================
+ARCHIVO: controllers/city.js
+================================================================================
+
+var City = require('mongoose').model('city');
+var Country = require('mongoose').model('country');
+var console = require('./console');
+var utils = require('./utils');
+
+exports.citylist = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'country', type: 'string'},], function (response) {
+        if (response.success) {
+            var country = req.body.country;
+            if (country === "") {
+
+                City.find({isBusiness: constant_json.YES}).then((city) => { 
+                    if (!city) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_NO_CITY_LIST_FOUND, city: city});
+                    } else {
+                        res.json({success: true, message: success_messages.MESSAGE_CODE_GET_CITY_LIST_SUCCESSFULLY, city: city});
+                    }
+                });
+            } else {
+                Country.findOne({countryname: country}).then((country) => { 
+                    if (!country) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_COUNTRY_NOT_FOUND});
+                    } else {
+                        var country_id = country._id;
+                        City.find({countryid: country_id, isBusiness: constant_json.YES}).then((city) => { 
+                            if (city.length == 0) {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_NO_CITY_LIST_FOUND, city: city});
+                            } else {
+                                res.json({success: true, message: success_messages.MESSAGE_CODE_GET_CITY_LIST_SUCCESSFULLY, city: city});
+                            }
+                        });
+                    }
+                });
+            }
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+//exports.all_city_list = function (req, res) {
+//    City.find({}, function (error, city_list) {
+//        res.json({success: true,
+//            city_list: city_list
+//        });
+//    });
+//};
+
+================================================================================
+ARCHIVO: controllers/citytype.js
+================================================================================
+
+var utils = require('./utils');
+var Citytype = require('mongoose').model('city_type');
+var City = require('mongoose').model('city');
+var Country = require('mongoose').model('country');
+var User = require('mongoose').model('user');
+var Provider = require('mongoose').model('provider');
+var geolib = require('geolib');
+var console = require('./console');
+var utils = require('./utils');
+var RedZoneArea = require('mongoose').model('red_zone_area');
+var CityZone = require('mongoose').model('city_zone');
+var Corporate = require('mongoose').model('corporate');
+
+// list
+exports.list = function (req, res) {
+    utils.check_request_params(req.body, [
+        {name: 'country', type: 'string'}], function (response) {
+        if (response.success) {
+            var currentCityLatLong = [req.body.latitude, req.body.longitude];
+            var user_id = req.body.user_id;
+            var provider_id = req.body.provider_id;
+            var country = req.body.country;
+            var country_code = req.body.country_code;
+            if (provider_id !== undefined) {
+                id = req.body.provider_id;
+                table = Provider;
+            } else {
+                id = req.body.user_id;
+                table = User;
+            }
+            if(!country_code){
+                country_code = null;
+            }
+
+            table.findOne({_id: id}).then((detail) => {
+                if (detail) {
+                    if (req.body.token !== null && detail.token !== req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+
+                    }
+                }
+                Country.findOne({$and: [{$or: [{countryname: country}, { alpha2: {$exists: true, $eq: country_code}}]}, {isBusiness: constant_json.YES}]}).then((country) => {
+        
+                    if (!country) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_OUR_BUSINESS_NOT_IN_YOUR_COUNTRY});
+                    } else {
+
+                        var country_id = country._id;
+                        var currency = country.currencysign;
+                        var currencycode = country.currencycode;
+                        var server_time = new Date();
+                        City.find({countryid: country_id, isBusiness: constant_json.YES}).then((cityList) => {
+
+                            var size = cityList.length;
+                            var count = 0;
+                            if (size == 0) {
+                                res.json({
+                                    success: false,
+                                    error_code: error_message.ERROR_CODE_OUR_BUSINESS_NOT_IN_YOUR_CITY
+                                });
+                            } else {
+                                var finalCityId = null;
+                                var finalDistance = 1000000;
+                                var final_city_details = {};
+                                cityList.forEach(function (city_detail) {
+                                    count++;
+                                    var cityLatLong = city_detail.cityLatLong;
+                                    var distanceFromSubAdminCity = utils.getDistanceFromTwoLocation(currentCityLatLong, cityLatLong);
+                                    var cityRadius = city_detail.cityRadius;
+
+                                    if (!city_detail.is_use_city_boundary) {
+                                        if (distanceFromSubAdminCity < cityRadius) {
+                                            if (distanceFromSubAdminCity < finalDistance) {
+                                                finalDistance = distanceFromSubAdminCity;
+                                                finalCityId = city_detail._id;
+                                                final_city_details = city_detail;
+                                            }
+                                        }
+                                    } else {
+                                        var city_zone = geolib.isPointInside(
+                                            {
+                                                latitude: Number(req.body.latitude),
+                                                longitude: Number(req.body.longitude)
+                                            },
+                                            city_detail.city_locations);
+                                        if (city_zone) {
+                                            if (distanceFromSubAdminCity < finalDistance) {
+                                                finalDistance = distanceFromSubAdminCity;
+                                                finalCityId = city_detail._id;
+                                                final_city_details = city_detail;
+                                            }
+                                        }
+                                    }
+                                    if (count == size) {
+                                        if (finalCityId != null) {
+                                            var city_id = finalCityId;
+
+                                            RedZoneArea.find({cityid: city_id}).then((red_zone_area_list)=>{
+                                                var inside_red_zone = false;
+                                                red_zone_area_list.forEach(function(red_zone_area_data, index){
+                                                    var inside_zone = geolib.isPointInside(
+                                                        {
+                                                            latitude: Number(req.body.latitude),
+                                                            longitude: Number(req.body.longitude)
+                                                        }, red_zone_area_data.kmlzone);
+                                                    if (inside_zone) {
+                                                        inside_red_zone = true;
+                                                    }
+                                                })
+                                                if(!inside_red_zone){
+                                                    CityZone.find({cityid: city_id}).then((zone_list)=>{
+                                                        var zone_id = null;
+                                                        zone_list.forEach(function(zone_data, index){
+                                                            var inside_zone = geolib.isPointInside(
+                                                                {
+                                                                    latitude: Number(req.body.latitude),
+                                                                    longitude: Number(req.body.longitude)
+                                                                }, zone_data.kmlzone);
+                                                            if (inside_zone) {
+                                                                zone_id = zone_data._id;
+                                                            }
+                                                        });
+
+                                                        var city_type_to_type_query = {
+                                                            $lookup:
+                                                                {
+                                                                    from: "types",
+                                                                    localField: "typeid",
+                                                                    foreignField: "_id",
+                                                                    as: "type_details"
+                                                                }
+                                                        };
+                                                        var array_to_json = {$unwind: "$type_details"};
+
+                                                        var countryid_condition = {$match: {'countryid': {$eq: country_id}}};
+                                                        var cityid_condition = {$match: {'cityid': {$eq: city_id}}};
+                                                        var buiesness_condotion = {$match: {'is_business': {$eq: 1}}};
+
+                                                        var rrr = {"$redact": {"$cond": [{'$eq': ["$type_details.is_business", 1]}, "$$KEEP", "$$PRUNE"]}}
+
+                                                        var lookup = {
+                                                            $lookup:
+                                                            {
+                                                                from: "city_types",
+                                                                localField: "car_rental_ids",
+                                                                foreignField: "_id",
+                                                                as: "car_rental_list"
+                                                            }
+                                                        };
+
+                                                        Citytype.aggregate([countryid_condition, cityid_condition, buiesness_condotion, city_type_to_type_query, array_to_json, rrr, lookup]).then((citytypes) => {
+                                                            var PAYMENT_TYPES = utils.PAYMENT_TYPES();
+                                                            if(zone_id){
+                                                                citytypes.forEach(function(citytype_data){
+                                                                    if(citytype_data.rich_area_surge){
+                                                                        var zone_index = citytype_data.rich_area_surge.findIndex((x) => (x.id).toString() == zone_id.toString());
+                                                                        if(zone_index !== -1 && citytype_data.rich_area_surge[zone_index].surge_multiplier>0){
+                                                                            citytype_data.rich_area_surge_multiplier = citytype_data.rich_area_surge[zone_index].surge_multiplier;
+                                                                        }
+                                                                    }

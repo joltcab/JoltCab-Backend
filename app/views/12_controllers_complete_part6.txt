@@ -1,0 +1,2500 @@
+                is_trip_cancelled_by_user: 0
+            }).then((trip) => {
+                if (trip) {
+                    Provider.findOne({_id: trip.confirmed_provider}).then((provider) => {
+                        
+                        var city_timezone = trip.timezone;
+
+                        User.findOne({_id: trip.user_id}).then((user) => {
+
+                            if (provider) {
+                                provider.is_available = 1;
+                                provider.is_trip = [];
+                                provider.save();
+                                utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider.device_type, provider.device_token, push_messages.PUSH_CODE_FOR_TRIP_CANCELLED_BY_USER, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                            }
+
+                            Provider.update({_id: {$in: trip.current_providers}}, {is_available: 1, is_trip: []}, {multi: true}, function(error, providers_list){
+                                                    
+                            });
+                            
+                            trip.cancel_reason = '';
+                            trip.is_trip_cancelled = 1;
+                            trip.provider_trip_end_time = new Date();
+                            var complete_date_in_city_timezone = utils.get_date_now_at_city(new Date(), trip.timezone);
+                            var complete_date_tag = moment(moment(complete_date_in_city_timezone).startOf('day')).format(constant_json.DATE_FORMAT_MMM_D_YYYY);
+                            trip.complete_date_in_city_timezone = complete_date_in_city_timezone;
+                            trip.complete_date_tag = complete_date_tag;
+
+                            trip.save().then(() => {
+
+                                // utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, user.device_type, user.device_token, push_messages.PUSH_CODE_FOR_TRIP_CANCELLED_BY_PROVIDER, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                User_promo_use.findOne({trip_id: trip._id}).then((userpromouse) => {
+                                    if (userpromouse) {
+                                        userpromouse.remove();
+                                    }
+                                });
+                                Promo_Code.findOne({_id: trip.promo_id}).then((promo_code) => {
+                                    if (promo_code) {
+                                        promo_code.user_used_promo = promo_code.user_used_promo - 1;
+                                        promo_code.save();
+                                    }
+                                });
+
+                                user.current_trip_id = null;
+                                user.save();
+                                message = admin_messages.success_message_trip_cancelled;
+                                exports.trip_detail_notify(res, trip._id);
+                                res.json({success: true});
+                                // res.json({
+                                //     success: true,
+                                //     message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_CANCELLED_SUCCESSFULLY,
+                                //     is_trip_cancelled_by_provider: trip.is_trip_cancelled_by_provider
+
+                                // });
+                            }, (err) => {
+                                console.log(err);
+                                res.json({success: true});
+                                // res.json({
+                                //     success: false,
+                                //     error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                // });
+                            });
+                        });
+                        
+                    });
+                } else {
+                    res.json({success: true});
+                    // res.json({
+                    //     success: false,
+                    //     error_code: error_message.ERROR_CODE_TRIP_IS_ALREADY_CANCELLED
+                    // });
+                }
+            });
+                   
+        } else {
+            // res.json({
+            //     success: false,
+            //     error_code: response.error_code,
+            //     error_description: response.error_description
+            // });
+        }
+    });
+};
+
+exports.provider_set_trip_status = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }, {name: 'is_provider_status', type: 'number'},
+        {name: 'latitude', type: 'number'}, {name: 'longitude', type: 'number'}], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Trip.findOne({_id: req.body.trip_id, confirmed_provider: req.body.provider_id}).then((trip) => {
+                            if (trip) {
+                                if (trip.is_trip_cancelled == 0 && trip.is_trip_cancelled_by_provider == 0) {
+                                    var is_provider_status = Number(req.body.is_provider_status);
+
+                                    var now = new Date();
+                                    if (is_provider_status == 6) {
+                                        trip.provider_trip_start_time = now;
+                                    }
+
+                                    if (is_provider_status == 4) {
+                                        trip.provider_arrived_time = now;
+                                    }
+
+                                    trip.is_provider_status = is_provider_status;
+                                    trip.save().then(() => {
+                                        TripLocation.findOne({tripID: req.body.trip_id}).then((tripLocation) => {
+                                            var latlong = [0, 0];
+                                            latlong = [Number(req.body.latitude), Number(req.body.longitude)];
+                                            switch (is_provider_status) {
+
+                                                case 2:
+                                                    tripLocation.providerStartTime = now;
+                                                    tripLocation.providerStartLocation = latlong;
+                                                    tripLocation.providerStartToStartTripLocations.push(latlong);
+                                                    break;
+                                                case 6:
+                                                    tripLocation.startTripTime = now;
+                                                    tripLocation.startTripLocation = latlong;
+                                                    tripLocation.startTripToEndTripLocations.push(latlong);
+                                                    break;
+                                            }
+                                            tripLocation.save();
+                                        }, (err) => {
+                                            console.log(err)
+                                        });
+
+
+                                        User.findOne({_id: trip.user_id}).then((user) => {
+
+                                            var device_token = user.device_token;
+                                            var device_type = user.device_type;
+                                            if (is_provider_status == 6) {
+                                                EmergencyContactDetail.find({
+                                                    user_id: trip.user_id,
+                                                    is_always_share_ride_detail: 1
+                                                }).then((emergencyContactDetails) => {
+                                                    emergencyContactDetails.forEach(function (emergencyContactDetail) {
+                                                        var phoneWithCode = emergencyContactDetail.phone;
+                                                        if (setting_detail.sms_notification) {
+                                                            utils.sendSmsForOTPVerificationAndForgotPassword(phoneWithCode, 7, [user.first_name + " " + user.last_name, provider.first_name + " " + provider.last_name, trip.source_address, trip.destination_address]);
+                                                        }
+                                                    });
+                                                });
+                                            }
+
+                                            var value;
+                                            var providerStatusCase = trip.is_provider_status;
+                                            switch (providerStatusCase) {
+
+                                                case 2:
+                                                    value = push_messages.PUSH_CODE_FOR_PROVIDER_COMMING_YOUR_LOCATION;
+                                                    break;
+                                                case 4:
+                                                    value = push_messages.PUSH_CODE_FOR_PROVIDER_ARRIVED;
+                                                    break;
+                                                case 6:
+                                                    value = push_messages.PUSH_CODE_FOR_YOUR_TRIP_STARTED;
+                                                    break;
+                                            }
+                                            utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, value, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                        });
+                                        exports.trip_detail_notify(res, trip._id);
+                                        res.json({
+                                            success: true,
+                                            message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOU_SET_TRIP_STATUS_SUCCESSFULLY,
+                                            trip: trip
+                                        });
+                                    }, (err) => {
+                                        console.log(err);
+                                        res.json({
+                                            success: false,
+                                            error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                        });
+                                    });
+
+                                } else {
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_MISMATCH_PROVIDER_ID_OR_TRIP_ID
+                                    });
+                                }
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_NO_TRIP_FOUND});
+
+                            }
+                        }, (err) => {
+                            console.log(err);
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                            });
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+exports.check_destination = function (req, res, next) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            var geo = false;
+            var geo2 = false
+            var zone1, zone2, k = 0;
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Trip.findOne({_id: req.body.trip_id}).then((trip) => {
+                            if (trip) {
+                                Citytype.findOne({_id: trip.service_type_id}).then((citytype) => {
+                                    if (citytype) {
+                                        City.findOne({_id: citytype.cityid, zone_business: true}).then((city) => {
+
+                                            if (city) {
+                                                CityZone.find({cityid: citytype.cityid}).then((cityzone) => {
+
+                                                    if (citytype.is_zone == 1 && cityzone !== null && cityzone.length > 0) {
+
+                                                        var zone_count = cityzone.length;
+                                                        cityzone.forEach(function (cityzoneDetail) {
+
+                                                            geo = geolib.isPointInside(
+                                                                {
+                                                                    latitude: trip.sourceLocation[0],
+                                                                    longitude: trip.sourceLocation[1]
+                                                                },
+                                                                cityzoneDetail.kmlzone
+                                                            );
+                                                            geo2 = geolib.isPointInside(
+                                                                {
+                                                                    latitude: req.body.latitude,
+                                                                    longitude: req.body.longitude
+                                                                },
+                                                                cityzoneDetail.kmlzone
+                                                            );
+                                                            if (geo) {
+                                                                zone1 = cityzoneDetail.id;
+                                                            }
+                                                            if (geo2) {
+                                                                zone2 = cityzoneDetail.id;
+                                                            }
+                                                            k++;
+                                                            if (k == zone_count) {
+
+                                                                ZoneValue.findOne({service_type_id: trip.service_type_id, 
+                                                                    $or: [{from: zone1, to: zone2}, {
+                                                                        from: zone2,
+                                                                        to: zone1
+                                                                    }]
+                                                                }).then((zonevalue) => {
+
+                                                                    if (zonevalue) {
+                                                                        trip.trip_type = constant_json.TRIP_TYPE_ZONE;
+                                                                        trip.trip_type_amount = (zonevalue.amount).toFixed(2);
+                                                                        trip.save(function (err) {
+                                                                            res.json({success: true, zone: ''});
+                                                                        });
+                                                                    } else {
+                                                                        airport(citytype.cityid, citytype, trip, req.body, res);
+                                                                    }
+                                                                })
+                                                            }
+                                                        });
+                                                    } else {
+                                                        airport(citytype.cityid, citytype, trip, req.body, res);
+                                                    }
+                                                });
+                                            } else {
+                                                airport(citytype.cityid, citytype, trip, req.body, res);
+                                            }
+                                        }, (err) => {
+                                            console.log(err);
+                                            res.json({
+                                                success: false,
+                                                error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                            });
+                                        });
+                                    } else {
+                                        res.json({
+                                            success: false,
+                                            error_code: error_message.ERROR_CODE_NO_CITY_LIST_FOUND
+                                        });
+                                    }
+                                }, (err) => {
+                                    console.log(err);
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                                });
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_TRIP_NOT_FOUND});
+                            }
+                        }, (err) => {
+                            console.log(err);
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                            });
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+}
+
+function airport(cityid, citytype, trip, body, res) {
+    var dest_airport, pickup_airport, airport;
+    Airport.find({city_id: cityid}).then((airport_data) => {
+
+        if (airport_data != null && airport_data.length > 0) {
+            var k = 0;
+            City.findOne({'_id': cityid, airport_business: true}).then((city) => {
+                if (city) {
+                    airport_data.forEach(function (airportDetail, airport_index) {
+
+                        if (airport == undefined) {
+                            // pickup_airport = utils.getDistanceFromTwoLocation(trip.sourceLocation, airportDetail.airportLatLong);
+                            // dest_airport = utils.getDistanceFromTwoLocation([body.latitude, body.longitude], airportDetail.airportLatLong);
+
+                            var pickup_airport = geolib.isPointInside(
+                                {
+                                    latitude: trip.sourceLocation[0],
+                                    longitude: trip.sourceLocation[1]
+                                },
+                                airportDetail.kmlzone
+                            );
+
+                            var dest_airport = geolib.isPointInside(
+                                {
+                                    latitude:  body.latitude,
+                                    longitude:  body.longitude
+                                },
+                                airportDetail.kmlzone
+                            );
+
+                            if (pickup_airport) {
+                                city_distance = utils.getDistanceFromTwoLocation([body.latitude, body.longitude], city.cityLatLong);
+                                if (city_distance < city.cityRadius) {
+
+                                    AirportCity.findOne({
+                                        airport_id: airportDetail._id,
+                                        service_type_id: citytype._id
+                                    }).then((airportcity) => {
+
+                                        if (airportcity !== null && airportcity.price > 0) {
+                                            airport = airportDetail._id;
+                                            trip.trip_type = constant_json.TRIP_TYPE_AIRPORT;
+                                            trip.trip_type_amount = (airportcity.price).toFixed(2);
+                                            trip.save().then(() => {
+                                                res.json({success: true, airport: ''});
+                                            });
+                                        } else if (airport_data.length - 1 == k) {
+                                            cityCheck(cityid, citytype, trip, body, res)
+                                        } else {
+                                            k++;
+                                        }
+                                    })
+                                } else if (airport_data.length - 1 == k) {
+                                    cityCheck(cityid, citytype, trip, body, res)
+                                } else {
+                                    k++;
+                                }
+                            } else if (dest_airport) {
+                                city_distance = utils.getDistanceFromTwoLocation(trip.sourceLocation, city.cityLatLong);
+                                if (city_distance < city.cityRadius) {
+
+
+                                    AirportCity.findOne({
+                                        airport_id: airportDetail._id,
+                                        service_type_id: citytype._id
+                                    }).then((airportcity) => {
+
+                                        if (airportcity !== null && airportcity.price > 0) {
+                                            airport = airportDetail._id;
+                                            trip.trip_type = constant_json.TRIP_TYPE_AIRPORT;
+                                            trip.trip_type_amount = (airportcity.price).toFixed(2);
+                                            trip.save().then(() => {
+                                                res.json({success: true, airport: ''});
+                                            });
+                                        } else if (airport_data.length - 1 == k) {
+                                            cityCheck(cityid, citytype, trip, body, res)
+                                        } else {
+                                            k++;
+                                        }
+                                    })
+                                } else if (airport_data.length - 1 == k) {
+                                    cityCheck(cityid, citytype, trip, body, res)
+                                } else {
+                                    k++;
+                                }
+                            } else if (airport_data.length - 1 == k && airport == undefined) {
+                                cityCheck(cityid, citytype, trip, body, res)
+                            } else {
+                                k++;
+                            }
+                        }
+                    });
+                } else {
+                    cityCheck(cityid, citytype, trip, body, res)
+                }
+            }, (err) => {
+                cityCheck(cityid, citytype, trip, body, res)
+            })
+        } else {
+            cityCheck(cityid, citytype, trip, body, res)
+        }
+    }, (err) => {
+        cityCheck(cityid, citytype, trip, body, res)
+    });
+
+}
+
+function cityCheck(cityid, citytype, trip, body, res) {
+
+    var flag = 0;
+    var k = 0;
+    City.findOne({'_id': cityid, city_business: true}).then((city) => {
+        if (city) {
+            CitytoCity.find({city_id: cityid, service_type_id: citytype._id, destination_city_id: {$in: city.destination_city}}).then((citytocity) => {
+
+
+                if (citytocity !== null && citytocity.length > 0) {
+
+                    citytocity.forEach(function (citytocity_detail, citytocity_index) {
+
+                        City.findById(citytocity_detail.destination_city_id).then((city_detail) => {
+                            if (flag == 0) {
+                                var city_radius = city_detail.cityRadius;
+                                var destination_city_radius = utils.getDistanceFromTwoLocation([body.latitude, body.longitude], city_detail.cityLatLong);
+
+                                var inside_city;
+                                if(city_detail.city_locations && city_detail.city_locations.length>2){
+                                    inside_city = geolib.isPointInside(
+                                        {
+                                            latitude:  body.latitude,
+                                            longitude:  body.longitude
+                                        },
+                                        city_detail.city_locations
+                                    );
+                                }
+                                
+                                if (citytocity_detail.price > 0 && ((!city_detail.is_use_city_boundary && city_radius > destination_city_radius) || (city_detail.is_use_city_boundary && inside_city))) {
+                    
+                                    trip.trip_type = constant_json.TRIP_TYPE_CITY;
+                                    trip.trip_type_amount = (citytocity_detail.price).toFixed(2);
+                                    flag = 1;
+                                    trip.save().then(() => {
+                                        res.json({success: true, city: ''})
+                                    });
+                                } else if (citytocity.length - 1 == k) {
+                                    res.json({success: true})
+                                } else {
+                                    k++;
+                                }
+                            }
+                        });
+                    });
+                } else {
+                    res.json({success: true})
+                }
+            });
+        } else {
+            res.json({success: true})
+        }
+    }, (err) => {
+        console.log(err);
+        res.json({
+            success: false,
+            error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+        });
+    });
+}
+
+exports.provider_complete_trip = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'trip_id', type: 'string'}, {name: 'provider_id', type: 'string'}], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Trip.findOne({
+                            _id: req.body.trip_id,
+                            confirmed_provider: req.body.provider_id,
+                            is_trip_completed: 0,
+                            is_trip_end: 0
+                        }).then((trip) => {
+                            if (trip) {
+                                if (trip.is_trip_cancelled == 0 && trip.is_trip_cancelled_by_user == 0 && trip.is_trip_cancelled_by_provider == 0) {
+
+                                    var city_timezone = trip.timezone;
+                                    User.findOne({_id: trip.user_id}).then((user) => {
+
+                                        var device_token = user.device_token;
+                                        var device_type = user.device_type;
+
+                                        var total_distance = Number((trip.total_distance).toFixed(2));
+                                        var total_time = Number((trip.total_time).toFixed(2));
+                                        var total_waiting_time = 0;
+                                        var distance_cost = 0;
+                                        var time_cost = 0;
+                                        var waiting_time_cost = 0;
+                                        var total_service_fees = 0;
+                                        var tax_fee = 0;
+                                        var provider_tax_fee = 0;
+                                        var total_after_tax_fees = 0;
+                                        var surge_fee = 0;
+                                        var total_after_surge_fees = 0;
+                                        var promo_payment = 0;
+                                        var total_after_promo_payment = 0;
+
+                                        var promo_value = 0;
+
+                                        var total = 0;
+                                        var is_min_fare_used = 0;
+                                        var user_tax_fee = 0;
+                                        var payment_mode = trip.payment_mode;
+                                        var is_surge_hours = trip.is_surge_hours;
+                                        var total_time_end = 0;
+                                        var now = new Date();
+                                        var dateNow = new Date();
+                                        total_time_end = utils.getTimeDifferenceInMinute(dateNow, trip.provider_trip_start_time);
+                                        if (total_time_end > total_time) {
+                                            total_time = total_time_end;
+                                        }
+
+                                        if (total_time < 0) {
+                                            total_time = 0;
+                                        }
+                                        trip.total_time = total_time;
+
+                                        total_waiting_time = utils.getTimeDifferenceInMinute(trip.provider_trip_start_time, trip.provider_arrived_time);
+                                        if (total_waiting_time < 0) {
+                                            total_waiting_time = 0;
+                                        }
+
+                                        TripLocation.findOne({tripID: req.body.trip_id}).then((tripLocation) => {
+                                            tripLocation.endTripTime = now;
+                                            // if(req.body.latitude && req.body.longitude){
+                                            //     tripLocation.startTripToEndTripLocations.push([tripLocation.startTripToEndTripLocations[tripLocation.startTripToEndTripLocations.length-1][0], tripLocation.startTripToEndTripLocations[tripLocation.startTripToEndTripLocations.length-1][1]]);
+                                            // } else {
+                                            //     req.body.latitude = tripLocation.startTripToEndTripLocations[tripLocation.startTripToEndTripLocations.length-1][0]
+                                            //     req.body.longitude = tripLocation.startTripToEndTripLocations[tripLocation.startTripToEndTripLocations.length-1][1]
+                                            // }
+
+                                            var total_distance_diff = 0;
+                                            let start_end_Location = tripLocation.startTripToEndTripLocations;
+                                            if (start_end_Location.length<=2  && req.body.location && req.body.location.length > 0) {
+                                                var prev_location = [start_end_Location[0][0], start_end_Location[0][1]]
+                                                var time = provider.location_updated_time;
+                                                for (var i = 0; i < req.body.location.length; i++) {
+                                                    var location = [req.body.location[i][0], req.body.location[i][1]];
+                                                    start_end_Location.push(location);
+                                                    var distance_diff = Math.abs(utils.getDistanceFromTwoLocation(prev_location, location))
+                                                    var time_diff = Math.abs(utils.getTimeDifferenceInSecond(new Date(time), new Date(Number(req.body.location[i][2]))));
+                                                    var max_distance = 0.05;
+                                                    if ((distance_diff < max_distance * time_diff && distance_diff > 0.005) || time_diff == 0) {
+                                                        total_distance_diff = total_distance_diff + distance_diff;
+                                                        time = Number(req.body.location[i][2]);
+                                                        prev_location = location;
+                                                    }
+                                                }
+                                                trip.total_distance = (+trip.total_distance + +total_distance_diff).toFixed(2);
+                                                total_distance = trip.total_distance;
+                                            }
+
+                                            start_end_Location.push([req.body.latitude, req.body.longitude]);
+
+                                            tripLocation.startTripToEndTripLocations = start_end_Location;
+                                            tripLocation.endTripLocation = [req.body.latitude, req.body.longitude];
+
+                                            var url = "https://maps.googleapis.com/maps/api/geocode/json?latlng="+req.body.latitude+","+req.body.longitude+"&key="+setting_detail.web_app_google_key;
+                                            var request_data = require('request');
+                                            if(!req.body.destination_address){
+                                                request_data(url, function (error, response, body) {
+                                                    if(body.status == 'OK'){
+                                                        req.body.destination_address = body.results[0].formatted_address;
+                                                    }
+                                                });
+                                            }
+                                            tripLocation.googlePathStartLocationToPickUpLocation = "";
+                                            tripLocation.googlePickUpLocationToDestinationLocation = "";
+                                            tripLocation.actual_startTripToEndTripLocations = tripLocation.startTripToEndTripLocations;
+                                            tripLocation.save().then(() => {
+
+                                                var index = tripLocation.index_for_that_covered_path_in_google;
+                                                var startTripToEndTripLocations = tripLocation.startTripToEndTripLocations;
+                                                var size = startTripToEndTripLocations.length;
+                                                var gap = 95;
+                                                var start_index = index * gap;
+                                                var end_index = size;
+                                                start_index--;
+                                                if (start_index < 0) {
+                                                    start_index = 0;
+                                                }
+                                                var locations = [];
+
+                                                for (; start_index < end_index; start_index++) {
+                                                    locations.push(startTripToEndTripLocations[start_index]);
+                                                }
+
+                                                utils.getSmoothPath(locations, function (getSmoothPathresponse) {
+
+                                                    utils.bendAndSnap(getSmoothPathresponse, locations.length, function (response) {
+
+                                                        if (response) {
+                                                            var index = tripLocation.index_for_that_covered_path_in_google;
+                                                            var google_start_trip_to_end_trip_locations = tripLocation.google_start_trip_to_end_trip_locations;
+                                                            google_start_trip_to_end_trip_locations = google_start_trip_to_end_trip_locations.concat(response.temp_array);
+                                                            tripLocation.google_start_trip_to_end_trip_locations = google_start_trip_to_end_trip_locations;
+                                                            var google_total_distance = +tripLocation.google_total_distance + +response.distance;
+                                                            tripLocation.google_total_distance = google_total_distance;
+                                                            index++;
+                                                            tripLocation.index_for_that_covered_path_in_google = index;
+                                                            tripLocation.startTripToEndTripLocations = tripLocation.google_start_trip_to_end_trip_locations;
+                                                            tripLocation.save();
+
+                                                            var distance_diff = total_distance - google_total_distance;
+                                                            if (distance_diff > 0.5 || distance_diff < -0.5) {
+                                                                total_distance = (google_total_distance).toFixed(2);
+
+                                                                if (trip.unit == 0) { /// 0 = mile
+                                                                    total_distance = total_distance * 0.621371;
+                                                                }
+
+                                                                trip.total_distance = total_distance;
+                                                                // trip.save();
+                                                            }
+                                                        }
+
+                                                        Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                                                            City.findOne({_id: trip.city_id}).then((city) => {
+                                                                provider.providerLocation = [req.body.latitude, req.body.longitude];
+                                                                provider.bearing = req.body.bearing;
+                                                                provider.save();
+
+                                                                Trip_Service.findOne({_id: trip.trip_service_city_type_id}).then((tripservice) => {
+
+                                                                    var surge_multiplier = 0;
+                                                                    var min_fare = 0;
+                                                                    var base_price = 0;
+                                                                    var base_price_distance = 0;
+                                                                    var tax = 0;
+                                                                    var user_miscellaneous_fee = 0;
+                                                                    var provider_miscellaneous_fee = 0;
+                                                                    var user_tax = 0;
+                                                                    var provider_tax = 0;
+                                                                    var min_fare = 0;
+                                                                    var provider_profit = 0;
+                                                                    var price_per_unit_distance = 0;
+                                                                    var price_for_total_time = 0;
+                                                                    var price_for_waiting_time = 0;
+                                                                    var waiting_time_start_after_minute = 0;
+                                                                    var base_price_time = 0;
+                                                                    ///////////////// Distance cost and Time cost calculation /////
+                                                                    trip.is_provider_status = 9;
+                                                                    // DISTANCE CALCULATIONS
+                                                                    trip.destination_address = req.body.destination_address;
+                                                                    trip.destinationLocation = [req.body.latitude, req.body.longitude];
+                                                                    trip.provider_trip_end_time = now;
+
+                                                                    var toll_amount = req.body.toll_amount;
+
+                                                                    if (toll_amount == undefined) {
+                                                                        toll_amount = 0;
+                                                                    }
+
+                                                                    // if(trip.unit == 0){
+                                                                    //     total_distance = total_distance * 0.621371;
+                                                                    // }
+
+                                                                    // if (city && setting_detail.is_toll) {
+                                                                    //     var path_points = tripLocation.actual_startTripToEndTripLocations;
+                                                                    //     var location_size = path_points.length;
+
+                                                                    //     if (city.city_tolls != undefined && city.city_tolls.length > 0 && location_size > 1) {
+                                                                    //         var size = city.city_tolls.length;
+
+                                                                    //         var pre_point = path_points[0];
+                                                                    //         var point = [];
+                                                                    //         for (i = 0; i < size; i++) {
+                                                                    //             if (trip.tolls.indexOf(city.city_tolls[i]._id) < 0) {
+                                                                    //                 for (var j = 0; j < location_size; j++) {
+                                                                    //                     point = path_points[j];
+                                                                    //                     var is_pass_though_toll = utils.is_pass_though_toll(city.city_tolls[i].locations, [pre_point, point]);
+                                                                    //                     if (is_pass_though_toll && trip.tolls.indexOf(city.city_tolls[i]._id)) {
+                                                                    //                         trip.tolls.push(city.city_tolls[i]._id);
+                                                                    //                         toll_amount = +toll_amount + +city.city_tolls[i].price;
+                                                                    //                     }
+                                                                    //                     pre_point = point;
+                                                                    //                 }
+                                                                    //             }
+                                                                    //         }
+                                                                    //     }
+                                                                    // }
+
+                                                                    var trip_type_amount = trip.trip_type_amount;
+                                                                    provider_miscellaneous_fee = tripservice.provider_miscellaneous_fee;
+
+                                                                    provider_tax = tripservice.provider_tax;
+
+                                                                    provider_profit = tripservice.provider_profit;
+
+                                                                    if (trip.is_fixed_fare && trip.fixed_price > 0) {
+                                                                        total_after_surge_fees = trip.fixed_price;
+                                                                    } else if (trip.trip_type == constant_json.TRIP_TYPE_AIRPORT) {
+                                                                        total_after_surge_fees = trip_type_amount;
+                                                                    } else if (trip.trip_type == constant_json.TRIP_TYPE_ZONE) {
+                                                                        total_after_surge_fees = trip_type_amount;
+                                                                    } else if (trip.trip_type == constant_json.TRIP_TYPE_CITY) {
+                                                                        total_after_surge_fees = trip_type_amount;
+                                                                    } else if (trip.car_rental_id) {
+                                                                        base_price = tripservice.base_price;
+                                                                        base_price_distance = tripservice.base_price_distance;
+                                                                        base_price_time = tripservice.base_price_time;
+                                                                        price_per_unit_distance = tripservice.price_per_unit_distance;
+                                                                        price_for_total_time = tripservice.price_for_total_time;
+                                                                        if (total_distance <= base_price_distance) {
+                                                                            distance_cost = 0;
+                                                                        } else {
+                                                                            distance_cost = Number(((total_distance - base_price_distance) * price_per_unit_distance).toFixed(2));
+                                                                        }
+
+                                                                        trip.distance_cost = distance_cost;
+                                                                        // TIME CALCULATIONS
+                                                                        if (time_cost < base_price_time) {
+                                                                            time_cost = 0;
+                                                                        } else {
+                                                                            time_cost = (total_time - base_price_time) * price_for_total_time;
+                                                                        }
+                                                                        time_cost = Number((time_cost).toFixed(2));
+                                                                        trip.time_cost = time_cost;
+
+                                                                        total_waiting_time = total_waiting_time - waiting_time_start_after_minute;
+                                                                        trip.waiting_time_cost = 0;
+
+                                                                        trip.total_waiting_time = total_waiting_time;
+
+
+                                                                        total_service_fees = +base_price + +distance_cost + +time_cost + +waiting_time_cost;
+                                                                        trip.total_service_fees = total_service_fees;
+
+                                                                        tax_fee = 0;
+                                                                        user_tax_fee = 0;
+
+                                                                        trip.tax_fee = tax_fee;
+                                                                        trip.user_miscellaneous_fee = user_miscellaneous_fee;
+
+                                                                        trip.user_tax_fee = user_tax_fee;
+                                                                        total_after_tax_fees = +total_service_fees + +tax_fee;
+                                                                        trip.total_after_tax_fees = total_after_tax_fees;
+                                                                        total_after_surge_fees = total_after_tax_fees;
+
+                                                                    } else {
+
+                                                                        // surge_multiplier = tripservice.surge_multiplier;
+                                                                        if(trip.surge_multiplier){
+                                                                            surge_multiplier = trip.surge_multiplier;
+                                                                        }
+                                                                        min_fare = tripservice.min_fare;
+                                                                        base_price = tripservice.base_price;
+                                                                        base_price_distance = tripservice.base_price_distance;
+                                                                        tax = tripservice.tax;
+                                                                        user_miscellaneous_fee = tripservice.user_miscellaneous_fee;
+                                                                        user_tax = tripservice.user_tax;
+
+                                                                        min_fare = tripservice.min_fare;
+
+                                                                        price_per_unit_distance = tripservice.price_per_unit_distance;
+                                                                        price_for_total_time = tripservice.price_for_total_time;
+                                                                        price_for_waiting_time = tripservice.price_for_waiting_time;
+                                                                        waiting_time_start_after_minute = tripservice.waiting_time_start_after_minute;
+
+                                                                        if (total_distance <= base_price_distance) {
+                                                                            distance_cost = 0;
+                                                                        } else {
+                                                                            distance_cost = Number(((total_distance - base_price_distance) * price_per_unit_distance).toFixed(2));
+                                                                        }
+                                                                        trip.distance_cost = distance_cost;
+                                                                        // TIME CALCULATIONS
+                                                                        if (time_cost < 0) {
+                                                                            time_cost = 0;
+                                                                        }
+                                                                        time_cost = total_time * price_for_total_time;
+                                                                        time_cost = Number((time_cost).toFixed(2));
+                                                                        trip.time_cost = time_cost;
+                                                                        //  WAITING TIME CALCULATIONS
+                                                                        total_waiting_time = total_waiting_time - waiting_time_start_after_minute;
+                                                                        if (total_waiting_time < 0) {
+                                                                            total_waiting_time = 0;
+                                                                        }
+
+                                                                        if (total_waiting_time > 0) {
+
+                                                                            waiting_time_cost = Number((total_waiting_time * price_for_waiting_time).toFixed(2));
+                                                                        }
+
+
+                                                                        trip.waiting_time_cost = waiting_time_cost;
+                                                                        trip.total_waiting_time = total_waiting_time;
+
+
+                                                                        total_service_fees = +base_price + +distance_cost + +time_cost + +waiting_time_cost;
+                                                                        trip.total_service_fees = total_service_fees;
+
+                                                                        tax_fee = Number((tax * 0.01 * total_service_fees).toFixed(2));
+                                                                        user_tax_fee = Number((user_tax * 0.01 * total_service_fees).toFixed(2));
+
+                                                                        trip.tax_fee = tax_fee;
+                                                                        trip.user_miscellaneous_fee = user_miscellaneous_fee;
+
+                                                                        trip.user_tax_fee = user_tax_fee;
+                                                                        total_after_tax_fees = +total_service_fees + +tax_fee;
+                                                                        trip.total_after_tax_fees = total_after_tax_fees;
+
+                                                                        if (is_surge_hours == constant_json.YES) {
+                                                                            surge_fee = Number((total_after_tax_fees * (surge_multiplier - 1)).toFixed(2));
+                                                                            trip.surge_fee = surge_fee;
+                                                                            total_after_surge_fees = total_after_tax_fees + surge_fee;
+                                                                            total_after_surge_fees = Number((total_after_surge_fees).toFixed(2));
+                                                                        } else {
+                                                                            surge_fee = 0;
+                                                                            trip.surge_fee = surge_fee;
+                                                                            total_after_surge_fees = total_after_tax_fees;
+                                                                            total_after_surge_fees = Number((total_after_surge_fees).toFixed(2));
+                                                                        }
+
+
+                                                                        if (total_after_surge_fees < min_fare) {
+                                                                            total_after_surge_fees = min_fare;
+                                                                            is_min_fare_used = 1;
+                                                                        }
+                                                                        trip.is_min_fare_used = is_min_fare_used;
+
+                                                                    }
+
+                                                                    trip.total_after_surge_fees = total_after_surge_fees;
+
+                                                                    ///////////////////////// FOR INVOICE //////////////////////////
+                                                                    var current_rate = 1;
+                                                                    var countryCurrencyCode = trip.currencycode;
+                                                                    var adminCurrencyCode = trip.currencycode;
+                                                                    var adminCurrency = trip.currency;
+
+                                                                    adminCurrencyCode = setting_detail.adminCurrencyCode;
+                                                                    adminCurrency = setting_detail.adminCurrency;
+
+                                                                    utils.getCurrencyConvertRate(1, countryCurrencyCode, adminCurrencyCode, function (response) {
+
+                                                                        if (response.success) {
+                                                                            current_rate = response.current_rate;
+                                                                        } else {
+                                                                            current_rate = 1;
+                                                                        }
+
+                                                                        trip.current_rate = current_rate;
+
+                                                                        Promo_Code.findOne({_id: trip.promo_id}).then((promocode) => {
+
+                                                                            if (trip.promo_id != null && promocode) {
+                                                                                var promo_type = promocode.code_type;
+                                                                                promo_value = promocode.code_value;
+                                                                                if (promo_type == 1) { ///abs
+                                                                                    promo_payment = promo_value;
+                                                                                } else { // perc
+                                                                                    promo_payment = Number((promo_value * 0.01 * total_after_surge_fees).toFixed(2));
+                                                                                }
+
+
+                                                                                total_after_promo_payment = total_after_surge_fees - promo_payment;
+
+
+                                                                                if (total_after_promo_payment < 0) {
+                                                                                    total_after_promo_payment = 0;
+                                                                                    promo_payment = total_after_surge_fees;
+                                                                                }
+
+
+                                                                                User_promo_use.findOne({trip_id: trip._id}, function (err, userpromouse) {
+                                                                                    userpromouse.user_used_amount = promo_payment;
+                                                                                    userpromouse.user_used_amount_in_admin_currency = promo_payment * current_rate;
+                                                                                    userpromouse.save();
+                                                                                });
+                                                                            } else {
+                                                                                promo_payment = 0;
+                                                                                total_after_promo_payment = total_after_surge_fees;
+                                                                            }
+
+
+                                                                            total_after_promo_payment = Number((total_after_promo_payment).toFixed(2));
+                                                                            trip.promo_payment = promo_payment;
+                                                                            trip.total_after_promo_payment = total_after_promo_payment;
+
+                                                                            trip.total_after_referral_payment = total_after_promo_payment;
+                                                                            ////////ENTRY IN PROVIDER EARNING TABLE ///////////
+                                                                            var service_total_in_admin_currency = Number((total_after_surge_fees * current_rate).toFixed(3));
+
+                                                                            var provider_service_fees = Number((total_after_surge_fees * provider_profit * 0.01).toFixed(2));
+
+
+                                                                            provider_tax_fee = Number((provider_tax * 0.01 * provider_service_fees).toFixed(2));
+                                                                            trip.provider_miscellaneous_fee = provider_miscellaneous_fee;
+                                                                            trip.provider_tax_fee = provider_tax_fee;
+                                                                            provider_service_fees = provider_service_fees + +toll_amount - provider_miscellaneous_fee - provider_tax_fee;
+
+                                                                            var provider_service_fees_in_admin_currency = Number((provider_service_fees * current_rate).toFixed(3));
+
+                                                                            var promo_referral_amount = promo_payment;
+                                                                            total = total_after_promo_payment;
+
+                                                                            total = +total + +toll_amount + +user_miscellaneous_fee + +user_tax_fee;
+                                                                            total = Number((total).toFixed(2));
+                                                                            var total_in_admin_currency = Number((total * current_rate).toFixed(3));
+                                                                            trip.base_distance_cost = base_price;
+                                                                            trip.admin_currency = adminCurrency;
+                                                                            trip.admin_currencycode = adminCurrencyCode;
+                                                                            trip.provider_service_fees = provider_service_fees;
+                                                                            trip.total_in_admin_currency = total_in_admin_currency;
+                                                                            trip.service_total_in_admin_currency = service_total_in_admin_currency;
+                                                                            trip.provider_service_fees_in_admin_currency = provider_service_fees_in_admin_currency;
+                                                                            trip.promo_referral_amount = promo_referral_amount;
+                                                                            trip.toll_amount = toll_amount;
+                                                                            trip.total = total;
+
+
+                                                                            utils.getCurrencyConvertRate(1, user.wallet_currency_code, countryCurrencyCode, function (response) {
+                                                                                var wallet_current_rate = 1;
+                                                                                if (response.success) {
+                                                                                    wallet_current_rate = response.current_rate;
+                                                                                }
+
+                                                                                trip.wallet_current_rate = wallet_current_rate;
+
+                                                                                trip.save().then(() => {
+                                                                                    if (trip.is_tip == true) {
+                                                                                        utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_WAITING_FOR_TIP, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                                    }
+                                                                                    myAnalytics.insert_daily_provider_analytics(city_timezone, provider._id, TRIP_STATUS.TRIP_COMPLETED, null);
+                                                                                    exports.trip_detail_notify(res, trip._id);
+                                                                                    res.json({
+                                                                                        success: true,
+                                                                                        message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                                                        trip: trip,
+                                                                                        tripservice: tripservice
+                                                                                    });
+
+                                                                                }, (err) => {
+                                                                                    console.log(err);
+                                                                                    res.json({
+                                                                                        success: false,
+                                                                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                                                                    });
+                                                                                });
+                                                                            });
+
+                                                                        });
+
+                                                                    });
+                                                                });
+                                                            });
+                                                        });
+                                                    });
+                                                });
+                                            });
+                                        });
+                                    });
+                                } else {
+                                    exports.trip_detail_notify(res, trip._id);
+                                    res.json({
+                                        success: true,
+                                        message: success_messages.ERROR_CODE_TRIP_IS_ALREADY_CANCELLED
+                                    });
+                                }
+
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_NO_TRIP_FOUND});
+                            }
+                        }, (err) => {
+                            console.log(err);
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                            });
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+
+};
+
+exports.pay_payment = function (req, res, next) {
+
+    // utils.check_request_params(req.body, [{name: 'trip_id', type: 'string'}], function (response) {
+    //     if (response.success) {
+            var trip_id = "";
+            if (res == null) {
+                trip_id = next;
+            } else {
+                trip_id = req.body.trip_id;
+            }
+
+            Trip.findOne({_id: trip_id, is_trip_end: 0}).then((trip) => {
+                if (trip) {
+                    City.findOne({_id: trip.city_id}).then((city) => {
+                        var is_provider_earning_set_in_wallet_on_other_payment = false;
+                        var is_provider_earning_set_in_wallet_on_cash_payment = false;
+                        if (city) {
+                            is_provider_earning_set_in_wallet_on_other_payment = city.is_provider_earning_set_in_wallet_on_other_payment;
+                            is_provider_earning_set_in_wallet_on_cash_payment = city.is_provider_earning_set_in_wallet_on_cash_payment;
+                        }
+
+                        var tip_amount;
+                        var payment_id;
+
+                        if (res == null) {
+                            tip_amount = 0;
+                            payment_id = trip.payment_id;
+                        } else {
+                            tip_amount = Number(req.body.tip_amount);
+                            tip_amount = (tip_amount).toFixed(2);
+                            payment_id = req.body.payment_id;
+                        }
+
+                        var payment_mode = trip.payment_mode;
+
+                        Provider.findOne({_id: trip.confirmed_provider}).then((provider) => {
+                            var provider_device_token = provider.device_token;
+                            var provider_device_type = provider.device_type;
+
+                            User.findOne({_id: trip.user_id}).then((user) => {
+                                var device_token = user.device_token;
+                                var device_type = user.device_type;
+
+                                Corporate.findOne({_id: trip.user_type_id}).then((corporate) => {
+
+                                    var countryCurrencyCode = trip.currencycode;
+
+                                    Trip_Service.findOne({_id: trip.trip_service_city_type_id}).then((tripservice) => {
+
+                                        trip.is_trip_end = 1;
+                                        if (trip.user_type == Number(constant_json.USER_TYPE_DISPATCHER) || trip.user_type == Number(constant_json.USER_TYPE_HOTEL) || trip.user_type == Number(constant_json.USER_TYPE_PROVIDER)) {
+                                            trip.is_user_invoice_show = 1;
+                                            user.current_trip_id = null;
+                                            user.save();
+                                        }
+
+                                        var total = +trip.total + +tip_amount;
+                                        total = Number((total).toFixed(2));
+                                        trip.total = total;
+
+
+                                        var wallet_amount = Number((Math.max(user.wallet, 0)).toFixed(2) * trip.wallet_current_rate);
+                                        var is_use_wallet = user.is_use_wallet;
+                                        if(trip.trip_type == constant_json.TRIP_TYPE_CORPORATE  && corporate){
+                                            wallet_amount = Number((Math.max(corporate.wallet, 0)).toFixed(2) * trip.wallet_current_rate);
+                                            is_use_wallet = 1;
+                                        }
+                                        var wallet_payment = 0;
+                                        var remaining_payment = 0;
+                                        var total_after_wallet_payment = total;
+                                        if (wallet_amount > 0 && total_after_wallet_payment > 0 && is_use_wallet == constant_json.YES) {
+
+                                            if (wallet_amount > total_after_wallet_payment) {
+                                                wallet_payment = total_after_wallet_payment;
+                                            } else {
+                                                wallet_payment = wallet_amount;
+                                            }
+                                            if(trip.trip_type == constant_json.TRIP_TYPE_CORPORATE && corporate){
+                                                var total_wallet_amount = utils.addWalletHistory(constant_json.USER_UNIQUE_NUMBER, corporate.unique_id, corporate._id, null,
+                                                    corporate.wallet_currency_code, trip.currencycode,
+                                                    trip.wallet_current_rate, wallet_payment, corporate.wallet, constant_json.DEDUCT_WALLET_AMOUNT, constant_json.PAID_TRIP_AMOUNT, "Charge Of This Trip : " + trip.unique_id);
+                                                corporate.wallet = total_wallet_amount;
+                                                corporate.save();
+                                            } else {
+                                                var total_wallet_amount = utils.addWalletHistory(constant_json.USER_UNIQUE_NUMBER, user.unique_id, user._id, null,
+                                                    user.wallet_currency_code, trip.currencycode,
+                                                    trip.wallet_current_rate, wallet_payment, user.wallet, constant_json.DEDUCT_WALLET_AMOUNT, constant_json.PAID_TRIP_AMOUNT, "Charge Of This Trip : " + trip.unique_id);
+                                                user.wallet = total_wallet_amount;
+                                                user.save();
+                                            }
+
+                                            total_after_wallet_payment = total_after_wallet_payment - wallet_payment;
+                                        } else {
+                                            wallet_payment = 0;
+                                        }
+     
+                                        total_after_wallet_payment = Number((total_after_wallet_payment).toFixed(2));
+                                        wallet_payment = Number((wallet_payment).toFixed(2));
+                                        remaining_payment = total - wallet_payment;
+                                        remaining_payment = Number((remaining_payment).toFixed(2));
+                                        trip.wallet_payment = wallet_payment;
+                                        trip.total_after_wallet_payment = total_after_wallet_payment;
+                                        trip.remaining_payment = remaining_payment;
+
+                                        trip.provider_service_fees = +trip.provider_service_fees + +tip_amount;
+                                        trip.total_in_admin_currency = trip.total * trip.current_rate;
+                                        trip.provider_service_fees_in_admin_currency = trip.provider_service_fees * trip.current_rate;
+                                        trip.tip_amount = tip_amount;
+                                        if (payment_mode == Number(constant_json.PAYMENT_MODE_CASH)) {
+                                            trip.provider_have_cash = remaining_payment;
+                                        }
+                                        trip.pay_to_provider = trip.provider_service_fees - trip.provider_have_cash;
+
+
+                                        var complete_date_in_city_timezone = utils.get_date_now_at_city(new Date(), trip.timezone);
+                                        var complete_date_tag = moment(moment(complete_date_in_city_timezone).startOf('day')).format(constant_json.DATE_FORMAT_MMM_D_YYYY);
+                                        trip.complete_date_in_city_timezone = complete_date_in_city_timezone;
+                                        trip.complete_date_tag = complete_date_tag;
+
+                                        var total_wallet_amount = 0;
+                                        if ((payment_mode == Number(constant_json.PAYMENT_MODE_CASH) && is_provider_earning_set_in_wallet_on_cash_payment) || (payment_mode == Number(constant_json.PAYMENT_MODE_CARD) && is_provider_earning_set_in_wallet_on_other_payment)) {
+                                            if (provider.provider_type == Number(constant_json.PROVIDER_TYPE_NORMAL)) {
+                                                if (trip.pay_to_provider < 0) {
+                                                    total_wallet_amount = utils.addWalletHistory(constant_json.PROVIDER_UNIQUE_NUMBER, provider.unique_id, provider._id, provider.country_id,
+                                                        provider.wallet_currency_code, trip.currencycode,
+                                                        1, Math.abs(trip.pay_to_provider), provider.wallet, constant_json.DEDUCT_WALLET_AMOUNT, constant_json.SET_TRIP_PROFIT, "Set Profit Of This Trip : " + trip.unique_id);
+                                                } else {
+                                                    total_wallet_amount = utils.addWalletHistory(constant_json.PROVIDER_UNIQUE_NUMBER, provider.unique_id, provider._id, provider.country_id,
+                                                        provider.wallet_currency_code, trip.currencycode,
+                                                        1, trip.pay_to_provider, provider.wallet, constant_json.ADD_WALLET_AMOUNT, constant_json.SET_TRIP_PROFIT, "Set Profit Of This Trip : " + trip.unique_id);
+                                                }
+                                                provider.wallet = total_wallet_amount;
+                                                provider.save();
+                                            } else {
+                                                Partner.findOne({_id: trip.provider_type_id}).then((partner) => {
+                                                    if (trip.pay_to_provider < 0) {
+                                                        total_wallet_amount = utils.addWalletHistory(constant_json.PARTNER_UNIQUE_NUMBER, partner.unique_id, partner._id, partner.country_id,
+                                                            partner.wallet_currency_code, trip.currencycode,
+                                                            1, Math.abs(trip.pay_to_provider), partner.wallet, constant_json.DEDUCT_WALLET_AMOUNT, constant_json.SET_TRIP_PROFIT, "Set Profit Of This Trip : " + trip.unique_id);
+                                                    } else {
+                                                        total_wallet_amount = utils.addWalletHistory(constant_json.PARTNER_UNIQUE_NUMBER, partner.unique_id, partner._id, partner.country_id,
+                                                            partner.wallet_currency_code, trip.currencycode,
+                                                            1, trip.pay_to_provider, partner.wallet, constant_json.ADD_WALLET_AMOUNT, constant_json.SET_TRIP_PROFIT, "Set Profit Of This Trip : " + trip.unique_id);
+
+                                                    }
+                                                    partner.wallet = total_wallet_amount;
+                                                    partner.save();
+                                                });
+                                            }
+
+                                            trip.is_provider_earning_set_in_wallet = true;
+                                            trip.provider_income_set_in_wallet = Math.abs(trip.pay_to_provider);
+                                        }
+
+
+                                        // End 6 March //
+
+                                        if (payment_mode == constant_json.PAYMENT_MODE_CASH) {
+                                            cash_payment = remaining_payment;
+                                            trip.is_paid = 1;
+                                            trip.is_pending_payments = 0;
+                                            trip.cash_payment = cash_payment;
+                                            trip.remaining_payment = 0;
+                                            trip.save().then(() => {
+                                                exports.trip_detail_notify(res, trip._id);
+                                                var email_notification = setting_detail.email_notification;
+                                                if (email_notification == true) {
+                                                    //allemails.sendProviderInvoiceEmail(req, provider, trip, tripservice);
+                                                }
+
+                                                if (trip.is_tip == true) {
+                                                    if (res == null) {
+
+                                                        utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider_device_type, provider_device_token, push_messages.PUSH_CODE_FOR_PROVIDER_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                        utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_YOUR_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                        //res.json({success: true, message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY, trip: trip, tripservice: tripservice});
+
+                                                    } else {
+
+                                                        utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider_device_type, provider_device_token, push_messages.PUSH_CODE_FOR_PROVIDER_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                        res.json({
+                                                            success: true,
+                                                            message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                            trip: trip,
+                                                            tripservice: tripservice
+                                                        });
+                                                    }
+
+                                                } else {
+                                                    if (res != null) {
+                                                        if (req.body.provider_id != undefined) {
+
+                                                            res.json({
+                                                                success: true,
+                                                                message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                                trip: trip,
+                                                                tripservice: tripservice
+                                                            });
+                                                            utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_YOUR_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                        } else {
+                                                            res.json({
+                                                                success: false,
+                                                                error_code: error_message.ERROR_CODE_PAY_PAYMENT_FAILED
+                                                            });
+                                                        }
+                                                    }
+                                                }
+
+                                            });
+                                        } else {
+
+                                            if (remaining_payment > 0) {
+                                                var user_id = trip.user_id;
+                                                if(trip.trip_type == constant_json.TRIP_TYPE_CORPORATE && corporate){
+                                                    user_id = trip.user_type_id;
+                                                }
+                                                myPayments.pay_payment_on_selected_payment_gateway(Number(constant_json.PAYMENT_BY_STRIPE), user_id, remaining_payment, countryCurrencyCode, function (response) {
+                                                    if (response.success) {
+                                                        trip.is_pending_payments = 0;
+                                                        trip.is_paid = 1;
+                                                        trip.card_payment = remaining_payment;
+                                                        trip.remaining_payment = 0;
+                                                        trip.payment_transaction.push(response.payment_transaction);
+
+                                                        trip.save().then(() => {
+                                                            exports.trip_detail_notify(res, trip._id);
+                                                            var email_notification = setting_detail.email_notification;
+                                                            if (email_notification == true) {
+                                                                allemails.sendProviderInvoiceEmail(req, provider, trip, tripservice);
+                                                            }
+                                                            if (trip.is_tip == true) {
+                                                                if (req.body.user_id == undefined && req.body.token == undefined) {
+                                                                    utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider_device_type, provider_device_token, push_messages.PUSH_CODE_FOR_PROVIDER_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                    utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_YOUR_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                    //res.json({success: true, message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY, trip: trip, tripservice: tripservice});
+
+                                                                } else {
+
+                                                                    utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider_device_type, provider_device_token, push_messages.PUSH_CODE_FOR_PROVIDER_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                    res.json({
+                                                                        success: true,
+                                                                        message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                                        trip: trip,
+                                                                        tripservice: tripservice
+                                                                    });
+                                                                }
+
+                                                            } else {
+
+                                                                if (req.body.provider_id != undefined) {
+
+                                                                    res.json({
+                                                                        success: true,
+                                                                        message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                                        trip: trip,
+                                                                        tripservice: tripservice
+                                                                    });
+                                                                    utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_YOUR_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                } else {
+                                                                    res.json({
+                                                                        success: false,
+                                                                        error_code: error_message.ERROR_CODE_PAY_PAYMENT_FAILED
+                                                                    });
+                                                                }
+                                                            }
+                                                        });
+                                                    } else {
+
+                                                        utils.getCurrencyConvertRate(1, user.wallet_currency_code, countryCurrencyCode, function (response) {
+                                                            var wallet_current_rate = 1;
+                                                            if (response.success) {
+                                                                wallet_current_rate = response.current_rate;
+                                                            }
+
+                                                            if(trip.trip_type == constant_json.TRIP_TYPE_CORPORATE){
+                                                                if(corporate){
+                                                                    user = corporate;
+                                                                }
+                                                            }
+                                                            var total_wallet_amount = utils.addWalletHistory(constant_json.USER_UNIQUE_NUMBER, user.unique_id, user._id, null,
+                                                                user.wallet_currency_code, trip.currencycode,
+                                                                wallet_current_rate, remaining_payment, user.wallet, constant_json.DEDUCT_WALLET_AMOUNT, constant_json.PAID_TRIP_AMOUNT, "Charge Of This Trip : " + trip.unique_id);
+                                                            user.wallet = total_wallet_amount;
+                                                            user.save();
+
+                                                            trip.wallet_payment = trip.wallet_payment + Number((remaining_payment).toFixed(2));
+                                                            trip.total_after_wallet_payment = 0;
+                                                            trip.remaining_payment = 0;
+                                                            trip.is_paid = 1;
+                                                            trip.is_pending_payments = 0;
+
+                                                            trip.save().then(() => {
+                                                                exports.trip_detail_notify(res, trip._id);
+                                                                var email_notification = setting_detail.email_notification;
+                                                                if (email_notification == true) {
+                                                                    allemails.sendProviderInvoiceEmail(req, provider, trip, tripservice);
+                                                                }
+                                                                if (trip.is_tip == true) {
+                                                                    if (req.body.user_id == undefined && req.body.token == undefined) {
+                                                                        utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider_device_type, provider_device_token, push_messages.PUSH_CODE_FOR_PROVIDER_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                        utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_YOUR_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                    } else {
+                                                                        utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider_device_type, provider_device_token, push_messages.PUSH_CODE_FOR_PROVIDER_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                        res.json({
+                                                                            success: true,
+                                                                            message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                                            trip: trip,
+                                                                            tripservice: tripservice
+                                                                        });
+                                                                    }
+                                                                } else {
+                                                                    if (req.body.provider_id != undefined) {
+                                                                        res.json({
+                                                                            success: true,
+                                                                            message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                                            trip: trip,
+                                                                            tripservice: tripservice
+                                                                        });
+                                                                        utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_YOUR_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                                    } else {
+                                                                        res.json({
+                                                                            success: false,
+                                                                            error_code: error_message.ERROR_CODE_PAY_PAYMENT_FAILED
+                                                                        });
+                                                                    }
+                                                                }
+                                                            }, (err) => {
+                                                                console.log(err);
+                                                                res.json({
+                                                                    success: false,
+                                                                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                                                });
+                                                            });
+
+                                                        });
+                                                    }
+                                                });
+
+                                            } else {
+                                                trip.is_paid = 1;
+                                                trip.is_pending_payments = 0;
+                                                trip.card_payment = 0;
+                                                trip.save().then(() => {
+                                                    exports.trip_detail_notify(res, trip._id);
+                                                    var email_notification = setting_detail.email_notification;
+                                                    if (email_notification == true) {
+                                                        allemails.sendProviderInvoiceEmail(req, provider, trip, tripservice);
+                                                    }
+                                                    if (trip.is_tip == true) {
+                                                        if (req.body.user_id == undefined && req.body.token == undefined) {
+                                                            utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider_device_type, provider_device_token, push_messages.PUSH_CODE_FOR_PROVIDER_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                            utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_YOUR_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                            //res.json({success: true, message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY, trip: trip, tripservice: tripservice});
+
+                                                        } else {
+                                                            utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, provider_device_type, provider_device_token, push_messages.PUSH_CODE_FOR_PROVIDER_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                            res.json({
+                                                                success: true,
+                                                                message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                                trip: trip,
+                                                                tripservice: tripservice
+                                                            });
+                                                        }
+
+                                                    } else {
+                                                        if (req.body.provider_id != undefined) {
+                                                            res.json({
+                                                                success: true,
+                                                                message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_COMPLETED_SUCCESSFULLY,
+                                                                trip: trip,
+                                                                tripservice: tripservice
+                                                            });
+                                                            utils.sendPushNotification(constant_json.USER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_YOUR_TRIP_END, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                                        } else {
+                                                            res.json({
+                                                                success: false,
+                                                                error_code: error_message.ERROR_CODE_PAY_PAYMENT_FAILED
+                                                            });
+                                                        }
+                                                    }
+                                                }, (err) => {
+                                                    console.log(err);
+                                                    res.json({
+                                                        success: false,
+                                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                                    });
+                                                });
+                                            }
+                                        }
+                                    });
+                                }); 
+                            });
+                        });
+
+                    });
+
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_TRIP_NOT_FOUND});
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            }); ///////// end TRIP
+    //     } else {
+    //         res.json({
+    //             success: false,
+    //             error_code: response.error_code,
+    //             error_description: response.error_description
+    //         });
+    //     }
+    // });
+};
+
+///////////////////GETTRIP STATUS PROVIDER SIDE //////
+exports.providergettripstatus = function (req, res, next) {
+
+    utils.check_request_params(req.body, [{name: 'trip_id', type: 'string'}], function (response) {
+        if (response.success) {
+            var provider_id = req.body.provider_id;
+            var token = req.body.token;
+            var country_phone_code = "";
+            var phone = "";
+            if (provider_id != undefined && token != undefined) {
+                Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+
+                        if (provider.is_trip.length > 0) {
+
+                            Trip.findOne({
+                                _id: {$in: provider.is_trip},
+                                $or: [{current_providers: provider._id},
+                                {confirmed_provider: provider._id}],
+
+                                is_trip_cancelled: 0,
+                                is_trip_cancelled_by_provider: 0
+                            }).then((trip) => {
+                                // console.log(trip)
+                                if (trip) {
+                                    Trip_Service.findOne({_id: trip.trip_service_city_type_id}).then((tripservice) => {
+
+                                        if (tripservice) {
+                                            User.findOne({_id: trip.user_id}).then((user) => {
+
+                                                if (user) {
+                                                    country_phone_code = user.country_phone_code;
+                                                    phone = user.phone;
+                                                }
+
+                                                Citytype.findById(trip.service_type_id).then((citytype_detail) => {
+                                                    Type.findById(citytype_detail.typeid).then((type_detail) => {
+                                                        var waiting_time_start_after_minute = 0;
+                                                        var price_for_waiting_time = 0;
+                                                        var total_wait_time = 0;
+                                                        var provider_arrived_time = trip.provider_arrived_time;
+                                                        if (provider_arrived_time != null) {
+                                                            var end_time = new Date();
+                                                            waiting_time_start_after_minute = tripservice.waiting_time_start_after_minute;
+                                                            price_for_waiting_time = tripservice.price_for_waiting_time;
+                                                            total_wait_time = utils.getTimeDifferenceInSecond(end_time, provider_arrived_time);
+                                                            total_wait_time = total_wait_time - waiting_time_start_after_minute * 60;
+                                                        }
+                                                        if(trip.is_provider_status == 6){
+                                                            var now = new Date();
+                                                            var minutes = utils.getTimeDifferenceInMinute(now, trip.provider_trip_start_time);
+                                                            trip.total_time = minutes;
+                                                            trip.save();
+                                                        }
+
+                                                        var index = user.favourite_providers.findIndex((x)=>(x).toString() == (req.body.provider_id).toString())
+
+                                                        if(index !== -1){
+                                                            trip.is_favourite_provider = true;
+                                                        }
+
+                                                        res.json({
+                                                            success: true,
+                                                            map_pin_image_url: type_detail.map_pin_image_url,
+                                                            message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOU_GET_TRIP_STATUS_SUCCESSFULLY,
+                                                            country_phone_code: country_phone_code,
+                                                            phone: phone,
+                                                            trip: trip,
+                                                            tripservice: tripservice,
+                                                            waiting_time_start_after_minute: waiting_time_start_after_minute,
+                                                            price_for_waiting_time: price_for_waiting_time,
+                                                            total_wait_time: total_wait_time
+                                                        });
+                                                    });
+                                                });
+                                            });
+                                        } else {
+                                            res.json({
+                                                success: false,
+                                                error_code: error_message.ERROR_CODE_NOT_GET_TRIP_STATUS
+                                            });
+                                        }
+                                    });
+                                } else {
+                                    Trip.findOne({
+                                        _id: req.body.trip_id,
+                                        is_trip_cancelled_by_user: 1,
+                                        is_trip_cancelled: 1
+                                    }).then((cancel_trip) => {
+
+                                        if (cancel_trip) {
+                                            res.json({
+                                                success: false,
+                                                error_code: error_message.ERROR_CODE_TRIP_CANCELLED_BY_USER
+                                            });
+                                        } else {
+
+                                            res.json({
+                                                success: false,
+                                                error_code: error_message.ERROR_CODE_NOT_GET_TRIP_STATUS
+                                            });
+                                        }
+
+                                    });
+                                }
+                            }, (err) => {
+                                console.log(err);
+                                res.json({
+                                    success: false,
+                                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                });
+                            });
+
+                        } else {
+                            res.json({success: false, error_code: error_message.ERROR_CODE_NOT_GET_TRIP_STATUS});
+
+                        }
+
+                    }
+                }, (err) => {
+                    console.log(err);
+                    res.json({
+                        success: false,
+                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                    });
+                });
+
+
+            } else {
+
+                Trip.findOne({
+                    _id: req.body.trip_id,
+                    is_trip_cancelled: 0,
+                    is_trip_cancelled_by_provider: 0
+                }).then((trip) => {
+
+                    if (trip) {
+
+                        Trip_Service.findOne({_id: trip.trip_service_city_type_id}).then((tripservice) => {
+
+                            if (tripservice) {
+                                User.findOne({_id: trip.user_id}).then((user) => {
+
+                                    if (user) {
+                                        country_phone_code = user.country_phone_code;
+                                        phone = user.phone;
+                                    }
+                                    Citytype.findById(trip.service_type_id).then((citytype_detail) => {
+                                        Type.findById(citytype_detail.typeid).then((type_detail) => {
+                                            var waiting_time_start_after_minute = 0;
+                                            var price_for_waiting_time = 0;
+                                            var total_wait_time = 0;
+                                            var provider_arrived_time = trip.provider_arrived_time;
+                                            if (provider_arrived_time != null) {
+                                                var end_time = new Date();
+                                                waiting_time_start_after_minute = tripservice.waiting_time_start_after_minute;
+                                                price_for_waiting_time = tripservice.price_for_waiting_time;
+                                                total_wait_time = utils.getTimeDifferenceInSecond(end_time, provider_arrived_time);
+                                                total_wait_time = total_wait_time - waiting_time_start_after_minute * 60;
+                                            }
+
+                                            res.json({
+                                                success: true,
+                                                country_phone_code: country_phone_code,
+                                                phone: phone,
+                                                map_pin_image_url: type_detail.map_pin_image_url,
+                                                message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOU_GET_TRIP_STATUS_SUCCESSFULLY,
+                                                trip: trip,
+                                                waiting_time_start_after_minute: waiting_time_start_after_minute,
+                                                price_for_waiting_time: price_for_waiting_time,
+                                                total_wait_time: total_wait_time
+                                            });
+                                        });
+                                    });
+
+                                });
+
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_NOT_GET_TRIP_STATUS});
+                            }
+                        });
+                    } else {
+
+                        Trip.findOne({_id: req.body.trip_id, is_trip_cancelled_by_user: 1}).then((cancel_trip) => {
+
+                            if (cancel_trip) {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_TRIP_CANCELLED_BY_USER});
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_NOT_GET_TRIP_STATUS});
+                            }
+
+                        });
+                    }
+                }, (err) => {
+                    console.log(err);
+                    res.json({
+                        success: false,
+                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                    });
+                });
+            }
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+//////////////////// user_history //////////////////////
+exports.user_history = function (req, res, next) {
+
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'}], function (response) {
+        if (response.success) {
+            User.findOne({_id: req.body.user_id}).then((user) => {
+                if (user.token != req.body.token) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                } else {
+                    var lookup1 = {
+                        $lookup:
+                            {
+                                from: "providers",
+                                localField: "confirmed_provider",
+                                foreignField: "_id",
+                                as: "provider_detail"
+                            }
+                    };
+                    var unwind1 = {$unwind: "$provider_detail"};
+
+                    var mongoose = require('mongoose');
+                    var Schema = mongoose.Types.ObjectId;
+                    var condition = {$match: {'user_id': {$eq: Schema(req.body.user_id)}}};
+                    var condition1 = {$match: {$or: [{$and: [{is_trip_cancelled: {$eq: 0}}, {is_trip_end: {$eq: 1}}, {is_trip_completed: {$eq: 1}}]}, {is_trip_cancelled_by_user: {$eq: 1}}, {is_trip_cancelled_by_provider: {$eq: 1}}]}};
+
+                    var group = {
+                        $project: {
+                            trip_id: '$_id', unique_id: 1, invoice_number: 1,
+                            current_provider: 1, provider_service_fees: 1,
+                            is_trip_cancelled_by_user: 1,
+                            is_trip_completed: 1,
+                            is_user_rated: 1,
+                            is_provider_rated: 1,
+                            is_trip_cancelled_by_provider: 1,
+                            first_name: '$provider_detail.first_name',
+                            last_name: '$provider_detail.last_name',
+                            picture: '$provider_detail.picture',
+                            total: 1,
+                            unit: 1,
+                            currency: 1,
+                            currencycode: 1,
+                            total_time: 1,
+                            user_create_time: 1,
+                            total_distance: 1,
+                            source_address: 1,
+                            destination_address: 1,
+                            provider_trip_end_time: 1,
+                            timezone: 1
+                        }
+                    };
+
+                    var start_date = req.body.start_date;
+                    var end_date = req.body.end_date;
+                    if (end_date == '' || end_date == undefined) {
+                        end_date = new Date();
+                    } else {
+                        end_date = new Date(end_date);
+                        end_date = end_date.setHours(23, 59, 59, 999);
+                        end_date = new Date(end_date);
+                    }
+
+                    if (start_date == '' || start_date == undefined) {
+                        start_date = new Date(end_date.getTime() - (6 * 24 * 60 * 60 * 1000));
+                        start_date = start_date.setHours(0, 0, 0, 0);
+                        start_date = new Date(start_date);
+                    } else {
+                        start_date = new Date(start_date);
+                        start_date = start_date.setHours(0, 0, 0, 0);
+                        start_date = new Date(start_date);
+                    }
+                    var query1 = {};
+                    query1['created_at'] = {$gte: start_date, $lt: end_date};
+                    var filter = {"$match": query1};
+
+                    Trip.aggregate([condition, condition1, lookup1, unwind1, filter, group]).then((array) => {
+
+                        res.json({success: true, trips: array});
+                    }, (err) => {
+                        console.log(err);
+                        res.json({
+                            success: false,
+                            error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                        });
+                    });
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+}
+
+
+/////////////////////// provider_history ///////////////////////////////////
+exports.provider_history = function (req, res, next) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider.token != req.body.token) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                } else {
+                    var lookup1 = {
+                        $lookup:
+                            {
+                                from: "users",
+                                localField: "user_id",
+                                foreignField: "_id",
+                                as: "user_detail"
+                            }
+                    };
+                    var unwind1 = {$unwind: "$user_detail"};
+
+                    var mongoose = require('mongoose');
+                    var Schema = mongoose.Types.ObjectId;
+
+                    var condition = {$match: {'confirmed_provider': {$eq: Schema(req.body.provider_id)}}};
+                    var condition1 = {$match: {$or: [{$and: [{is_trip_cancelled: {$eq: 0}}, {is_trip_end: {$eq: 1}}]}, {is_cancellation_fee: {$eq: 1}}, {is_trip_cancelled_by_provider: {$eq: 1}}, {is_trip_cancelled_by_user: {$eq: 1}}]}};
+
+                    var group = {
+                        $project: {
+                            trip_id: '$_id', unique_id: 1, invoice_number: 1,
+                            current_provider: 1, provider_service_fees: 1,
+                            is_trip_cancelled_by_user: 1,
+                            is_user_rated: 1,
+                            is_trip_completed: 1,
+                            is_provider_rated: 1,
+                            is_trip_cancelled_by_provider: 1,
+                            first_name: '$user_detail.first_name',
+                            last_name: '$user_detail.last_name',
+                            picture: '$user_detail.picture',
+                            total: 1,
+                            unit: 1,
+                            currency: 1,
+                            currencycode: 1,
+                            total_time: 1,
+                            user_create_time: 1,
+                            total_distance: 1,
+                            source_address: 1,
+                            destination_address: 1,
+                            provider_trip_end_time: 1,
+                            timezone: 1
+                        }
+                    };
+
+                    var start_date = req.body.start_date;
+                    var end_date = req.body.end_date;
+                    if (end_date == '' || end_date == undefined) {
+                        end_date = new Date();
+                    } else {
+                        end_date = new Date(end_date);
+                        end_date = end_date.setHours(23, 59, 59, 999);
+                        end_date = new Date(end_date);
+                    }
+
+                    if (start_date == '' || start_date == undefined) {
+                        start_date = new Date(end_date.getTime() - (6 * 24 * 60 * 60 * 1000));
+                        start_date = start_date.setHours(0, 0, 0, 0);
+                        start_date = new Date(start_date);
+                    } else {
+                        start_date = new Date(start_date);
+                        start_date = start_date.setHours(0, 0, 0, 0);
+                        start_date = new Date(start_date);
+                    }
+                    var query1 = {};
+                    query1['created_at'] = {$gte: start_date, $lt: end_date};
+                    var filter = {"$match": query1};
+
+                    Trip.aggregate([condition, condition1, lookup1, unwind1, filter, group]).then((array) => {
+                        res.json({success: true, trips: array});
+                    }, (err) => {
+                        console.log(err);
+                        res.json({
+                            success: false,
+                            error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                        });
+                    });
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+exports.provider_submit_invoice = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Trip.findOne({_id: req.body.trip_id, is_trip_end: 1}).then((trip) => {
+
+                            if (trip) {
+                                User.findOne({_id: trip.user_id}).then((user) => {
+
+
+                                    trip.is_trip_completed = 1;
+                                    trip.is_provider_invoice_show = 1;
+                                    trip.save();
+                                    provider.completed_request = provider.completed_request + 1;
+                                    provider.is_available = 1;
+                                    provider.is_trip = [];
+                                    provider.save();
+
+                                    if (trip.trip_type == Number(constant_json.TRIP_TYPE_DISPATCHER) || trip.trip_type == Number(constant_json.TRIP_TYPE_HOTEL) || trip.trip_type == Number(constant_json.TRIP_TYPE_PROVIDER)) {
+                                        user.current_trip_id = null;
+                                        user.save();
+
+                                    }
+                                    res.json({success: true});
+                                });
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_YOUR_TRIP_IS_NOT_END});
+                            }
+                        }, (err) => {
+                            console.log(err);
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                            });
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+exports.user_submit_invoice = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            User.findOne({_id: req.body.user_id}).then((user) => {
+                if (user) {
+                    if (req.body.token != null && user.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Trip.findOne({_id: req.body.trip_id, is_trip_end: 1}).then((trip) => {
+
+                            if (trip) {
+                                trip.is_user_invoice_show = 1;
+                                trip.save();
+                                user.completed_request = user.completed_request + 1;
+                                user.current_trip_id = null;
+                                user.save();
+                                res.json({success: true});
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_YOUR_TRIP_IS_NOT_END});
+                            }
+                        });
+                    }
+
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_USER_DETAIL_NOT_FOUND});
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+////////////// PROVIDER RATING SERVICE  //////////////////////////
+
+exports.provider_rating = function (req, res) {
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Trip.findOne({_id: req.body.trip_id, is_trip_end: 1}).then((trip) => {
+                            var is_trip_end = trip.is_trip_end;
+                            if (is_trip_end == 1) {
+
+                                User.findOne({_id: trip.user_id}).then((user) => {
+                                    var rating = req.body.rating;
+                                    var old_rate = user.rate;
+                                    var old_rate_count = user.rate_count;
+                                    var new_rate_counter = (old_rate_count + 1);
+                                    var new_rate = ((old_rate * old_rate_count) + rating) / new_rate_counter;
+                                    user.rate = new_rate;
+                                    user.rate_count++;
+                                    user.save();
+                                    Reviews.findOne({trip_id: trip._id}).then((review) => {
+
+                                        if (!review) {
+
+                                            var review = new Reviews({
+                                                trip_id: trip._id,
+                                                trip_unique_id: trip.unique_id,
+                                                userRating: 0,
+                                                userReview: "",
+                                                providerRating: rating,
+                                                providerReview: req.body.review,
+                                                provider_id: trip.confirmed_provider,
+                                                user_id: trip.user_id
+                                            });
+                                            review.save();
+                                        } else {
+                                            review.providerRating = rating;
+                                            review.providerReview = req.body.review;
+                                            review.save();
+                                        }
+                                    });
+                                    trip.is_user_rated = 1;
+
+                                    trip.save().then(() => {
+                                        res.json({
+                                            success: true,
+                                            message: success_messages.MESSAGE_CODE_FOR_PROVIDER_GIVE_RATING_SUCCESSFULLY
+                                        });
+
+                                    });
+                                });
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_YOUR_TRIP_IS_NOT_END});
+                            }
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+////////////////////// USER  RATING  SERVICE/////////////
+
+exports.user_rating = function (req, res) {
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            User.findOne({_id: req.body.user_id}).then((user) => {
+                if (user) {
+                    if (req.body.token != null && user.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+
+                        Trip.findOneAndUpdate({
+                            _id: req.body.trip_id,
+                            is_trip_end: 1
+                        }, req.body, {new: true}).then((trip) => {
+                            if (trip) {
+                                var is_trip_end = trip.is_trip_end;
+                                if (is_trip_end == 1) {
+                                    Provider.findOne({_id: trip.confirmed_provider}).then((provider) => {
+                                        var rating = req.body.rating;
+                                        var old_rate = provider.rate;
+                                        var old_rate_count = provider.rate_count;
+                                        var new_rate_counter = (old_rate_count + 1);
+                                        var new_rate = ((old_rate * old_rate_count) + rating) / new_rate_counter;
+                                        provider.rate = new_rate;
+                                        provider.rate_count++;
+                                        provider.save();
+                                        Reviews.findOne({trip_id: trip._id}).then((review) => {
+
+                                            if (!review) {
+                                                var reviews = new Reviews({
+                                                    trip_id: trip._id,
+                                                    trip_unique_id: trip.unique_id,
+                                                    userRating: rating,
+                                                    userReview: req.body.review,
+                                                    providerRating: 0,
+                                                    providerReview: "",
+                                                    provider_id: trip.confirmed_provider,
+                                                    user_id: trip.user_id
+                                                });
+                                                reviews.save();
+                                            } else {
+                                                review.userRating = rating;
+                                                review.userReview = req.body.review;
+                                                review.save();
+                                            }
+                                        });
+
+                                        trip.is_provider_rated = 1;
+
+
+                                        trip.save().then(() => {
+
+                                            res.json({
+                                                success: true,
+                                                message: success_messages.MESSAGE_CODE_USER_GIVE_RATING_SUCCESSFULLY
+                                            });
+
+                                        });
+                                    });
+                                } else {
+                                    res.json({success: false, error_code: error_message.ERROR_CODE_YOUR_TRIP_IS_NOT_END});
+                                }
+                            }
+                        }, (err) => {
+                            console.log(err);
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                            });
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_USER_DETAIL_NOT_FOUND});
+
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+/////////// USER TRIP DETAIL ///////////////////
+exports.user_tripdetail = function (req, res, next) {
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            User.findOne({_id: req.body.user_id}).then((users) => {
+                if (users.token != req.body.token) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                } else {
+                    Trip.findOne({_id: req.body.trip_id}).then((trip) => {
+                        if (trip) {
+                            if (trip.is_trip_cancelled == 0 && trip.is_trip_cancelled_by_user == 0 && trip.is_trip_cancelled_by_provider == 0 && trip.is_trip_end == 1) {
+
+                                Trip_Service.findOne({_id: trip.trip_service_city_type_id}).then((tripservice) => {
+                                    if (tripservice) {
+                                        TripLocation.findOne({tripID: trip._id}).then((tripLocation) => {
+
+                                            Provider.findOne({_id: trip.confirmed_provider}).then((provider) => {
+
+                                                res.json({
+                                                    success: true,
+                                                    message: success_messages.MESSAGE_CODE_HISTORY_DETAIL_GET_SUCCESSFULLY,
+                                                    trip: trip,
+                                                    tripservice: tripservice,
+                                                    provider: provider,
+                                                    startTripToEndTripLocations: tripLocation.startTripToEndTripLocations
+                                                });
+                                            });
+                                        });
+
+                                    } else {
+                                        res.json({
+                                            success: false,
+                                            error_code: error_message.ERROR_CODE_TRIP_SERVICE_NOT_FOUND
+                                        });
+
+                                    }
+                                });
+
+                            } else {
+                                res.json({
+                                    success: false,
+                                    error_code: error_message.ERROR_CODE_TRIP_IS_ALREADY_CANCELLED
+                                });
+
+                            }
+                        } else {
+
+                            res.json({success: false, error_code: error_message.ERROR_CODE_YOUR_TRIP_DETAIL_NOT_FOUND});
+
+
+                        }
+                    }, (err) => {
+                        console.log(err);
+                        res.json({
+                            success: false,
+                            error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                        });
+
+                    });
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+///////// PROVIDER TRIP DETAIL  //////////////
+exports.provider_tripdetail = function (req, res, next) {
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider.token != req.body.token) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                } else {
+                    Trip.findOne({_id: req.body.trip_id}).then((trip) => {
+                        if (trip) {
+                            if (trip.is_trip_cancelled == 0 && trip.is_trip_cancelled_by_user == 0 && trip.is_trip_cancelled_by_provider == 0 && trip.is_trip_end == 1) {
+
+                                Trip_Service.findOne({_id: trip.trip_service_city_type_id}).then((tripservice) => {
+                                    if (tripservice) {
+
+                                        TripLocation.findOne({tripID: trip._id}).then((tripLocation) => {
+
+
+                                            User.findOne({_id: trip.user_id}).then((user) => {
+
+                                                res.json({
+                                                    success: true,
+                                                    message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOUR_TRIP_DETAIL_GET_SUCCESSFULLY,
+                                                    trip: trip,
+                                                    tripservice: tripservice,
+                                                    user: user,
+                                                    startTripToEndTripLocations: tripLocation.startTripToEndTripLocations
+                                                });
+                                            });
+                                        });
+
+                                    } else {
+                                        res.json({
+                                            success: false,
+                                            error_code: error_message.ERROR_CODE_TRIP_SERVICE_NOT_FOUND
+                                        });
+
+                                    }
+                                });
+
+                            } else {
+                                res.json({
+                                    success: false,
+                                    error_code: error_message.ERROR_CODE_TRIP_IS_ALREADY_CANCELLED
+                                });
+
+                            }
+                        } else {
+                            res.json({success: false, error_code: error_message.ERROR_CODE_YOUR_TRIP_DETAIL_NOT_FOUND});
+
+                        }
+                    }, (err) => {
+                        console.log(err);
+                        res.json({
+                            success: false,
+                            error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                        });
+                    });
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+// user_invoice //
+exports.user_invoice = function (req, res) {
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            User.findOne({_id: req.body.user_id}).then((user) => {
+                if (user) {
+                    if (req.body.token != null && user.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Trip.findOne({_id: req.body.trip_id}).then((trip) => {
+
+                            if (trip) {
+                                if (trip.is_trip_cancelled == 0 && trip.is_trip_cancelled_by_provider == 0 && trip.is_trip_end == 1) {
+
+                                    Provider.findOne({_id: trip.provider_id}).then((provider) => {
+
+                                        Trip_Service.findOne({_id: trip.trip_service_city_type_id}).then((tripservice) => {
+
+                                            if (!tripservice) {
+                                                res.json({
+                                                    success: false,
+                                                    error_code: error_message.ERROR_CODE_TRIP_SERVICE_NOT_FOUND
+                                                });
+                                            } else {
+                                                var email_notification = setting_detail.email_notification;
+                                                if (email_notification == true) {
+                                                    console.log("mail sent user invoice");
+                                                    allemails.sendUserInvoiceEmail(req, user, provider, trip, tripservice);
+                                                }
+
+                                                res.json({
+                                                    success: true,
+                                                    message: success_messages.MESSAGE_CODE_GET_YOUR_INVOICE_SUCCESSFULLY,
+                                                    trip: trip,
+                                                    tripservice: tripservice,
+                                                    provider_detail: {
+                                                        first_name: provider.first_name,
+                                                        last_name: provider.last_name,
+                                                        picture: provider.picture
+                                                    }
+                                                });
+                                            }
+                                        });
+                                    });
+
+                                } else {
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_TRIP_IS_ALREADY_CANCELLED
+                                    });
+                                }
+                            } else {
+
+                                res.json({
+                                    success: false,
+                                    error_code: error_message.ERROR_CODE_TRIP_NOT_FOUND
+                                });
+
+                            }
+                        }, (err) => {
+                            console.log(err);
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                            });
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_USER_DETAIL_NOT_FOUND});
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+// provider_invoice // 
+exports.provider_invoice = function (req, res) {
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}, {
+        name: 'trip_id',
+        type: 'string'
+    }], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Trip.findOne({_id: req.body.trip_id}).then((trip) => {
+                            if (trip) {
+                                if (trip.is_trip_cancelled == 0 && trip.is_trip_cancelled_by_provider == 0 && trip.is_trip_end == 1) {
+
+                                    Trip_Service.findOne({_id: trip.trip_service_city_type_id}).then((tripservice) => {
+                                        if (!tripservice) {
+                                            res.json({
+                                                success: false,
+                                                error_code: error_message.ERROR_CODE_TRIP_SERVICE_NOT_FOUND
+                                            });
+                                        } else {
+                                            var email_notification = setting_detail.email_notification;
+                                            if (email_notification == true) {
+                                                allemails.sendProviderInvoiceEmail(req, provider, trip, tripservice);
+                                            }
+
+                                            res.json({
+                                                success: true,
+                                                message: success_messages.MESSAGE_CODE_GET_INVOICE_SUCCESSFULLY,
+                                                trip: trip,
+                                                tripservice: tripservice
+                                            });
+
+                                        }
+                                    });
+                                } else {
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_TRIP_IS_ALREADY_CANCELLED
+                                    });
+                                }
+
+                            } else {
+
+                                res.json({success: false, error_code: error_message.ERROR_CODE_TRIP_NOT_FOUND});
+                            }
+                        }, (err) => {
+                            console.log(err);
+                            res.json({
+                                success: false,
+                                error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                            });
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                    success: false,
+                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });

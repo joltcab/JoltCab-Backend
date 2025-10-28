@@ -1,0 +1,258 @@
+═══════════════════════════════════════════════════════════════════════════════
+                    ARQUITECTURA BACKEND COMPLETA - JOLTCAB
+═══════════════════════════════════════════════════════════════════════════════
+
+ARQUITECTURA: MVC (Model-View-Controller)
+FLUJO: CLIENT → MIDDLEWARE → ROUTES → CONTROLLERS → SERVICES/MODELS → DATABASE
+
+───────────────────────────────────────────────────────────────────────────────
+STACK TECNOLÓGICO
+───────────────────────────────────────────────────────────────────────────────
+• Node.js 20.x + Express 4.x
+• PostgreSQL (Neon) - 41 tablas | MongoDB - Settings | Redis - Caché
+• Drizzle ORM + Mongoose
+• Socket.IO 4.x - Real-time
+• Firebase Auth + JWT + Helmet + Rate Limit
+• Stripe + Twilio + Google Maps + OpenAI GPT-4 + AWS S3
+
+───────────────────────────────────────────────────────────────────────────────
+FASE 1: MODELS (49 modelos) - /app/models/
+───────────────────────────────────────────────────────────────────────────────
+USUARIOS Y ROLES (7): user.js, provider.js, admin.js, dispatcher.js, 
+  corporate.js, partner.js, hotel.js
+
+VIAJES (4): trip.js, trip_location.js, trip_service.js, task.js
+
+GEOGRAFÍA (9): country.js, city.js, citytype.js, cityzone.js, redzone_area.js,
+  airport.js, airporttocity.js, citytocity.js, zonevalue.js
+
+PAGOS (8): card.js, wallet_history.js, payment_transaction.js, 
+  transfer_history.js, bank_detail.js, provider_daily_earning.js,
+  provider_weekly_earning.js, partner_weekly_earning.js
+
+DOCUMENTOS (4): documents.js, user_document.js, provider_document.js,
+  partner_vehicle_document.js
+
+MARKETING (2): promo_code.js, user_promo_used.js
+
+CONFIGURACIÓN (7): admin_settings.js, type.js, languages.js, information.js,
+  email_detail.js, sms_detail.js, role.js
+
+SOPORTE (5): support_ticket.js, reviews.js, admin_notification.js,
+  admin_notification_settings.js, emergency_contact_detail.js
+
+ANALÍTICAS (2): provider_daily_analytic.js, activity_log.js
+
+───────────────────────────────────────────────────────────────────────────────
+FASE 2: SERVICES (5 servicios) - /app/services/
+───────────────────────────────────────────────────────────────────────────────
+IA:
+  • ai-client.js - Cliente OpenAI base
+  • ai-dynamic-pricing.js - Pricing dinámico (demanda, clima, tráfico)
+  • ai-driver-matching.js - Matching inteligente (distancia, rating)
+  • ai-support-chatbot.js - Chatbot multiidioma (ES/EN)
+
+PAGOS:
+  • stripe-service.js - Payment Intents, refunds, métodos de pago
+
+───────────────────────────────────────────────────────────────────────────────
+FASE 3: CONTROLLERS (83 controladores)
+───────────────────────────────────────────────────────────────────────────────
+PRINCIPALES (/app/controllers/) - 28 archivos:
+  • Auth: admin.js, users.js, providers.js
+  • Viajes: trip.js, scheduledtrip.js
+  • Geografía: city.js, country.js, citytype.js
+  • Pagos: payments.js, card.js, wallet_history.js, bank_detail.js
+  • Documentos: providerdocument.js, userdocument.js
+  • IA: ai.js, whatsapp.js, cron.js
+  • Comunicación: emails.js, notification_triggers.js, admin_notifications.js
+  • Analíticas: provider_analytics.js, provider_earning.js
+  • Utils: constant.js, utils.js, console.js, emergency_contact_details.js,
+    information.js, referrals-pg.js
+
+POR ROL:
+  • Admin: 45 controladores (/app/admin_controllers/)
+  • User: 5 controladores (/app/user_controllers/)
+  • Provider: 3 controladores (/app/provider_controllers/)
+  • Corporate: 2 controladores (/app/corporate_controllers/)
+
+───────────────────────────────────────────────────────────────────────────────
+FASE 4: ROUTES (79 archivos de rutas)
+───────────────────────────────────────────────────────────────────────────────
+API PRINCIPAL (/app/routes/) - 25 archivos:
+
+IA:
+  POST /api/ai/dynamic-pricing, /api/ai/match-driver, /api/ai/support-chat
+
+WHATSAPP:
+  POST /whatsapp/webhook
+
+AUTH:
+  POST /admin/auth/verify, /admin/login, /admin/logout, /admin/reset-password
+
+USUARIOS:
+  POST /api/users/register, /api/users/login
+  GET /api/users/profile
+  PUT /api/users/profile
+  DELETE /api/users/account
+
+CONDUCTORES:
+  POST /api/providers/register, /api/providers/login
+  PUT /api/providers/location, /api/providers/availability
+  GET /api/providers/earnings, /api/providers/trips
+
+VIAJES:
+  POST /api/trips/create, /api/trips/:id/accept, /api/trips/:id/start,
+       /api/trips/:id/complete, /api/trips/:id/cancel, /api/trips/:id/rate
+  GET /api/trips/:id, /api/trips/:id/location, /api/trips/history
+  POST /api/trips/estimate
+
+VIAJES PROGRAMADOS:
+  POST /api/scheduled-trips
+  GET /api/scheduled-trips
+  DELETE /api/scheduled-trips/:id
+
+GEOGRAFÍA:
+  GET /api/cities, /api/countries, /api/city-types
+  POST /api/cities
+
+PAGOS:
+  POST /api/cards
+  GET /api/cards, /api/wallet/balance, /api/wallet/history
+  POST /api/wallet/add-funds, /api/wallet/transfer
+  DELETE /api/cards/:id
+
+DOCUMENTOS:
+  POST /api/provider-documents, /api/user-documents
+  GET /api/provider-documents
+  PUT /api/provider-documents/:id/approve, /api/provider-documents/:id/reject
+
+SOPORTE:
+  POST /api/support/ticket
+  GET /api/support/tickets, /api/support/faq
+
+NOTIFICACIONES:
+  POST /api/notifications/send
+  GET /api/notifications
+  PUT /api/notifications/:id/read
+
+ANALÍTICAS:
+  GET /api/analytics/providers/:id/daily
+  GET /api/analytics/providers/:id/weekly
+  GET /api/earnings/providers/:id/monthly
+  POST /api/earnings/providers/:id/payout
+
+REFERIDOS:
+  POST /api/referrals/apply
+  GET /api/referrals/history, /api/referrals/earnings
+
+REPORTES:
+  GET /api/reports/trips, /api/reports/earnings
+
+CONFIGURACIÓN:
+  GET /api/settings
+  PUT /api/settings
+
+EMERGENCIA:
+  POST /api/emergency-contacts
+  GET /api/emergency-contacts
+  POST /api/emergency/notify
+
+ROUTES POR ROL:
+  • Admin: 44 archivos (prefijo /admin)
+  • User: 5 archivos (prefijo /user)
+  • Provider: 3 archivos (prefijo /provider)
+  • Corporate: 2 archivos (prefijo /corporate)
+
+───────────────────────────────────────────────────────────────────────────────
+FASE 5: MIDDLEWARE (3 archivos) - /app/middleware/
+───────────────────────────────────────────────────────────────────────────────
+• auth.js: verifyToken(), verifyFirebaseToken(), checkRole(), requireAuth()
+• validation.js: validateTrip(), validateUser(), validatePayment(), sanitizeInput()
+• error-handler.js: handleError(), notFound(), serverError()
+
+───────────────────────────────────────────────────────────────────────────────
+FASE 6: CONFIG (12 archivos) - /config/
+───────────────────────────────────────────────────────────────────────────────
+• config.js - Configuración general
+• mongoose.js - Conexión MongoDB
+• express.js - Body parser, CORS, Helmet, Rate limiting, Session, Compression
+• firebase.js - Firebase Admin SDK
+• stripe.js - Stripe config
+• i18next.js - Internacionalización (ES/EN)
+• env-loader.js - Variables de entorno
+• /firebase/ - Credenciales Firebase
+• /env/ - Archivos por ambiente
+
+───────────────────────────────────────────────────────────────────────────────
+FLUJO DE DATOS - EJEMPLO: CREAR VIAJE
+───────────────────────────────────────────────────────────────────────────────
+1. CLIENT: POST /api/trips/create {pickup, destination, vehicle_type}
+2. MIDDLEWARE: verifyToken() → validateTrip()
+3. ROUTES: router.post('/create', tripController.createTrip)
+4. CONTROLLER: Valida ubicaciones → ai-dynamic-pricing → ai-driver-matching
+5. SERVICES: Calcula precio + Encuentra conductor óptimo
+6. MODELS: trip.js guarda en MongoDB
+7. SOCKET.IO: Notifica conductor y usuario
+8. RESPONSE: {success, trip_id, fare, driver, estimated_time}
+
+───────────────────────────────────────────────────────────────────────────────
+FLUJO REAL-TIME - EJEMPLO: ACTUALIZAR UBICACIÓN
+───────────────────────────────────────────────────────────────────────────────
+1. SOCKET EVENT: socket.emit('update_location', {provider_id, trip_id, lat, lng})
+2. SERVER: socket.on('update_location')
+3. CONTROLLER: update_location_socket() → Calcula distancia/tiempo
+4. MODELS: trip_location.js guarda coordenadas
+5. SOCKET EMIT: io.emit(trip_id, {location, bearing, total_time, total_distance})
+6. CLIENT: Recibe actualización en tiempo real
+
+───────────────────────────────────────────────────────────────────────────────
+ESTRUCTURA DE ARCHIVOS
+───────────────────────────────────────────────────────────────────────────────
+joltcab-backend/
+├── app/
+│   ├── models/ (49)
+│   ├── services/ (5)
+│   ├── controllers/ (28)
+│   ├── admin_controllers/ (45)
+│   ├── user_controllers/ (5)
+│   ├── provider_controllers/ (3)
+│   ├── corporate_controllers/ (2)
+│   ├── routes/ (25)
+│   ├── admin_routes/ (44)
+│   ├── user_routes/ (5)
+│   ├── provider_routes/ (3)
+│   ├── corporate_routes/ (2)
+│   ├── middleware/ (3)
+│   └── helpers/ (1)
+├── config/ (12)
+├── scripts/ (18)
+├── server.js
+└── package.json
+
+───────────────────────────────────────────────────────────────────────────────
+MÉTRICAS
+───────────────────────────────────────────────────────────────────────────────
+• Total Modelos: 49
+• Total Services: 5
+• Total Controllers: 83
+• Total Routes: 79
+• Total Middleware: 3
+• Endpoints API: ~200+
+• Roles: 8 (Admin, User, Provider, Dispatcher, Corporate, Partner, Hotel, Super Admin)
+• Idiomas: 2 (ES, EN)
+• Bases de Datos: 3 (PostgreSQL, MongoDB, Redis)
+
+───────────────────────────────────────────────────────────────────────────────
+CARACTERÍSTICAS CLAVE
+───────────────────────────────────────────────────────────────────────────────
+REAL-TIME: Socket.IO tracking, ubicación en vivo, notificaciones push
+IA: Pricing dinámico, matching conductores, chatbot multiidioma
+PAGOS: Stripe Payment Intents, múltiples métodos, wallet, refunds
+SEGURIDAD: Firebase Auth, JWT, RBAC, 2FA, Helmet, Rate limiting
+MULTIIDIOMA: i18next (ES/EN)
+INTEGRACIONES: WhatsApp, Google Maps, Firebase, Stripe, OpenAI, AWS S3
+
+═══════════════════════════════════════════════════════════════════════════════
+Versión: 2.0.0 | Última Actualización: Octubre 2025
+═══════════════════════════════════════════════════════════════════════════════

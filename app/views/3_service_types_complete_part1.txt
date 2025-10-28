@@ -1,0 +1,1500 @@
+================================================================================
+ARCHIVO: service_type.html
+================================================================================
+
+<%-  include('header.html') %>
+
+    <!-- PAGE CONTENT WRAPPER -->
+    <div class="page-content-wrap">
+
+        <div class="row">
+            <div class="col-md-12">
+
+                <div class="panel panel-default">
+                    <div class="panel-body">
+                        <form class="form-horizontal" role="form" method="post" action="/add_service_form">
+                      <div class="col-md-4" style="text-align: center;">
+                      </div>
+                      <div class="col-md-4" style="text-align: center;">
+                          <button type="submit" class="btn btn-success btn-block"><span class="fa fa-plus"></span><%= config_json.title_add_type %></button>
+                      </div>
+                      <div class="col-md-4" style="text-align: center;">
+                      </div>
+                  </form>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    
+
+    
+
+    <div class="row">
+        <% service_data.forEach(function(data){ %>
+            <div class="col-md-3">
+                <!-- CONTACT ITEM -->
+                <div class="panel panel-default" style="float:left;">
+                    <div class="panel-body profile">
+                        <div class="profile-image">
+
+                            <img src="<%= setting_detail.image_base_url + data.type_image_url %>" style="border:none;border-radius:0px;webkit-border-radius: 0px; height: 65px;" />
+                        </div>
+                        <div class="profile-data">
+                            <div class="profile-data-name">
+                                <%= data.typename %>
+                            </div>
+
+                        </div>
+                        <div class="profile-controls">
+
+
+
+
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="contact-info">
+                            <ul class="list-group border-bottom">
+                                <li class="list-group-item"><b><%= config_json.title_service_type %></b><span class="badge"><%= data.name %></span></li>
+                                <li class="list-group-item"><b><%= config_json.title_is_business %></b><span class="badge"><% if(data.is_business == 1) { %><%= config_json.title_on %>
+                                                            <% } else { %><%= config_json.title_off %></span>
+                                                            <% } %></li>
+                                                            
+                                <li class="list-group-item"><b><%= config_json.default_selected %></b><span class="badge"><% if(data.is_default_selected == true) { %><%= config_json.title_yes %>
+                                                            <% } else { %><%= config_json.title_no %></span>
+                                                            <% } %></li>
+
+                                <li class="list-group-item" style="height:100px">
+                                    <%= data.description %>
+                                </li>
+
+
+                            </ul>
+
+
+                            <form method="post" action="edit_service_form">
+                                <input type="hidden" name="id" value="<%= data._id %>" />
+                                <button type="submit" class="btn btn-primary btn-block" style="text-align:center;width:80px;margin: 0 auto;"><%= config_json.button_edit %></button>
+                            </form>
+
+
+                        </div>
+                    </div>
+                </div>
+                <!-- END CONTACT ITEM -->
+            </div>
+            <% }); %>
+
+    </div>
+    <div class="row">
+
+    </div>
+    </div>
+    </div>
+    <!-- END PAGE CONTENT WRAPPER -->
+    </div>
+    <!-- END PAGE CONTENT -->
+    </div>
+    <!-- END PAGE CONTAINER -->
+
+    <%-  include('footer_list.html') %>
+
+================================================================================
+ARCHIVO: city_type.html
+================================================================================
+
+<%-  include('header.html') %>
+
+<!-- PAGE CONTENT WRAPPER -->
+<div id="content" >
+
+  <div class="page-content-wrap">        
+    <% if(typeof message != 'undefined'){ %>
+      <div class="alert alert-success" role="alert">
+        <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+        <p align="center"> <strong><%= message %></strong></p>
+      </div>
+    <% } %>     
+      <div class="row">
+        <div class="col-md-12">  
+          <div class="panel panel-default">                                
+            <div class="panel-body">
+              <form class="form-horizontal" role="form" method="post" action="/add_city_type_form">
+                <div class="col-md-4" style="text-align: center;">
+                </div>
+                <div class="col-md-4" style="text-align: center;">
+                  <button type="submit" class="btn btn-success btn-block"><span class="fa fa-plus"></span><%= config_json.title_add_city_type %></button>
+                </div>
+                <div class="col-md-4" style="text-align: center;">
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel panel-default">
+            <div class="panel-body">
+              <form class="form-horizontal" role="form" method="post" action="/city_type">
+                <div class="form-group">
+                  <input type="hidden" name="page" id="page" value="0" />   
+
+
+                  <div class="col-md-4">
+                    <div style="text-align: center;">
+                      <label><%= config_json.title_sort %></label>   
+                    </div>
+                    <div class="col-md-6">
+                      <div class="input-group">
+                        <span class="input-group-addon"><span class="glyphicon glyphicon-sort"></span></span>
+                        <select class="form-control select" placeholder="Select to Sort" name="sort_item">
+                          <% if(sort_field == "city_detail.cityname") { %>
+                          <option value='city_detail.cityname' selected="selected"><%= config_json.title_city %></option>
+                          <option value='country_detail.countryname' ><%= config_json.title_country %></option>
+                          <option value='type_detail.typename' ><%= config_json.title_type %></option>
+                          <% } else if(sort_field == "country_detail.countryname") { %>
+                          <option value='city_detail.cityname'><%= config_json.title_city %></option>
+                          <option value='country_detail.countryname' selected="selected"><%= config_json.title_country %></option>
+                          <option value='type_detail.typename' ><%= config_json.title_type %></option>
+                          <% } else if(sort_field == "type_detail.typename") { %>
+                          <option value='city_detail.cityname'><%= config_json.title_city %></option>
+                          <option value='country_detail.countryname' ><%= config_json.title_country %></option>
+                          <option value='type_detail.typename' selected="selected"><%= config_json.title_type %></option>
+
+                          <% } %>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="input-group">
+                        <span class="input-group-addon"><span class="glyphicon glyphicon-sort"></span></span>
+                        <select class="form-control select" placeholder="Select to Sort" name="sort_item">
+                          <% if(sort_order == "1") { %>
+                          <option value="1" selected><%= config_json.sort_asc %></option>
+                          <option value="-1"><%= config_json.sort_desc %></option>
+                          <% } else{ %>
+                          <option value="1" ><%= config_json.sort_asc %></option>
+                          <option value="-1" selected><%= config_json.sort_desc %></option>
+                          <% } %>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div style="text-align: center;">
+                      <label><%= config_json.title_search %></label>   
+                    </div>
+                    <div class="col-md-6">
+                      <div class="input-group">
+                        <span class="input-group-addon"><span class="glyphicon glyphicon-sort"></span></span>
+                        <select class="form-control select" id="sel" placeholder="Select to Sort" name="search_item">
+                          <% if(search_item == "city_detail.cityname") { %>
+                          <option value='city_detail.cityname' selected="selected"><%= config_json.title_city %></option>
+                          <option value='country_detail.countryname'><%= config_json.title_country %></option>
+                          <option value='type_detail.typename'><%= config_json.title_type %></option>
+                          <% } else if(search_item == "country_detail.countryname") {  %>
+                          
+                          <option value='city_detail.cityname'><%= config_json.title_city %></option>
+                          <option value='country_detail.countryname' selected><%= config_json.title_country %></option>
+                          <option value='type_detail.typename'><%= config_json.title_type %></option>
+                          
+                          <% } else {%>
+                          <option value='city_detail.cityname'><%= config_json.title_city %></option>
+                          <option value='country_detail.countryname' ><%= config_json.title_country %></option>
+                          <option value='type_detail.typename' selected><%= config_json.title_type %></option>
+                          <% } %>
+                        </select>
+                      </div> 
+                    </div>
+                    <div class="col-md-6">
+                      <div class="panel panel-default">
+                        <div class="panel-body panel-body-search">
+                          <div class="input-group">
+                            <span class="input-group-addon"><span class="fa fa-search"></span></span>
+                            <input type="text" class="form-control" value="<%= search_value %>" name="search_value" placeholder="Search..."/>
+                          </div>                                                                
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div style="text-align: center;">
+                      <label><%= config_json.title_date_filter %></label>   
+                    </div>
+                    <div class="col-md-12">
+
+                      <div class="btn-group">
+                        <div class="input-group">
+                          <input type="text" class="form-control datepicker" value="<%= filter_start_date %>" placeholder="Start Date" name="start_date" id="start_date" readonly/>
+                          <span class="input-group-addon add-on">-</span>
+                          <input type="text" class="form-control datepicker"  value="<%= filter_end_date %>" placeholder="End Date" name="end_date" id="end_date" readonly/>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+                <div class="col-md-8">
+                  <div class="col-md-12">
+                    <ul class="pagination" >
+
+
+                      <%-  include('paginate_lookup.html') %>
+
+                      
+                    </ul> 
+                  </div> 
+                </div> 
+
+                <div  class="form-group col-md-4" >
+                  <div class="col-md-6">
+                    <button type="submit" id="apply_filter" class="btn btn-primary" style="height: 35px; width: 100%;  "><span><%= config_json.button_apply %></span></button>
+                  </div>
+
+                  <div class="col-md-6">
+        <button class="btn btn-danger pull-right" type="button" style="height: 35px; width: 100%;" onClick ="export_excel()"><i class="fa fa-download"></i><%= config_json.button_export_excel %></button>
+<!--                    <button class="btn btn-danger pull-right" style="height: 35px; width: 100%;" onClick ="$('#customers2').tableExport({type:'excel', escape:'false', ignoreColumn: [7]});"><i class="fa fa-bars"></i> Export Excel</button>
+                  -->
+                  </div>
+                </div>     
+              </form>
+
+
+            </div>
+          </div>
+        </div>
+      </div>
+  
+  <!-- END TIMELINE FILTER -->              
+
+      <div class="row">
+        <div class="col-md-12">
+
+          <div class="panel panel-default">                                
+           <div class="table-responsive">
+            <table class="table text-center" id="customers2" style="margin-bottom:65px;">
+              <thead>
+                <tr>
+                  <th><%= config_json.title_country %></th>
+                  <th><%= config_json.title_country_business %></th>
+                  <th><%= config_json.title_city %></th>
+                  <th><%= config_json.title_city_business %></th>
+                  <th><%= config_json.title_type %></th>
+                  <th><%= config_json.title_type_business %></th>
+                  <th><%= config_json.title_is_business %></th>
+
+                  <th><%= config_json.button_action %></th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <% detail.forEach(function(data){ %>
+                <tr>
+                  <td><%= data.country_detail.countryname %></td>
+                  <td><% if(data.country_detail.isBusiness == 1) { %>
+                    <span class="label label-success"><%= config_json.title_on %></span>
+                    <% } else { %>
+                    <span class="label label-danger"><%= config_json.title_off %></span>
+                    <% } %>
+                  </td>
+                  <td><%= data.city_detail.cityname %></td>
+                  <td><% if(data.city_detail.isBusiness == 1) { %>
+                    <span class="label label-success"><%= config_json.title_on %></span>
+                    <% } else { %>
+                    <span class="label label-danger"><%= config_json.title_off %></span>
+                    <% } %>
+                  </td>
+                  <td><%= data.type_detail.typename %></td>
+                  <td><% if(data.type_detail.is_business == 1) { %>
+                    <span class="label label-success"><%= config_json.title_on %></span>
+                    <% } else { %>
+                    <span class="label label-danger"><%= config_json.title_off %></span>
+                    <% } %>
+                  </td>
+                  <td><% if(data.is_business == 1) { %>
+                    <span class="label label-success"><%= config_json.title_on %></span>
+                    <% } else { %>
+                    <span class="label label-danger"><%= config_json.title_off %></span>
+                    <% } %>
+                  </td>
+
+                  <td>
+                    <div class="btn-group" style="margin-right:15px;">
+                      <a href="#" data-toggle="dropdown" class="btn btn-primary dropdown-toggle"><%= config_json.button_action %> <span class="caret"></span></a>
+                      <ul class="dropdown-menu" role="menu">
+
+                        <!-- <li><form method="post" action="/view_city_type_detail">
+                          <input type="hidden" name="id" value="<%= data._id %>" />
+                          <button type="submit" class="btn btn-default" style="width:100%;" ><%= config_json.button_view_detail %> </button>
+                        </form>
+                      </li> -->
+
+                      <li><form method="post" action="edit_city_type_form">
+                        <input type="hidden" name="id" value="<%= data._id %>" />
+                        <button type="submit" class="btn btn-default" style="width:100%;" ><%= config_json.button_edit %> </button>
+                      </form>
+                    </li>
+                    <li>
+                    </li>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div> 
+</div>
+
+</div>
+</div>                                
+
+</div>
+<!-- PAGE CONTENT WRAPPER -->                                
+</div>    
+<!-- END PAGE CONTENT -->
+<!-- END PAGE CONTAINER -->   
+<script type="text/javascript">
+  $(document).ready(function() {
+
+   $('#start_date').datepicker({
+     format: 'yyyy-mm-dd',
+     endDate: new Date(Date.now())
+
+   }).on("input change", function (e) { 
+    var end_date = $('#start_date').datepicker('getDate');
+    end_date.setDate(end_date.getDate() + 1);
+    $('#end_date').datepicker('setStartDate', end_date);
+    $('.datepicker-dropdown').hide()
+  });
+
+   $('#end_date').datepicker({
+     format: 'yyyy-mm-dd',
+     endDate: new Date(Date.now())
+
+   }).on("input change", function (e) { 
+    var start_date = $('#end_date').datepicker('getDate');
+    start_date.setDate(start_date.getDate() - 1);
+    $('#start_date').datepicker('setEndDate', start_date);
+    $('.datepicker-dropdown').hide()
+  });
+
+   
+ });
+ 
+ 
+ function export_excel(){
+
+            $.ajax({
+                      type: 'POST',
+                      url: '/genetare_city_type_excel',
+                      data: $('.form-horizontal').serialize(),
+                      dataType: "json",
+                      success: function (res) {
+                          window.open(res)
+                      }
+            });
+      }
+ 
+</script>     
+
+<%-  include('footer_list.html') %>
+
+================================================================================
+ARCHIVO: add_type_form.html
+================================================================================
+
+<%-  include('header.html') %>
+
+
+    <!-- PAGE TITLE -->
+    <div class="page-title">
+        <h2><span class="fa fa-cogs"></span> <%= config_json.title_add_type %></h2>
+    </div>
+    <!-- END PAGE TITLE -->
+
+
+    <!-- for edit type form -->
+    <div class="page-content-wrap">
+        <div class="col-md-6 col-sm-8 col-xs-12">
+            <% if(typeof service_data != 'undefined'){ %>
+                <% service_data.forEach(function(data){ %>
+                    <form class="form-horizontal" method="post" action="/update_service_detail" enctype="multipart/form-data">
+                        <div class="panel panel-default">
+                            <div class="panel-body form-group-separated">
+                                <div class="form-group">
+                                    <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_type_name %></label>
+                                    <input type="hidden" class="form-control" name="id" value="<%= data.id %>" />
+                                    <input type="hidden" class="form-control" name="old_img_path" value="<%= data.file %>" />
+                                    <div class="col-md-9 col-xs-7">
+                                        <input type="text" class="form-control" name="typename" id="typename" value="<%= data.typename %>"/>
+                                    </div>
+                                </div>
+
+
+                                <div class="form-group">
+                                    <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_description %></label>
+                                    <div class="col-md-9 col-xs-7">
+                                        <input type="text" class="form-control" name="description" value="<%= data.description %>" />
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="col-md-3 control-label"><%= config_json.title_service_type %></label>
+                                    <div class="col-md-9">
+                                        <select class="form-control select" name="service_type">
+                                            <% type_array.forEach(function(type_data) { %>
+                                                <% if(type_data.id == data.service_type){ %>
+                                                    <option value="<%= type_data.id %>" selected><%= type_data.name %></option>
+                                                <% } else { %>
+                                                    <option value="<%= type_data.id %>"><%= type_data.name %></option>
+                                                <% } %>
+                                            <% }); %>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-group" >
+                                    <label class="col-md-3 control-label"><%= config_json.title_is_business %></label>
+                                        <div class="col-md-9 ">
+                                            <select class="form-control select" id="is_business" name="is_business">
+                                                <% if(data.is_business == "1") { %>
+                                                    <option value="1" selected = "selected"><%= config_json.title_on %></option>
+                                                    <option value="0"><%= config_json.title_off %></option>
+                                                <% } else { %>
+                                                    <option value="1"><%= config_json.title_on %></option>
+                                                    <option value="0" selected = "selected"><%= config_json.title_off %></option>
+                                                <% } %>
+                                            </select>
+                                        </div>
+                                </div>
+
+                                 <div class="form-group">
+                                    <label class="col-md-3 control-label"><%= config_json.default_selected %></label>
+                                    <div class="col-md-9">
+                                        <label class="switch">
+                                            <% if( data.is_default_selected == false ) { %>
+                                                <input type="checkbox" class="switch" value="1" name="is_default_selected" unchecked />
+                                            <% } else{ %>
+                                                <input type="checkbox" class="switch" value="1" name="is_default_selected" checked />
+                                            <% } %>
+                                            <span></span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_type_image %></label>
+                                    <div class="col-md-9 col-xs-7">
+                                        <input type="file" class="btn btn-primary btn-block btn-rounded fileinput" data-filename-placement="inside"  title="Change Type Image" name="file2" id="file2" value="<%= data.type_image_url %>" />
+                                        <br>
+                            <% if( data.type_image_url  == "")
+                            { %>
+                                <img src="default.jpg" alt="Eber" style="height: 60px; width: 120px;" />
+                            <% }
+                            else
+                            { %>
+                                 <img src="<%= setting_detail.image_base_url + data.type_image_url %>" class="img-thumbnail" style="height:70px; width:100px;"/>
+                            <% } %>
+                                    </div>
+                                </div>
+
+
+                                <div class="form-group">
+                                    <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_map_pin_image %></label>
+                                    <div class="col-md-9 col-xs-7">
+                                        <input type="file" class="btn btn-primary btn-block btn-rounded fileinput" data-filename-placement="inside" title="Change Map Pin Image" name="file3" id="map_pin_image" value="<%= data.map_pin_image_url %>" />
+                                        <div id="profile_image_dimention"></div>
+                                        <font>Select image with appropriate aspect ratio <b>0.45:1</b></font>
+                                        <br>
+                            <% if( data.map_pin_image_url  == "")
+                            { %>
+                                <img src="default.jpg" alt="Eber" style="height: 60px; width: 120px;" />
+                            <% }
+                            else
+                            { %>
+                                 <img src="<%= setting_detail.image_base_url + data.map_pin_image_url %>" class="img-thumbnail" style="height:70px; width:100px;"/>
+                            <% } %>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <div class="col-md-12 col-xs-12">
+                                        <button class="btn btn-primary btn-rounded pull-right" id="update" type="submit" name="save" value="save"><%= config_json.button_save %></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                    <% }); %>
+                    <!-- for add type form -->
+                        <% }else{ %>
+                            <form class="form-horizontal" method="post" action="/add_service_detail" enctype="multipart/form-data">
+                                <div class="panel panel-default">
+                                    <div class="panel-body form-group-separated">
+                                        <div class="form-group">
+                                            <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_type_name %></label>
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="text" class="form-control" name="typename" id="typename" data-toggle="modal" />
+
+                                                <div id="type"></div>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_description %></label>
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="text" class="form-control" name="description" id="description" data-toggle="modal" />
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-3 control-label"><%= config_json.title_service_type %></label>
+                                            <div class="col-md-9">
+
+                                                <select class="form-control select" name="service_type" id="service_type">
+                                                <option selected disabled hidden style='display: none'><%= config_json.title_select_type %></option>
+                                                <% type_array.forEach(function(data) { %>
+                                                <option value="<%= data.id %>"><%= data.name %></option>
+                                                <% }); %>
+                                            </select>
+
+
+
+                                            </div>
+
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-3 control-label"><%= config_json.title_is_business %></label>
+                                            <div class="col-md-9">
+                                                <div class="form-group">
+                                                    <select class="form-control select" id="is_business" name="is_business">
+                                                        <option value="1"><%= config_json.title_on %></option>
+                                                        <option value="0"><%= config_json.title_off %></option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+<!-- 
+                                        <div class="form-group">
+                                            <label class="col-md-3 control-label"><%= config_json.is_default_selected %></label>
+                                            <div class="col-md-9">
+                                                <label class="switch">
+                                                    <input type="checkbox" class="switch" value="1" name="is_default_selected" unchecked />
+                                                    <span></span>
+                                                </label>
+                                            </div>
+                                        </div> -->
+                                        <!-- <div class="form-group">
+                                            <label class="col-md-3 control-label"><%= config_json.title_type_priority %>Service Priority</label>
+                                            <div class="col-md-9">
+
+                                                <select class="form-control select" name="priority" id="priority">
+                                                <option selected disabled hidden style='display: none'><%= config_json.title_select_type_priority %>Select Priority</option>
+                                                <option value="0">None</option>
+                                            </select>
+
+
+
+                                            </div>
+
+                                        </div> -->
+                                        <div class="form-group">
+                                            <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_type_image %></label>
+                                            <div class="col-md-9 col-xs-7">
+
+                                                <input type="file" class="btn btn-primary btn-block btn-rounded fileinput" data-filename-placement="inside" title="Upload Type Image" name="file" id="file" />
+                                                <label id="file-error" class="error" for="file"></label>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_map_pin_image %></label>
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="file" class="btn btn-primary btn-block btn-rounded fileinput" data-filename-placement="inside" title="Upload Map Pin Image" name="file1" id="map_pin_image" />
+                                                <font>Image with appropriate aspect ratio <b>0.45:1</b></font>
+                                                <div id="profile_image_dimention"></div>
+                                            </div>
+
+                                        </div>
+
+                                        <div class="form-group">
+                                            <div class="col-md-12 col-xs-12">
+                                                <button class="btn btn-primary btn-rounded pull-right" type="submit" name="submit" id="update" value="submit"><%= config_json.button_submit %></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                            <% } %>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+
+        $.ajax({
+                type: 'POST',
+                url: '/check_type_priority_available',
+                dataType: "json",
+                success: function (res) {
+                    // var res =  JSON.stringify(res);
+                    var used_priority = [];
+                    var append_array = [];
+                    var append_limit = res.length + 1;
+
+                    for(i=0; i<=append_limit; i++)
+                    {
+                        append_array.push(i);
+                        if(res[i])
+                        {
+                            used_priority.push(res[i].priority);
+                        }
+                    }
+
+                    unique_array = append_array.filter(function (current) {
+                        return used_priority.filter(function (current_b) {
+                            return current_b == current
+                        }).length == 0
+                    });
+
+                    unique_array.forEach(function(element) {
+                        $('#priority').append('<option value='+element+'>' + element + '</option>');
+                    });
+
+                    $('#priority').selectpicker('refresh');
+                }
+            });
+
+        $("#addform").validate({
+            rules: {
+                typename: "required",
+                file: "required"
+            },
+            messages:
+                    {
+                        file: 'File must be select.'
+                    }
+        });
+
+        $(".form-horizontal").validate({
+            ignore:[],
+            rules: {
+                typename: "required",
+                file: "required",
+                file1: "required",
+                description: "required",
+                service_type: "required"
+            },
+            messages:
+                    {
+                        file: 'Type Image is required',
+                        file1: 'Map pin is required'
+                    }
+        });
+        ///// check type name is already exist or not ///////////
+        $("#typename").change(function () {
+            var value = this.value;
+            $("#submit").attr("disabled", true);
+
+            $.ajax({
+                type: 'POST',
+                url: '/check_type_available',
+                data: 'typename=' + value,
+                dataType: "json",
+                success: function (res) {
+                    //var res =  JSON.stringify(res);
+                    if (res == 1)
+                    {
+                        $("#submit").attr("disabled", true);
+                        $("#type").html('<font color="red">Type Name Already Used</font>');
+                    } else
+                    {
+                        $("#type").html('');
+                        $("#submit").attr("disabled", false);
+                    }
+                }
+            });
+        });
+var _URL = window.URL || window.webkitURL;
+        $("#map_pin_image").change(function(e) {
+            var file, img;
+            if ((file = this.files[0])) {
+                img = new Image();
+
+                var reader = new FileReader();
+
+                reader.onload = function (e) {
+                    $('#profile_sel_img').attr('src', e.target.result);
+                }
+
+                reader.readAsDataURL(map_pin_image.files[0]);
+
+                img.onload = function(e) {
+                    if(this.width >= (this.height)*45/100 && this.width <= (this.height)*46/100)
+                    {
+                        $("#profile_image_dimention").html('');
+                        $('#update').prop('disabled', false);
+                    }
+                    else
+                    {
+                        $("#profile_image_dimention").html('<font color="red">Select image with appropriate aspect ratio <b>0.45:1</b></font>');
+                        $('#update').prop('disabled', true);
+                    }
+                };
+                img.src = _URL.createObjectURL(file);
+            }
+        });
+        ////////////////////////////
+    });
+    </script>
+    <%-  include('footer_form.html') %>
+
+================================================================================
+ARCHIVO: add_city_type_form.html
+================================================================================
+
+<%-  include('header.html') %>
+<!-- PAGE TITLE -->
+<style type="text/css">
+    .required {
+        color:#f00;
+    }
+</style>
+<!-- END PAGE TITLE -->
+<link href="css/mdtimepicker.css" rel="stylesheet">
+
+<script type='text/javascript' src='js/mdtimepicker.js'></script>
+<!-- PAGE CONTENT WRAPPER -->
+<div class="page-content-wrap">
+
+    <div class="row">
+
+        <!-- for edit city type form -->
+            <% if(typeof city_type_data != 'undefined'){ %>
+            <form class="form-horizontal" method="post" id="update_city_type_detail" action="/update_city_type_detail">
+                <div id="main_div" class="col-md-12">
+                    <div class="panel panel-default tabs">
+                        <ul class="nav nav-tabs" role="tablist">
+                            <li onclick="main_tab(0)" class="active"><a href="#tab-first" role="tab" data-toggle="tab"><%= config_json.button_add_city %></a></li>
+                            <li onclick="main_tab(1)"><a href="#tab-second" role="tab" data-toggle="tab"><%= config_json.zone_to_zone_price %></a></li>
+                            <!-- <li onclick="main_tab(2)"><a href="#tab-third" role="tab" data-toggle="tab"><%= config_json.zone_for_queue %></a></li> -->
+                            <li onclick="main_tab(3)"><a href="#tab-fourth" role="tab" data-toggle="tab"><%= config_json.airport_to_city_price %></a></li>
+                            <li onclick="main_tab(4)"><a href="#tab-fifth" role="tab" data-toggle="tab"><%= config_json.city_to_city_price %></a></li>
+                            <li onclick="main_tab(5)"><a href="#tab-six" role="tab" data-toggle="tab"><%= config_json.car_rental_price %></a></li>
+                            <li onclick="main_tab(6)"><a href="#tab-seven" role="tab" data-toggle="tab"><%= config_json.rich_area_surge %></a></li>
+                        </ul>
+
+                        <input type="hidden" class="form-control" name="id" id="id" value="<%= city_type_data._id %>" />
+                        <div class="panel-body tab-content tab-validate" style="min-height: calc(100vh - 180px);">
+                            <div class="tab-pane active" id="tab-first">
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <input type="hidden" class="form-control" id="cityids" name="cityids" value="<%= city_type_data.cityid %>" />
+                                        <div class="form-group">
+
+                                            <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_country %></label>
+
+                                            <div class="col-md-8 col-xs-7">
+                                                <div class="col-md-8">
+                                                    <input type="text" class="form-control" name="countryid" id="countryid" disabled="true" value="<%= country_data.countryname %>">
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+
+                                        <div class="form-group">
+                                            <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_city %></label>
+
+                                            <div class="col-md-8 col-xs-7">
+                                                <div class="col-md-8">
+                                                    <input type="text" class="form-control" name="cityname" id="cityname" disabled="true" value="<%= city_data.cityname %>">
+                                                    
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_type %></label>
+
+                                            <div class="col-md-8 col-xs-7">
+                                                <div class="col-md-8 ">
+                                                <input type="text" class="form-control" name="typename" id="typename" disabled="true" value="<%= type_data.typename %>">
+                                                    
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        
+
+                                    </div>
+                                </div>
+                                <div class="panel-body">
+
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_max_space %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <input type="text" class="form-control" name="max_space" id="max_space" value="<%= city_type_data.max_space %>" onkeypress="return isNumberKey(event);"
+                                                           />
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_provider_profit %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 c">
+                                                    <input type="text" class="form-control" name="provider_profit" id="provider_profit" value="<%= city_type_data.provider_profit %>"
+                                                           onkeypress="return isNumberKey(event);" />
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_min_fair %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <input type="text" class="form-control" name="min_fare" id="min_fare" value="<%= city_type_data.min_fare %>" onkeypress="return isNumberKey(event);"
+                                                           />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_distance_for_base_price %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <select name="base_price_distance" class="form-control select">
+                                                        <%for (i=0; i<=25; i++) {
+                                                        if (city_type_data.base_price_distance == i) { %>
+                                                        <option value="<%= i %>" selected=""><%= i %></option>
+                                                        <% }else { %>
+                                                        <option value="<%= i %>" ><%= i %></option>
+                                                        <% } %>
+                                                        <% } %>
+                                                    </select>
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_base_price %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <input type="text" class="form-control" name="base_price" id="base_price" value="<%= city_type_data.base_price %>" onkeypress="return isNumberKey(event);"
+                                                           />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_price_per_unit_distance %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <input type="text" class="form-control" name="price_per_unit_distance" id="price_per_unit_distance" value="<%= city_type_data.price_per_unit_distance %>"
+                                                           onkeypress="return isNumberKey(event);" />
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_price_for_total_unit_time %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <input type="text" class="form-control" name="price_for_total_time" id="price_for_total_time" value="<%= city_type_data.price_for_total_time %>"
+                                                           onkeypress="return isNumberKey(event);" />
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_waiting_time_start_after_minute %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <input type="text" class="form-control" name="waiting_time_start_after_minute" id="waiting_time_start_after_minute" value="<%= city_type_data.waiting_time_start_after_minute %>"
+                                                           onkeypress="return isNumberKeyWithoutPoint(event);" />
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_price_for_waiting_time %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <input type="text" class="form-control" name="price_for_waiting_time" id="price_for_waiting_time" value="<%= city_type_data.price_for_waiting_time %>"
+                                                           onkeypress="return isNumberKey(event);" />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group" >
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_is_car_rental_business %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <select class="form-control select" id="is_car_rental_business" name="is_car_rental_business">
+                                                        <% if(city_type_data.is_car_rental_business == "1") { %>
+
+                                                        <option value="1" selected = "selected"><%= config_json.title_on %></option>
+                                                        <option value="0"><%= config_json.title_off %></option>
+                                                        <% } else{ %>
+
+                                                        <option value="1"><%= config_json.title_on %></option>
+                                                        <option value="0" selected = "selected"><%= config_json.title_off %></option>
+                                                        <% } %>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                    <div class="col-md-6">
+                                        
+                                        <div class="form-group" >
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_is_business %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <select class="form-control select" id="is_business" name="is_business">
+                                                        <% if(city_type_data.is_business == "1") { %>
+
+                                                        <option value="1" selected = "selected"><%= config_json.title_on %></option>
+                                                        <option value="0"><%= config_json.title_off %></option>
+                                                        <% } else{ %>
+
+                                                        <option value="1"><%= config_json.title_on %></option>
+                                                        <option value="0" selected = "selected"><%= config_json.title_off %></option>
+                                                        <% } %>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_cancellation_fee %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <input type="text" class="form-control" name="cancellation_fee" id="cancellation_fee" value="<%= city_type_data.cancellation_fee %>"
+                                                           onkeypress="return isNumberKey(event);" />
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_tax %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <input type="text" class="form-control" name="tax" id="tax" value="<%= city_type_data.tax %>" onkeypress="return isNumberKey(event);"
+                                                           />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_user_miscellaneous_fee %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <div class="input-group">
+                                                        <input type="text" class="form-control" onkeypress="return isNumberKey(event);" value="<%= city_type_data.user_miscellaneous_fee %>" name="user_miscellaneous_fee" id="user_miscellaneous_fee" />
+                                                        <span class="input-group-btn">
+                                                            <button class="btn btn-default" type="button" data-toggle="tooltip" data-placement="left" title="" data-original-title="<%=tooltip_json.tooltip_user_miscellaneous_tax %>">?</button>
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_user_tax %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <div class="input-group">
+                                                        <input type="text" class="form-control" onkeypress="return isNumberKey(event);" value="<%= city_type_data.user_tax %>" name="user_tax" id="user_tax" />
+                                                        <span class="input-group-btn">
+                                                            <button class="btn btn-default" type="button" data-toggle="tooltip" data-placement="left" title="" data-original-title="<%=tooltip_json.tooltip_user_tax %>">?</button>
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_provider_miscellaneous_fee %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <div class="input-group">
+                                                        <input type="text" class="form-control" onkeypress="return isNumberKey(event);" value="<%= city_type_data.provider_miscellaneous_fee %>" name="provider_miscellaneous_fee" id="provider_miscellaneous_fee" />
+                                                        <span class="input-group-btn">
+                                                            <button class="btn btn-default" type="button" data-toggle="tooltip" data-placement="left" title="" data-original-title="<%=tooltip_json.tooltip_provider_miscellaneous_tax %>">?</button>
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_provider_tax %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <div class="input-group">
+                                                        <input type="text" class="form-control" onkeypress="return isNumberKey(event);" value="<%= city_type_data.provider_tax %>" name="provider_tax" id="provider_tax" />
+                                                        <span class="input-group-btn">
+                                                            <button class="btn btn-default" type="button" data-toggle="tooltip" data-placement="left" title="" data-original-title="<%=tooltip_json.tooltip_provider_tax %>">?</button>
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group" >
+                                            <label class="col-md-6 col-xs-5 control-label">Is Zone</label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <select class="form-control select" id="is_zone" name="is_zone">
+                                                        <% if(city_type_data.is_zone == "1") { %>
+
+                                                        <option value="1" selected = "selected"><%= config_json.title_on %></option>
+                                                        <option value="0"><%= config_json.title_off %></option>
+                                                        <% } else{ %>
+
+                                                        <option value="1"><%= config_json.title_on %></option>
+                                                        <option value="0" selected = "selected"><%= config_json.title_off %></option>
+                                                        <% } %>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- <div class="form-group" id="zone_multiplier">
+                                            <label class="col-md-6 col-xs-5 control-label">Zone Multiplier</label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <input type="text" class="form-control" name="zone_multiplier" value="<%= city_type_data.zone_multiplier %>" onkeypress="return isNumberKey(event);" />
+                                                </div>
+
+                                            </div>
+                                        </div> -->
+
+                                        <div class="form-group" >
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_is_surge_hours %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9 ">
+                                                    <select class="form-control select" id="is_surge_hours" name="is_surge_hours">
+                                                        <% if(city_type_data.is_surge_hours == "1") { %>
+
+                                                        <option value="1" selected = "selected"><%= config_json.title_on %></option>
+                                                        <option value="0"><%= config_json.title_off %></option>
+                                                        <% } else{ %>
+
+                                                        <option value="1"><%= config_json.title_on %></option>
+                                                        <option value="0" selected = "selected"><%= config_json.title_off %></option>
+                                                        <% } %>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                       <!--  <div class="form-group" id="surge_start_hours">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_surge_time_start %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <select name="surge_start_hour" class="form-control select">
+                                                        <%for (i=0; i<=23; i++) {
+                                                        if (city_type_data.surge_start_hour == i) { %>
+                                                        <option value="<%= i %>" selected=""><%= i %></option>
+                                                        <% }else { %>
+                                                        <option value="<%= i %>" ><%= i %></option>
+                                                        <% } %>
+                                                        <% } %>
+                                                    </select>
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group" id="surge_end_hours">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_surge_time_end %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <select name="surge_end_hour" class="form-control select">
+                                                        <%for (i=0; i<=23; i++) {
+                                                        if (city_type_data.surge_end_hour == i) { %>
+                                                        <option value="<%= i %>" selected=""><%= i %></option>
+                                                        <% }else { %>
+                                                        <option value="<%= i %>" ><%= i %></option>
+                                                        <% } %>
+                                                        <% } %>
+                                                    </select>
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group" id="surge_multipliers">
+                                            <label class="col-md-6 col-xs-5 control-label"><%= config_json.title_surge_multiplier %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="col-md-9">
+                                                    <input type="text" class="form-control" name="surge_multiplier" id="surge_multiplier" value="<%= city_type_data.surge_multiplier %>"
+                                                           onkeypress="return isNumberKey(event);" />
+                                                </div>
+
+                                            </div>
+                                        </div> -->
+
+                                    </div>
+                                </div>
+
+                                <div class="row" style="margin-top: 50px;">
+                                    <!-- <div class="col-md-3">
+                                    </div> -->
+                                    <div class="col-md-12">
+                                        <div class="form-group">
+                                            <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_surge_time %></label>
+
+                                            <div class="col-md-6 col-xs-7">
+                                                <div class="panel panel-default tabs">
+                                                    <ul class="nav nav-tabs" role="tablist">
+                                                        <li><a href="#0" id="tab0" onclick="select_tab(0)" role="tab" data-toggle="tab"><%= config_json.sun %></a></li>
+                                                        <li><a href="#1" role="tab" onclick="select_tab(1)" data-toggle="tab"><%= config_json.mon %></a></li>
+                                                        <li><a href="#2" role="tab" onclick="select_tab(2)" data-toggle="tab"><%= config_json.tue %></a></li>
+                                                        <li><a href="#3" role="tab" onclick="select_tab(3)" data-toggle="tab"><%= config_json.wed %></a></li>
+                                                        <li><a href="#4" role="tab" onclick="select_tab(4)" data-toggle="tab"><%= config_json.thu %></a></li>
+                                                        <li><a href="#5" role="tab" onclick="select_tab(5)" data-toggle="tab"><%= config_json.fri %></a></li>
+                                                        <li><a href="#6" role="tab" onclick="select_tab(6)" data-toggle="tab"><%= config_json.sat %></a></li>
+
+                                                    </ul>
+
+                                                    <div class="panel-body tab-content">
+                                                        <%if(city_type_data.surge_hours){%>
+                                                        <% city_type_data.surge_hours.forEach(function(surge_data){ %>
+                                                            <div class="tab-pane" id="<%=surge_data.day%>">
+                                                                <div class="row">
+                                                                    <div class="form-group">
+                                                                        <label class="col-md-4 control-label text-left"><%= config_json.title_is_surge_hours %></label>
+                                                                        <div class="col-md-4">
+                                                                            <label class="switch">
+                                                                                <% if( surge_data.is_surge == false ) { %>
+                                                                                <input type="checkbox" class="switch" id="switch<%=surge_data.day%>" onchange="change_switch('<%=surge_data.day%>')" name="sms_notification" unchecked />
+                                                                                <% } else{ %>
+                                                                                <input type="checkbox" id="switch<%=surge_data.day%>" onchange="change_switch('<%=surge_data.day%>')" class="switch" name="sms_notification" checked />
+                                                                                <% } %>
+                                                                                <span></span>
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <button type="button" class="btn btn-primary" style="text-align:center;margin: 0 auto;" onclick="add_time()"><span class="fa fa-plus"></span><%= config_json.add_time %></button>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="form-group">
+                                                                        <div class="table-responsive">
+                                                                            <table class="table">
+                                                                                <thead>
+                                                                                    <tr>
+                                                                                        <th><%= config_json.surge_start_time %></th>
+                                                                                        <th><%= config_json.surge_end_time %></th>
+                                                                                        <th><%= config_json.surge_multiplier %></th>
+                                                                                    </tr>
+                                                                                </thead>
+                                                                                <tbody id="day_time<%=surge_data.day%>">
+                                                                                    
+                                                                                </tbody>
+                                                                            </table>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        <% }) %>
+                                                        <% } %>
+                                                        
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                            </div>
+
+                             <div class="tab-pane" id="tab-fourth">
+                                <div class="panel-body">
+                                    <div id="airport_data">
+                                            
+                                </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane" id="tab-fifth">
+                                <div class="panel-body">
+                                    <div id="dest_city">
+                                            
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane" id="tab-seven">
+                                <div class="panel-body">
+                                    <div id="rich_area_surge">
+                                            
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane" id="tab-third">
+                                <div class="panel-body">
+                                    <div class="row">
+                                        
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane" id="tab-second">
+                                <div class="zone_data">
+                                    <div class="panel-heading"><%= config_json.zone_to_zone_price %></div>
+                                    <div class="panel-body">
+                                        <div class="row">
+                                            <div class="col-md-4 form-group"> 
+                                                <div class="form-group"> 
+                                                    <div>
+                                                        <div> 
+                                                            <label><%=config_json.select_zone1%></label>
+                                                        <select class="form-control select" id="zone1" data-live-search="true" name="zone1[]" >  
+                                                            <% city_zone.forEach(function (city_zone_detail) {    %> 
+                                                                <option id="<%= city_zone_detail._id %>" value="<%= city_zone_detail._id %>"><%= city_zone_detail.title %></option>   
+                                                            <% }); %> 
+                                                        </select> 
+                                                        </div> 
+                                                    </div>  
+                                                </div> 
+                                            </div>
+                                            <div class="col-md-4 form-group"> 
+                                                <div class="form-group"> 
+                                                    <div>
+                                                        <div> 
+                                                            <label><%=config_json.select_zone2%></label>
+                                                        <select  class="form-control select" id="zone2" data-live-search="true" name="zone2[]" >  
+                                                            <% city_zone.forEach(function (city_zone_detail) {    %> 
+                                                                <option value="<%= city_zone_detail._id %>"><%= city_zone_detail.title %></option>   
+                                                            <%    });    %> 
+                                                        </select> 
+                                                        </div> 
+                                                    </div>  
+                                                </div> 
+                                            </div>
+                                            <div class="col-md-2 form-group"> 
+                                                <div class="form-group"> 
+                                                    
+                                                    <div> 
+                                                        <label><%= config_json.title_amount %></label> 
+                                                        
+                                                            <input type="text" id="amount" class="form-control" name="amount[]" value=""  /> 
+                                                        
+                                                    </div>
+                                                    <lable id="zone_error" style="color: red;"></lable>
+                                                </div> 
+                                            </div> 
+                                            <div class="col-md-2 form-group"> 
+                                                <button type="button" class="btn btn-primary btn-block" id="plush_button" style="width:80px;margin-top: 22px;"><%= config_json.button_add %></button>
+                                            </div>
+                                        </div>
+                                          <table class="table" id="customre2">               
+                                            <thead>
+                                              <tr>
+                                                <th><%= config_json.title_from %></th>
+                                                <th><%= config_json.title_to %></th>
+                                                <th><%= config_json.title_amount %></th>
+                                                <th></th>
+                                              </tr>
+                                            </thead>
+
+                                            <tbody id="append">                                   
+
+                                              <% zonevalue.forEach(function(data){ %>                                      
+
+                                                  <tr class="demo" id="remove<%= data._id %>">
+                                                    <td><%= data.from_detail.title %></td>
+                                                    <td><%= data.to_detail.title %></td>
+                                                    <td><input type="text" id="amount<%= data._id %>" value="<%= data.amount %>"></td>
+                                                    <td><button type="button" class="btn btn-primary btn-block" onclick="updateentry('<%= data._id %>')" style="float:left;text-align:center;width:80px;margin: 0 auto;"><%= config_json.button_update %></button>
+                                                        <button  type="button" class="btn btn-danger btn-block" onclick="deleteentry('<%= data._id %>')" style="text-align:center;width:80px;margin: 0 auto;"><%= config_json.button_delete %></button>
+
+                                                    </td>
+                                                  </tr>
+
+                                              <% }) %>
+                                            </tbody>
+                                            </table>            
+                                        
+                                        <div class="col-md-12" style="text-align: center;">
+
+                                            
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane" id="tab-six">
+                                <div class="panel-body">
+                                    <button type="button" class="btn btn-primary btn-block" onclick="add_carrental_form()" style="text-align:center;width:120px;margin: 0 auto;"><%= config_json.add_package %></button>
+                                    <div id="car_rental_data">
+                                        <div class="table-responsive" style="padding-bottom: 60px;">
+                                            <table class="table">               
+                                                <thead>
+                                                    <tr>
+                                                        <th><%= config_json.title_package_name %></th>
+                                                        <th><%= config_json.title_distance_for_base_price %></th>
+                                                        <th><%= config_json.title_time_for_base_price %></th>
+                                                        <th><%= config_json.title_base_price %></th>
+                                                        <th><%= config_json.title_price_per_unit_distance %></th>
+                                                        <th><%= config_json.title_price_for_total_unit_time %></th>
+                                                        <th><%= config_json.title_is_business %></th>
+                                                        <th width="15%"><%= config_json.title_is_action %></th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody id="car_rental">
+                                                    <% city_type_data.car_rental_list.forEach(function(car_rental_data){ %>
+                                                        <tr id="new_car_rental<%=car_rental_data._id%>">
+                                                            <td><input class="form-control" type="text" name="carrental_typename" id="carrental_typename<%=car_rental_data._id%>" value="<%=car_rental_data.typename%>"></td>
+                                                            <td><input  onkeypress="return isNumberKey(event);" class="form-control" type="text" name=carrental_"base_price_distance" id="carrental_base_price_distance<%=car_rental_data._id%>" value="<%=car_rental_data.base_price_distance%>"></td>
+                                                            <td><input onkeypress="return isNumberKey(event);" class="form-control" type="text" name="carrental_base_price_time" id="carrental_base_price_time<%=car_rental_data._id%>" value="<%=car_rental_data.base_price_time%>"></td>
+                                                            <td><input onkeypress="return isNumberKey(event);" class="form-control" type="text" name="carrental_base_price" id="carrental_base_price<%=car_rental_data._id%>" value="<%=car_rental_data.base_price%>"></td>
+                                                            <td><input onkeypress="return isNumberKey(event);" class="form-control" type="text" name="carrental_price_per_unit_distance" id="carrental_price_per_unit_distance<%=car_rental_data._id%>" value="<%=car_rental_data.price_per_unit_distance%>"></td>
+                                                            <td><input onkeypress="return isNumberKey(event);" class="form-control" type="text" name="carrental_price_for_total_time" id="carrental_price_for_total_time<%=car_rental_data._id%>" value="<%=car_rental_data.price_for_total_time%>"></td>
+
+
+                                                            <td><select class="form-control select" id="carrental_is_business<%=car_rental_data._id%>" name="carrental_is_business">
+                                                                <% if(car_rental_data.is_business == "1") { %>
+
+                                                                    <option value="1" selected = "selected"><%= config_json.title_on %></option>
+                                                                    <option value="0"><%= config_json.title_off %></option>
+                                                                    <% } else{ %>
+
+                                                                    <option value="1"><%= config_json.title_on %></option>
+                                                                    <option value="0" selected = "selected"><%= config_json.title_off %></option>
+                                                                <% } %>
+                                                                </select>
+                                                            </td>
+
+                                                            <td><button type="button" onclick="update_carrental_data('<%=car_rental_data._id%>')" class="btn btn-primary" style="float:left;text-align:center;"><%= config_json.button_update %></button>
+                                                                <button  type="button" onclick="delete_carrental_data('<%=car_rental_data._id%>')" class="btn btn-danger" style="text-align:center;margin-left:10px; "><%= config_json.button_delete %></button>
+                                                            </td>
+                                                        </tr>   
+                                                    <% }); %>
+                                                    <!-- <tr>
+                                                        <td><input class="form-control" type="text" value="Hourly"></td>
+                                                        <td><input class="form-control" type="text" value="20"></td>
+                                                        <td><input class="form-control" type="text" value="60"></td>
+                                                        <td><input class="form-control" type="text" value="500"></td>
+                                                        <td><input class="form-control" type="text" value="20"></td>
+                                                        <td><input class="form-control" type="text" value="2"></td>
+                                                        <td><select class="form-control select" id="is_car_rental_business" name="is_car_rental_business">
+                                                                <option value="1"><%= config_json.title_on %></option>
+                                                                <option value="0"><%= config_json.title_off %></option>
+                                                            </select>
+                                                        </td>
+
+                                                        <td><button type="button" class="btn btn-primary" style="float:left;text-align:center;margin: 0 auto;"><%= config_json.button_update %></button>
+                                                            <button  type="button" class="btn btn-danger" style="text-align:center;margin: 0 auto;"><%= config_json.button_delete %></button>
+
+                                                        </td>
+                                                    </tr> -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            
+                        </div>
+                        <div id="footer" class="panel-footer">
+                            <button id="submit" type="submit" name="submit" value="submit" class="btn btn-primary btn-block" style="text-align:center;width:80px;margin: 0 auto;"><%= config_json.button_submit %></button>
+                        </div>
+                    </div>
+                </div>
+                <div id="zone_queue" class="col-md-4" style="display: none;">
+                    <div class="panel panel-default tabs">
+                        <div class="panel-heading"><%= config_json.zone_for_queue %></div>
+                        <div class="panel-body tab-content tab-validate" style="min-height: calc(100vh - 180px);">
+                            <!-- <div class="tab-pane active" id="tab-first"> -->
+                                <% city_zone.forEach(function (city_zone_detail){%>
+                                    <div class="col-md-6"> 
+                                        <label class="check">
+                                            <%if(city_type_data.zone_ids && String(city_type_data.zone_ids).indexOf(String(city_zone_detail._id)) == -1){ %>
+                                                <input type="checkbox" id="<%=city_zone_detail.id%>" value="<%=city_zone_detail.id%>" name="zone_ids[]" class="icheckbox"/> <%=city_zone_detail.title%>
+
+                                            <% } else { %>
+                                                <input type="checkbox" id="<%=city_zone_detail.id%>" value="<%=city_zone_detail.id%>" name="zone_ids[]" class="icheckbox" checked/> <%=city_zone_detail.title%>
+                                            <% } %>
+                                        </label>
+                                    </div>
+                                <% }) %>
+                            <!-- </div> -->
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- for add city type form -->
+
+            <% }else{ %>
+
+            <form class="form-horizontal" method="post" id="add_city_type_detail">
+                <div id="main_div" class="col-md-12">
+                    <div class="panel panel-default">
+                        <div class="panel-body">
+
+                            <div class="row">
+
+                                <div class="col-md-12">
+                                    <div class="form-group">
+
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_country %></label>
+
+                                        <div class="col-md-8 col-xs-7">
+                                            <div class="col-md-8">
+                                                <select class="form-control select"  data-live-search="true" name="countryid" id="countryid">
+                                                    <option selected disabled hidden style='display: none'>Select country....</option>
+                                                    <% city_type_data_country.forEach(function(country_data) { %>

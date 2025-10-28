@@ -1,0 +1,120 @@
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="text" class="form-control" name="base_price" id="base_price" value="<%= city_type_data.base_price %>" onkeypress="return isNumberKey(event);"
+                                               disabled="true" />
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+
+                                    <div class="form-group">
+                                        <label class="col-md-6 control-label"><%= config_json.title_price_for_total_unit_time %></label>
+
+                                       <div class="col-md-6">
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="text" class="form-control" name="price_for_total_time" id="price_for_total_time" value="<%= city_type_data.price_for_total_time %>"
+                                                   disabled="true" />
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+
+
+                                    <div class="form-group">
+                                        <label class="col-md-6 control-label"><%= config_json.title_price_for_waiting_time %></label>
+
+                                       <div class="col-md-6">
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="text" class="form-control" name="price_for_waiting_time" id="price_for_waiting_time" value="<%= city_type_data.price_for_waiting_time %>"
+                                                    disabled="true" />
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="col-md-6 control-label"><%= config_json.title_cancellation_fee %></label>
+
+                                       <div class="col-md-6">
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="text" class="form-control" name="cancellation_fee" id="cancellation_fee" value="<%= city_type_data.cancellation_fee %>"
+                                                   disabled="true"/>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="col-md-6 control-label"><%= config_json.title_surge_multiplier %></label>
+
+                                       <div class="col-md-6">
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="text" class="form-control" name="surge_multiplier" id="surge_multiplier" value="<%= city_type_data.surge_multiplier %>"
+                                                    disabled="true" />
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+
+                                    <div class="form-group">
+                                        <label class="col-md-6 control-label"><%= config_json.title_surge_time_end %></label>
+
+                                       <div class="col-md-6">
+                                            <div class="col-md-9 col-xs-7">
+                                                <select name="surge_end_hour" class="form-control" disabled="true">
+	               <%for (i=0; i<=23; i++) {
+	                    if (city_type_data.surge_end_hour == i) { %>
+	                        <option value="<%= i %>" selected=""><%= i %></option>
+	                   <% }else { %>
+	                        <option value="<%= i %>" ><%= i %></option>
+	                        <% } %>
+	                 <% } %>
+	            </select>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+
+                                    <div class="form-group">
+                                        <label class="col-md-6 control-label"><%= config_json.title_max_space %></label>
+
+                                       <div class="col-md-6">
+                                            <div class="col-md-9 col-xs-7">
+                                                <input type="text" class="form-control" name="max_space" id="max_space" value="<%= city_type_data.max_space %>" onkeypress="return isNumberKey(event);"
+                                               disabled="true" />
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+
+
+
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                </form>
+
+
+            </div>
+        </div>
+
+    </div>
+    <!-- END PAGE CONTENT WRAPPER -->
+    </div>
+    <!-- END PAGE CONTENT -->
+    </div>
+    <!-- END PAGE CONTAINER -->
+
+
+    
+    <%-  include('footer_form.html') %>
+

@@ -1,0 +1,2500 @@
+                    }
+        };
+        var unwind = {$unwind: "$user_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+
+        if (search_item == "user_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else if (search_item == "provider_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['provider_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['provider_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else {
+            var search = {"$match": {search_item: {$regex: new RegExp(value, 'i')}}};
+        }
+
+        var filter = {"$match": {}};
+        filter["$match"]['created_at'] = {$gte: start_date, $lt: end_date};
+
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+
+        var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+
+        var skip = {};
+        skip["$skip"] = page * number_of_rec;
+
+        var limit = {};
+        limit["$limit"] = number_of_rec;
+        var mongoose = require('mongoose');
+        var Schema = mongoose.Types.ObjectId;
+
+        var condition = {$match: {'is_schedule_trip': {$eq: true}}};
+        var condition1 = {$match: {'is_trip_cancelled': {$eq: 0}}};
+        var condition2 = {$match: {'is_trip_completed': {$eq: 0}}};
+        var condition3 = {$match: {'is_trip_end': {$eq: 0}}};
+        var condition4 = {$match: {'provider_id': {$eq: null}}};
+        var condition5 = {$match: {'current_provider': {$eq: null}}};
+        var hotel_type_condition = {$match: {'user_type_id': {$eq: Schema(req.session.hotel._id)}}};
+
+        Trip.aggregate([filter, condition, condition1, condition2, condition3, condition4, condition5, hotel_type_condition, lookup, unwind, search, count]).then((array) => {
+
+            if (array.length == 0) {
+                res.render('hotel_future_request_list', {detail: array, 'current_page': 1, 'pages': 0, 'next': 1, 'pre': 0, moment: moment});
+            } else {
+                var pages = Math.ceil(array[0].total / number_of_rec);
+                Trip.aggregate([filter, condition, condition1, condition2, condition3, condition4, condition5, hotel_type_condition, lookup, unwind, search, sort, skip, limit]).then((array) => {
+
+                    res.render('hotel_future_request_list', {detail: array, 'current_page': page, 'pages': pages, 'next': next, 'pre': pre, moment: moment});
+
+                });
+            }
+        });
+    }
+}
+
+exports.hotel_request = function (req, res) {
+
+    if (typeof req.session.hotel == 'undefined') {
+
+        res.redirect('/hotel_login');
+
+    } else {
+        var j = 1;
+        var array = [];
+        if (req.body.page == undefined) {
+            page = 0;
+            next = 1;
+            pre = 0;
+        } else {
+            page = req.body.page;
+            next = parseInt(req.body.page) + 1;
+            pre = req.body.page - 1;
+        }
+
+        if (req.body.search_item == undefined) {
+            var request = req.path.split('/')[1];
+            search_item = 'user_detail.first_name';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'unique_id';
+            filter_start_date = '';
+            filter_end_date = '';
+
+        } else {
+            var request = req.body.request;
+            var item = req.body.search_item;
+            var value = req.body.search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+            value = new RegExp(value, 'i');
+
+            var field = req.body.sort_item[0];
+            var order = req.body.sort_item[1];
+
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            search_item = req.body.search_item
+            search_value = req.body.search_value;
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+
+        }
+
+        if (req.body.start_date == '' || req.body.end_date == '') {
+            if (req.body.start_date == '' && req.body.end_date == '') {
+                var date = new Date(Date.now());
+                date = date.setHours(0, 0, 0, 0);
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            } else if (req.body.start_date == '') {
+                start_date = new Date(0);
+                var end_date = req.body.end_date;
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            } else {
+                var start_date = req.body.start_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(Date.now());
+            }
+        } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+            start_date = new Date(0);
+            end_date = new Date(Date.now());
+        } else {
+            var start_date = req.body.start_date;
+            var end_date = req.body.end_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        }
+
+        var number_of_rec = 10;
+
+        var lookup = {
+            $lookup:
+                    {
+                        from: "users",
+                        localField: "user_id",
+                        foreignField: "_id",
+                        as: "user_detail"
+                    }
+        };
+        var unwind = {$unwind: "$user_detail"};
+
+        var lookup1 = {
+            $lookup:
+                    {
+                        from: "providers",
+                        localField: "provider_id",
+                        foreignField: "_id",
+                        as: "provider_detail"
+                    }
+        };
+
+        var unwind1 = {$unwind: "$provider_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+
+        if (search_item == "user_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else if (search_item == "provider_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['provider_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['provider_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else {
+            var search = {"$match": {search_item: {$regex: new RegExp(value, 'i')}}};
+        }
+
+        var filter = {"$match": {}};
+        filter["$match"]['created_at'] = {$gte: start_date, $lt: end_date};
+
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+
+        var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+
+        var skip = {};
+        skip["$skip"] = page * number_of_rec;
+
+        var limit = {};
+        limit["$limit"] = number_of_rec;
+        var mongoose = require('mongoose');
+        var Schema = mongoose.Types.ObjectId;
+
+
+        var condition = {$match: {'user_type_id': {$eq: Schema(req.session.hotel._id)}}};
+
+        Trip.aggregate([filter, condition, lookup, unwind, lookup1, search, count]).then((array) => {
+
+            if (array.length == 0) {
+                res.render('hotel_request_list', {detail: array, 'current_page': 1, 'pages': 0, 'next': 1, 'pre': 0, moment: moment});
+            } else {
+                var pages = Math.ceil(array[0].total / number_of_rec);
+                Trip.aggregate([filter, condition, lookup, unwind, lookup1, search, sort, skip, limit]).then((array) => {
+
+                    res.render('hotel_request_list', {detail: array, 'current_page': page, 'pages': pages, 'next': next, 'pre': pre, moment: moment});
+
+                });
+            }
+        });
+    }
+};
+
+exports.hotel_trip_map = function (req, res, next) {
+
+    if (typeof req.session.hotel == 'undefined') {
+
+        res.redirect('/hotel_login');
+    } else {
+        var id = req.body.id;
+        var user_name = req.body.u_name;
+        var provider_name = req.body.pr_name;
+        var query = {};
+        query['tripID'] = id;
+
+        Trip.findById(id).then((trips) => {
+            Trip_Location.findOne(query).then((locations) => {
+                var url = "https://maps.googleapis.com/maps/api/js?key=" + setting_detail.web_app_google_key + "&libraries=places&callback=initialize"
+                if (!locations) {
+                    res.render('hotel_trip_map', {'data': trips, 'url': url, 'user_name': user_name, 'provider_name': provider_name, 'moment': moment});
+                } else {
+                    res.render('hotel_trip_map', {'data': trips, 'url': url, 'trip_path_data': locations, 'user_name': user_name, 'provider_name': provider_name, 'moment': moment});
+                }
+            });
+            
+        });
+    }
+};
+
+exports.mail_notification = function (to, sub, text, html) {
+
+    var email = setting_detail.email;
+    var password = setting_detail.password;
+    var transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+            user: email, // Your email id
+            pass: password // Your password
+        }
+    });
+
+    var mailOptions = {// sender address
+        //from: from ,
+        to: to, // list of receivers
+        subject: sub, // Subject line
+        text: text, //, /// plaintext body
+        html: html
+
+    }
+
+    transporter.sendMail(mailOptions, function (error, info) {
+        if (error) {
+            console.error(error);
+        } else {
+
+        }
+        ;
+    });
+};
+
+
+
+exports.genetare_hotel_request_excel = function (req, res) {
+
+    if (typeof req.session.hotel == 'undefined') {
+
+        res.redirect('/hotel_login');
+
+    } else {
+        var j = 1;
+        var array = [];
+        if (req.body.page == undefined) {
+            page = 0;
+            next = 1;
+            pre = 0;
+        } else {
+            page = req.body.page;
+            next = parseInt(req.body.page) + 1;
+            pre = req.body.page - 1;
+        }
+
+        if (req.body.search_item == undefined) {
+            var request = req.path.split('/')[1];
+            search_item = 'user_detail.first_name';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'unique_id';
+            filter_start_date = '';
+            filter_end_date = '';
+
+        } else {
+            var request = req.body.request;
+            var item = req.body.search_item;
+            var value = req.body.search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+            value = new RegExp(value, 'i');
+
+            var field = req.body.sort_item[0];
+            var order = req.body.sort_item[1];
+
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            search_item = req.body.search_item
+            search_value = req.body.search_value;
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+
+        }
+
+        if (req.body.start_date == '' || req.body.end_date == '') {
+            if (req.body.start_date == '' && req.body.end_date == '') {
+                var date = new Date(Date.now());
+                date = date.setHours(0, 0, 0, 0);
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            } else if (req.body.start_date == '') {
+                start_date = new Date(0);
+                var end_date = req.body.end_date;
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            } else {
+                var start_date = req.body.start_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(Date.now());
+            }
+        } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+            start_date = new Date(0);
+            end_date = new Date(Date.now());
+        } else {
+            var start_date = req.body.start_date;
+            var end_date = req.body.end_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        }
+
+        var number_of_rec = 10;
+
+        var lookup = {
+            $lookup:
+                    {
+                        from: "users",
+                        localField: "user_id",
+                        foreignField: "_id",
+                        as: "user_detail"
+                    }
+        };
+        var unwind = {$unwind: "$user_detail"};
+
+        var lookup1 = {
+            $lookup:
+                    {
+                        from: "providers",
+                        localField: "provider_id",
+                        foreignField: "_id",
+                        as: "provider_detail"
+                    }
+        };
+
+        var unwind1 = {$unwind: "$provider_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+
+        if (search_item == "user_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else if (search_item == "provider_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['provider_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['provider_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else {
+            var search = {"$match": {search_item: {$regex: new RegExp(value, 'i')}}};
+        }
+
+        var filter = {"$match": {}};
+        filter["$match"]['created_at'] = {$gte: start_date, $lt: end_date};
+
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+
+        var mongoose = require('mongoose');
+        var Schema = mongoose.Types.ObjectId;
+        var condition = {$match: {'user_type_id': {$eq: Schema(req.session.hotel._id)}}};
+
+        Trip.aggregate([filter, condition, lookup, unwind, lookup1, search, sort]).then((array) => { 
+
+            var date = new Date()
+            var time = date.getTime()
+            var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_hotel_request.xlsx');
+            var sheet1 = workbook.createSheet('sheet1', 10, array.length + 1);
+
+            sheet1.set(1, 1, config_json.title_id);
+            sheet1.set(2, 1, config_json.title_user_id);
+            sheet1.set(3, 1, config_json.title_user);
+            sheet1.set(4, 1, config_json.title_provider_id);
+            sheet1.set(5, 1, config_json.title_provider);
+            sheet1.set(6, 1, config_json.title_date);
+            sheet1.set(7, 1, config_json.title_status);
+            sheet1.set(8, 1, config_json.title_amount);
+            sheet1.set(9, 1, config_json.title_payment);
+            sheet1.set(10, 1,config_json.title_payment_status);
+
+            array.forEach(function (data, index) {
+
+                sheet1.set(1, index + 2, data.unique_id);
+                sheet1.set(2, index + 2, data.user_detail.unique_id);
+                sheet1.set(3, index + 2, data.user_detail.first_name + ' ' + data.user_detail.last_name);
+                if (data.provider_detail.length > 0) {
+                    sheet1.set(4, index + 2, data.provider_detail[0].unique_id);
+                    sheet1.set(5, index + 2, data.provider_detail[0].first_name + ' ' + data.provider_detail[0].last_name);
+                }
+                sheet1.set(6, index + 2, moment(data.created_at).format("DD MMM 'YY") + ' ' + moment(data.created_at).format("hh:mm a"));
+
+
+
+                if (data.is_trip_cancelled == 1) {
+                    if (data.is_trip_cancelled_by_provider == 1) {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled_by_provider);
+
+                    } else if (data.is_trip_cancelled_by_user == 1) {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled_by_user);
+                    } else {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled);
+
+                    }
+                } else {
+
+                    if (data.is_provider_status == 2) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_coming);
+
+                    } else if (data.is_provider_status == 4) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_arrived);
+
+                    } else if (data.is_provider_status == 6) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_started);
+
+                    } else if (data.is_provider_status == 9) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_completed);
+
+                    } else if (data.is_provider_status == 1 || data.is_provider_status == 0) {
+                        if (data.is_provider_accepted == 1) {
+                            sheet1.set(7, index + 2, config_json.title_trip_status_accepted);
+                        } else {
+                            sheet1.set(7, index + 2, config_json.title_trip_status_waiting);
+
+                        }
+                    }
+                }
+
+
+                sheet1.set(8, index + 2, data.total);
+
+                if (data.payment_mode == 1) {
+                    sheet1.set(9, index + 2, config_json.title_pay_by_cash);
+                } else {
+                    sheet1.set(9, index + 2, config_json.title_pay_by_card);
+                }
+
+                if (data.is_pending_payments == 1) {
+
+                    sheet1.set(10, index + 2, config_json.title_pending);
+                } else {
+
+                    if (data.is_paid == 1) {
+                        sheet1.set(10, index + 2, config_json.title_paid);
+                    } else {
+                        sheet1.set(10, index + 2, config_json.title_not_paid);
+                    }
+                }
+
+
+
+                if (index == array.length - 1) {
+                    workbook.save(function (err) {
+                        if (err)
+                        {
+                            workbook.cancel();
+                        } else {
+                            var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_hotel_request.xlsx"
+                            res.json(url);
+                            setTimeout(function () {
+                                fs.unlink('data/xlsheet/' + time + '_hotel_request.xlsx', function (err, file) {
+                                });
+                            }, 10000)
+                        }
+                    });
+                }
+
+            })
+
+        });
+    }
+};
+
+
+exports.genetare_hotel_future_request_excel = function (req, res) {
+
+    if (typeof req.session.hotel == 'undefined') {
+
+        res.redirect('/hotel_login');
+
+    } else {
+        var j = 1;
+        var array = [];
+        if (req.body.page == undefined) {
+            page = 0;
+            next = 1;
+            pre = 0;
+        } else {
+            page = req.body.page;
+            next = parseInt(req.body.page) + 1;
+            pre = req.body.page - 1;
+        }
+
+        if (req.body.search_item == undefined) {
+            var request = req.path.split('/')[1];
+            search_item = 'user_detail.first_name';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'unique_id';
+            filter_start_date = '';
+            filter_end_date = '';
+
+        } else {
+            var request = req.body.request;
+            var item = req.body.search_item;
+            var value = req.body.search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+            value = new RegExp(value, 'i');
+
+            var field = req.body.sort_item[0];
+            var order = req.body.sort_item[1];
+
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            search_item = req.body.search_item
+            search_value = req.body.search_value;
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+
+        }
+
+        if (req.body.start_date == '' || req.body.end_date == '') {
+            if (req.body.start_date == '' && req.body.end_date == '') {
+                var date = new Date(Date.now());
+                date = date.setHours(0, 0, 0, 0);
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            } else if (req.body.start_date == '') {
+                start_date = new Date(0);
+                var end_date = req.body.end_date;
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            } else {
+                var start_date = req.body.start_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(Date.now());
+            }
+        } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+            start_date = new Date(0);
+            end_date = new Date(Date.now());
+        } else {
+            var start_date = req.body.start_date;
+            var end_date = req.body.end_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        }
+
+        var number_of_rec = 10;
+
+        var lookup = {
+            $lookup:
+                    {
+                        from: "users",
+                        localField: "user_id",
+                        foreignField: "_id",
+                        as: "user_detail"
+                    }
+        };
+        var unwind = {$unwind: "$user_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+
+        if (search_item == "user_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else if (search_item == "provider_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['provider_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['provider_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else {
+            var search = {"$match": {search_item: {$regex: new RegExp(value, 'i')}}};
+        }
+
+        var filter = {"$match": {}};
+        filter["$match"]['created_at'] = {$gte: start_date, $lt: end_date};
+
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+
+
+        var mongoose = require('mongoose');
+        var Schema = mongoose.Types.ObjectId;
+
+        var condition = {$match: {'is_schedule_trip': {$eq: true}}};
+        var condition1 = {$match: {'is_trip_cancelled': {$eq: 0}}};
+        var condition2 = {$match: {'is_trip_completed': {$eq: 0}}};
+        var condition3 = {$match: {'is_trip_end': {$eq: 0}}};
+        var condition4 = {$match: {'provider_id': {$eq: null}}};
+        var condition5 = {$match: {'current_provider': {$eq: null}}};
+        var hotel_type_condition = {$match: {'user_type_id': {$eq: Schema(req.session.hotel._id)}}};
+
+        Trip.aggregate([filter, condition, condition1, condition2, condition3, condition4, condition5, hotel_type_condition, lookup, unwind, search, sort]).then((array) => {
+
+            var date = new Date();
+            var time = date.getTime();
+            var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_hotel_schedule_trip.xlsx');
+
+            var sheet1 = workbook.createSheet('sheet1', 10, array.length + 1);
+
+            sheet1.set(1, 1, "ID");
+            sheet1.set(2, 1, "USER");
+            sheet1.set(3, 1, "PICKUP ADDRESS");
+            sheet1.set(4, 1, "DESTINATION ADDRESS");
+            sheet1.set(5, 1, "TIME ZONE");
+            sheet1.set(6, 1, "REQUEST CREATION TIME");
+            sheet1.set(7, 1, "STATUS");
+            sheet1.set(8, 1, "PAYMENT");
+
+            array.forEach(function (data, index) {
+
+                sheet1.set(1, index + 2, data.unique_id);
+                sheet1.set(2, index + 2, data.user_detail.first_name + ' ' + data.user_detail.last_name);
+                sheet1.set(3, index + 2, data.source_address);
+                sheet1.set(4, index + 2, data.destination_address);
+                sheet1.set(5, index + 2, data.timezone);
+                sheet1.set(6, index + 2, moment(data.created_at).format("DD MMM 'YY") + ' ' + moment(data.created_at).format("hh:mm a"));
+
+                if (data.is_trip_created == 1) {
+                    sheet1.set(7, index + 2, "Created");
+                } else {
+                    sheet1.set(7, index + 2, "Pending");
+                }
+
+                if (data.payment_mode == 1) {
+                    sheet1.set(8, index + 2, config_json.title_pay_by_cash);
+                } else {
+                    sheet1.set(8, index + 2, config_json.title_pay_by_card);
+                }
+
+                if (index == array.length - 1) {
+                    workbook.save(function (err) {
+                        if (err)
+                        {
+                            workbook.cancel();
+                        } else {
+                            var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_hotel_schedule_trip.xlsx"
+                            res.json(url);
+                            setTimeout(function () {
+                                fs.unlink('data/xlsheet/' + time + '_hotel_schedule_trip.xlsx', function (err, file) {
+                                });
+                            }, 10000)
+                        }
+                    });
+                }
+
+            })
+
+
+        });
+
+    }
+}
+
+================================================================================
+ARCHIVO: admin_controllers/information.js
+================================================================================
+
+var utils = require('../controllers/utils');
+var admins = require('mongoose').model('admin');
+var multer = require('multer');
+var bodyparser = require('body-parser');
+var cookieparser = require('cookie-parser');
+var nodemailer = require('nodemailer');
+var twilio = require('twilio');
+var randomstring = require("randomstring");
+var Settings = require('mongoose').model('settings');
+var Country = require('mongoose').model('country');
+var City = require('mongoose').model('city');
+var moment = require('moment');
+var array = [];
+var Card = require('mongoose').model('card');
+
+
+exports.information = function (req, res, next) {
+    var Information = require('mongoose').model('information');
+    if (typeof req.session.userid != "undefined") {
+        Information.find({}, function (err, info) {
+            if (err) {
+                //console.log(err);
+            } else {
+                res.render('information', {info_data: info});
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+exports.add_info_form = function (req, res, next) {
+    if (typeof req.session.userid != "undefined") {
+        res.render('add_info_form');
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.add_info_detail = function (req, res, next) {
+    var Information = require('mongoose').model('information');
+    if (typeof req.session.userid != "undefined") {
+        ////////////// FOR FILE UPLOAD /////////////////////////////////////////////////////////////////////
+        var fs = require('fs');
+        var bf = new Buffer(100000);
+        var http = require('http');
+
+        var filename = req.file.originalname;
+        var file_name = filename.split('.');
+        var file_name_only = file_name[0];
+        var file_extention_only = file_name[1];
+        var file_new_name = file_name_only + Date.now() + '.' + file_extention_only;
+
+        var file_tmp_path = req.file.path;
+        var file_new_path = './public/uploads/' + file_new_name;
+
+        fs.readFile(file_tmp_path, bf, 0, function (err, data) {
+            fs.writeFile(file_new_path, data, function (err) {
+                if (err) {
+                    //console.log(err);
+                } else {
+                    response = {
+                        message: 'File uploaded successfully',
+                        filename: req.file.originalname
+                    };
+                    //console.log('file uploaded successfully');
+                }
+            });
+        });
+
+        //////////////////////////////////////////////////////////////////////////////////////////////
+        var file_upload_path = '/uploads/' + file_new_name;
+        var file_upload_url = req.protocol + '://' + req.get('host') + file_upload_path;
+
+        var add_info = new Information({
+            title: req.body.title,
+            file: file_upload_url,
+            description: req.body.description
+        });
+
+        add_info.save(function (err) {
+            if (err) {
+                //console.log(err);
+                res.end();
+            } else {
+                Information.find({}, function (err, info) {
+                    if (err) {
+                        //console.log(err);
+                    } else {
+                        res.render('information', {info_data: info});
+                    }
+                });
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.edit_info_form = function (req, res, next) {
+
+    var Information = require('mongoose').model('information');
+
+    if (typeof req.session.userid != 'undefined') {
+        var id = req.query.id;
+        query = {};
+        query['_id'] = id
+
+
+        Information.find(query, function (err, info) {
+            if (err) {
+                //console.log(err);
+            } else {
+                res.render('add_info_form', {info_data: info});
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+
+};
+
+
+exports.update_info_detail = function (req, res, next) {
+    var Information = require('mongoose').model('information');
+    var id = req.body.id;
+    var file = req.file;
+    var old_img_path = req.body.old_img_path;
+    var old_file_name = old_img_path.split('/');
+    if (typeof req.session.userid != "undefined") {
+        if (typeof (file) != 'undefined') {
+            ///// remove old file /////
+            var fs = require('fs');
+            var bf = new Buffer(100000);
+            var http = require('http');
+
+            var old_file_path = './public/uploads/' + old_file_name[4];
+
+            fs.unlink(old_file_path, function (err, file) {
+                if (err) {
+                    //console.log(err);
+                } else {
+                    //console.log('successfully remove image');
+                }
+            });
+            ///////////////////////////
+
+            ///// for differentiate file name and extention for rename uploaded file /////
+            var filename = req.file.originalname;
+            var file_name = filename.split('.');
+            var file_name_only = file_name[0];
+            var file_extention_only = file_name[1];
+            var file_new_name = file_name_only + Date.now() + '.' + file_extention_only;
+            ///////////////////////////////////////////////
+
+
+
+            ///// for file read and write it at destination folder /////
+            var file_tmp_path = req.file.path;
+            var file_new_path = './public/uploads/' + file_new_name;
+
+            fs.readFile(file_tmp_path, bf, 0, function (err, data) {
+                fs.writeFile(file_new_path, data, function (err) {
+                    if (err) {
+                        //console.log(err);
+                    } else {
+                        response = {
+                            message: 'File uploaded successfully',
+                            filename: req.file.originalname
+                        };
+                    }
+                });
+            });
+            ////////////////////////////////////////////////////////////
+
+            var file_upload_path = '/uploads/' + file_new_name;
+            var file_upload_url = req.protocol + '://' + req.get('host') + file_upload_path;
+            req.body.file = file_upload_url;
+        }
+
+        Information.findByIdAndUpdate(id, req.body, function (err, info) {
+            if (err) {
+                //console.log(err);
+            } else {
+                Information.find({}, function (err, info, next) {
+                    if (err) {
+                        //console.log(err);
+                    } else {
+                        res.render('information', {info_data: info, message: 'Add information page'});
+                    }
+                });
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.info_search = function (req, res, next) {
+
+    var Information = require('mongoose').model('information');
+    var item = req.body.search_item;
+    var value = req.body.search_value;
+    value = value.replace(/ +(?= )/g, '');
+
+
+    query = {};
+    query[item] = new RegExp(value, 'i');
+    if (typeof req.session.userid != "undefined") {
+        Information.find(query, function (err, info) {
+            if (err) {
+                //console.log(err);
+            } else {
+                res.render('information', {info_data: info});
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+================================================================================
+ARCHIVO: admin_controllers/languages.js
+================================================================================
+
+var utils = require('../controllers/utils');
+var Language = require('mongoose').model('language');
+ var array = [];
+ var console = require('../controllers/console');
+///// languages /////
+exports.languages = function (req, res) {
+    if (typeof req.session.userid != 'undefined') {
+        Language.count({}).then((languagecount) => {
+            if (languagecount == 0) {
+                res.render('languages', {'detail': array});
+            } else {
+                Language.find({}).then((languagelist) => {
+                    res.render('languages', {'detail': languagelist});
+                    delete message;
+                });
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+///// add_languages form ///// 
+exports.add_languages = function (req, res) {
+    if (typeof req.session.userid != 'undefined') {
+        res.render("add_languages");
+        delete message;
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+
+///// add_languages_detail /////
+exports.add_languages_detail = function (req, res) {
+    if (typeof req.session.userid != 'undefined') {
+        var language = new Language({
+            name: (req.body.name).trim(),
+            code: (req.body.code).trim()
+        });
+        language.save().then(() => { 
+            message = admin_messages.success_message_add_language;
+            res.redirect('/languages');
+        }, (err) => {
+            console.log(err);
+        });
+
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+///// edit_languages form /////
+exports.edit_languages = function (req, res) {
+    if (typeof req.session.userid != 'undefined') {
+        Language.findById(req.body.id).then((languagedata) => {
+            res.render('add_languages', {'data': languagedata});
+            delete message;
+        });
+
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+///// update_languages_detail /////
+exports.update_languages_detail = function (req, res) {
+    if (typeof req.session.userid != 'undefined') {
+        var data = req.body;
+        Language.findByIdAndUpdate(req.body.id, data).then((data) => {
+            message = admin_messages.success_message_update;
+            res.redirect("/languages");
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+
+
+================================================================================
+ARCHIVO: admin_controllers/map_view.js
+================================================================================
+
+var myUtils = require('../controllers/utils');
+var utils = require('../controllers/utils');
+var admins = require('mongoose').model('admin');
+var multer = require('multer');
+var bodyparser = require('body-parser');
+var cookieparser = require('cookie-parser');
+var nodemailer = require('nodemailer');
+var twilio = require('twilio');
+var randomstring = require("randomstring");
+var Settings = require('mongoose').model('settings');
+var Country = require('mongoose').model('country');
+var City = require('mongoose').model('city');
+var moment = require('moment');
+var array = [];
+var Card = require('mongoose').model('card');
+var Type = require('mongoose').model('type');
+var Providers = require('mongoose').model('provider');
+var console = require('../controllers/console');
+
+exports.map = function (req, res) {
+    var query = {};
+    query['providerLocation'] = {$ne: [0, 0]};
+
+    if (typeof req.session.userid != 'undefined') {
+        var types = [];
+        Type.find({}).then((types) => {
+                var url = "https://maps.googleapis.com/maps/api/js?key=" + setting_detail.web_app_google_key + "&libraries=places"
+                   res.render('maps', {types:types, map_url: url});
+                        
+                   
+            
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.provider_track = function (req, res) {
+
+    var query = {};
+    query['providerLocation'] = {$ne: [0, 0]};
+
+    if (typeof req.session.userid != 'undefined') {
+        var url = "https://maps.googleapis.com/maps/api/js?key=" + setting_detail.web_app_google_key + "&libraries=places"
+        Country.find({}).then((country) => {
+            res.render('provider_track', {map_url: url, country: country});
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+
+exports.fetch_provider_list_of_refresh = function (req, res) {
+    var query = {};
+    query['providerLocation'] = {$ne: [0, 0]};
+    if(req.body.type_id != 'all'){
+        query['admintypeid'] = {$eq: req.body.type_id};
+    }
+
+    if (typeof req.session.userid != 'undefined') {
+        // Providers.count(query).then((providers_count) => {
+        //     if (providers_count != 0) {
+                Providers.find(query).then((providers) => {
+                    if (providers.length > 0) {
+                        res.json(providers);
+                    } else {
+                        res.json('');
+                    }
+                });
+        //     } else {
+        //         res.json('');
+        //     }
+        // });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.provider_track_city = function (req, res) {
+    var query = {};
+    query['providerLocation'] = {$ne: [0, 0]};
+
+    if (typeof req.session.userid != 'undefined') {
+
+        Providers.count(query).then((providers_count) => {
+            var url = "https://maps.googleapis.com/maps/api/js?key=" + setting_detail.web_app_google_key + "&libraries=places&callback=initialize";
+            Country.find({}).then((country) => {
+                if (providers_count != 0) {
+                    Providers.find(query).then((providers) => {
+                            res.render('provider_track', {detail: providers, map_url: url, country: country});
+                    });
+                } else {
+                    res.render('provider_track', {detail: providers, map_url: url, country: country});
+                }
+            })
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.fetch_provider_list = function (req, res) {
+    var cityid = req.body.cityid;
+    var countyrid = req.body.countyrid;
+
+    var query = {};
+    query['providerLocation'] = {$ne: [0, 0]};
+    query['cityid'] = cityid;
+    query['is_active'] = 1;
+
+    if (typeof req.session.userid != 'undefined') {
+        Providers.count(query).then((providers_count) => {
+            if (providers_count != 0) {
+                Providers.find(query).then((providers) => {
+                    res.json(providers);
+                });
+            } else {
+                res.json('');
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+exports.fetch_provider_detail = function (req, res) {
+    var providerid = req.body.providerid;
+    var query = {};
+    query['_id'] = providerid;
+
+    if (typeof req.session.userid != 'undefined') {
+        
+        Providers.count(query).then((providers_count) => {
+            if (providers_count != 0) {
+                Providers.findById(providerid).then((providers) => {
+                    res.json(providers);
+                });
+            } else {
+                res.json(providers);
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+
+
+exports.get_all_provider_list = function (req, res) {
+    Providers.find({admintypeid:req.body.type_id}).then((providers) => {
+            res.json({success: true, providers: providers})
+    });
+};
+
+================================================================================
+ARCHIVO: admin_controllers/notification_settings.js
+================================================================================
+
+var AdminNotificationSettings = require('mongoose').model('admin_notification_settings');
+
+/**
+ * Obtener configuración de notificaciones del admin
+ */
+exports.getSettings = async function(req, res) {
+    if (typeof req.session.userid == 'undefined') {
+        return res.status(401).json({ success: false, message: 'Not authenticated' });
+    }
+    
+    try {
+        let settings = await AdminNotificationSettings.findOne({ admin_id: req.session.userid });
+        
+        // Si no existe, crear configuración por defecto
+        if (!settings) {
+            settings = new AdminNotificationSettings({
+                admin_id: req.session.userid
+            });
+            await settings.save();
+        }
+        
+        res.json({
+            success: true,
+            settings: settings
+        });
+    } catch (error) {
+        console.error('Error getting notification settings:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error fetching settings'
+        });
+    }
+};
+
+/**
+ * Actualizar configuración de notificaciones
+ */
+exports.updateSettings = async function(req, res) {
+    if (typeof req.session.userid == 'undefined') {
+        return res.status(401).json({ success: false, message: 'Not authenticated' });
+    }
+    
+    try {
+        let settings = await AdminNotificationSettings.findOne({ admin_id: req.session.userid });
+        
+        if (!settings) {
+            settings = new AdminNotificationSettings({
+                admin_id: req.session.userid
+            });
+        }
+        
+        // Actualizar campos si están presentes
+        if (req.body.enabled_notifications) {
+            settings.enabled_notifications = {
+                ...settings.enabled_notifications,
+                ...req.body.enabled_notifications
+            };
+        }
+        
+        if (req.body.sound_enabled !== undefined) {
+            settings.sound_enabled = req.body.sound_enabled;
+        }
+        
+        if (req.body.desktop_notifications !== undefined) {
+            settings.desktop_notifications = req.body.desktop_notifications;
+        }
+        
+        if (req.body.email_notifications !== undefined) {
+            settings.email_notifications = req.body.email_notifications;
+        }
+        
+        if (req.body.notification_frequency) {
+            settings.notification_frequency = req.body.notification_frequency;
+        }
+        
+        if (req.body.quiet_hours) {
+            settings.quiet_hours = {
+                ...settings.quiet_hours,
+                ...req.body.quiet_hours
+            };
+        }
+        
+        await settings.save();
+        
+        res.json({
+            success: true,
+            message: 'Settings updated successfully',
+            settings: settings
+        });
+    } catch (error) {
+        console.error('Error updating notification settings:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error updating settings'
+        });
+    }
+};
+
+/**
+ * Vista de configuración de notificaciones
+ */
+exports.settingsPage = function(req, res) {
+    if (typeof req.session.userid == 'undefined') {
+        return res.redirect('/admin');
+    }
+    
+    res.render('admin_notification_settings');
+};
+
+
+================================================================================
+ARCHIVO: admin_controllers/notifications-pg.js
+================================================================================
+
+/**
+ * NOTIFICATIONS CONTROLLER - PostgreSQL Implementation
+ * Multi-channel notification system (push, email, SMS)
+ */
+
+const { db } = require('../../db');
+const { adminNotifications, users, providers } = require('../../db/schema');
+const { eq, and, desc, sql, inArray, gte } = require('drizzle-orm');
+
+/**
+ * SEND PUSH NOTIFICATION
+ * Route: POST /admin/api/notifications/send
+ */
+exports.send_push_notification = async (req, res) => {
+  try {
+    const { notification_type, title, message, user_id, provider_id, send_push, send_email, send_sms } = req.body;
+
+    if (!notification_type || !title || !message) {
+      return res.json({ success: false, message: 'Type, title and message required' });
+    }
+
+    if (!user_id && !provider_id) {
+      return res.json({ success: false, message: 'User ID or Provider ID required' });
+    }
+
+    const newNotification = await db.insert(adminNotifications).values({
+      type: notification_type,
+      title: title,
+      message: message,
+      userId: user_id || null,
+      providerId: provider_id || null,
+      isRead: false
+    }).returning();
+
+    // TODO: Integrate with push/email/SMS services
+    if (send_push) console.log(`Push notification sent: ${title}`);
+    if (send_email) console.log(`Email sent: ${title}`);
+    if (send_sms) console.log(`SMS sent: ${title}`);
+
+    res.json({
+      success: true,
+      message: 'Notification sent successfully',
+      notification_id: newNotification[0].id,
+      sent_via: { push: send_push || false, email: send_email || false, sms: send_sms || false }
+    });
+
+  } catch (error) {
+    console.error('Send notification error:', error);
+    res.json({ success: false, message: 'Server error' });
+  }
+};
+
+/**
+ * SEND MASS NOTIFICATION
+ * Route: POST /admin/api/notifications/send_mass
+ */
+exports.send_mass_notification = async (req, res) => {
+  try {
+    const { notification_type, title, message, target_type, target_ids, send_push } = req.body;
+
+    if (!notification_type || !title || !message || !target_type) {
+      return res.json({ success: false, message: 'Type, title, message and target type required' });
+    }
+
+    let recipientIds = [];
+    let recipientType = null;
+
+    if (target_type === 'all_users') {
+      const allUsers = await db.select({ id: users.id }).from(users);
+      recipientIds = allUsers.map(u => u.id);
+      recipientType = 'user';
+    } else if (target_type === 'all_providers') {
+      const allProviders = await db.select({ id: providers.id }).from(providers);
+      recipientIds = allProviders.map(p => p.id);
+      recipientType = 'provider';
+    } else if (target_type === 'specific_users') {
+      recipientIds = target_ids || [];
+      recipientType = 'user';
+    }
+
+    if (recipientIds.length === 0) {
+      return res.json({ success: false, message: 'No recipients found' });
+    }
+
+    const notifications = recipientIds.map(id => ({
+      type: notification_type,
+      title: title,
+      message: message,
+      userId: recipientType === 'user' ? id : null,
+      providerId: recipientType === 'provider' ? id : null,
+      isRead: false
+    }));
+
+    await db.insert(adminNotifications).values(notifications);
+
+    res.json({
+      success: true,
+      message: `Notification sent to ${recipientIds.length} recipients`,
+      recipients_count: recipientIds.length
+    });
+
+  } catch (error) {
+    console.error('Send mass notification error:', error);
+    res.json({ success: false, message: 'Server error' });
+  }
+};
+
+/**
+ * GET ADMIN NOTIFICATIONS
+ * Route: POST /admin/api/notifications/list
+ */
+exports.get_admin_notifications = async (req, res) => {
+  try {
+    const { page = 1, limit = 50, type, is_read } = req.body;
+
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const offset = (pageNum - 1) * limitNum;
+
+    const conditions = [];
+    if (type) conditions.push(eq(adminNotifications.type, type));
+    if (is_read !== undefined) conditions.push(eq(adminNotifications.isRead, is_read ? true : false));
+
+    let query = db.select().from(adminNotifications);
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+
+    const notificationsList = await query.orderBy(desc(adminNotifications.createdAt)).limit(limitNum).offset(offset);
+
+    let countQuery = db.select({ count: sql<number>`count(*)` }).from(adminNotifications);
+    if (conditions.length > 0) {
+      countQuery = countQuery.where(and(...conditions));
+    }
+    const totalCount = await countQuery;
+
+    const unreadCount = await db.select({ count: sql<number>`count(*)` })
+      .from(adminNotifications)
+      .where(eq(adminNotifications.isRead, false));
+
+    res.json({
+      success: true,
+      page: pageNum,
+      total: totalCount[0]?.count || 0,
+      unread_count: unreadCount[0]?.count || 0,
+      notifications: notificationsList
+    });
+
+  } catch (error) {
+    console.error('Get notifications error:', error);
+    res.json({ success: false, message: 'Server error' });
+  }
+};
+
+module.exports = exports;
+
+
+================================================================================
+ARCHIVO: admin_controllers/partner.js
+================================================================================
+
+var utils = require('../controllers/utils');
+var allemails = require('../controllers/emails');
+var User = require('mongoose').model('user');
+var Trip = require('mongoose').model('trip');
+var multer = require('multer');
+var bodyparser = require('body-parser');
+var cookieparser = require('cookie-parser');
+var nodemailer = require('nodemailer');
+var twilio = require('twilio');
+var crypto = require('crypto');
+var fs = require('fs');
+var bf = new Buffer(100000);
+var Document = require('mongoose').model('document');
+var moment = require('moment');
+var Settings = require('mongoose').model('settings');
+var City = require('mongoose').model('city');
+var Citytype = require('mongoose').model('city_type');
+var Provider = require('mongoose').model('provider');
+var Partner = require('mongoose').model('partner');
+var Type = require('mongoose').model('type');
+var Country = require('mongoose').model('country');
+var Settings = require('mongoose').model('settings');
+var Provider_Document = require('mongoose').model('provider_document');
+var PartnerWeeklyEarning = require('mongoose').model('partner_weekly_earning');
+var excelbuilder = require('msexcel-builder');
+var fs = require("fs");
+var Partner_Vehicle_Document = require('mongoose').model('partner_vehicle_document');
+var myPartners = require('./partner');
+var mongoose = require('mongoose');
+var Schema = mongoose.Types.ObjectId;
+var Wallet_history = require('mongoose').model('wallet_history');
+var console = require('../controllers/console');
+
+exports.register = function (req, res) {
+    if (typeof req.session.partner == 'undefined') {
+        Country.find({isBusiness: constant_json.YES}).then((country) => { 
+            var is_public_demo = setting_detail.is_public_demo;
+            res.render("partner_register", {is_public_demo: is_public_demo, country: country});
+            delete message;
+        });
+    } else {
+        res.redirect('/partner_providers');
+        delete message;
+    }
+};
+
+
+exports.partner_create = function (req, res, next) {
+    if (typeof req.session.partner == 'undefined') {
+        Partner.findOne({email: ((req.body.email).trim()).toLowerCase()}).then((response) => { 
+
+            if (response) {
+                message = admin_messages.error_message_email_already_used;
+                res.redirect('/partner_register');
+            } else {
+                Partner.findOne({phone: req.body.phone}).then((response) => { 
+                    if (response) {
+                        message = admin_messages.error_message_mobile_no_already_used;
+                        res.redirect('/partner_register');
+                    } else {
+                        var password = req.body.password;
+                        var hash = crypto.createHash('md5').update(password).digest('hex');
+
+                        function randomValueHex(Len) {
+                            return crypto.randomBytes(Math.ceil(Len / 2)).
+                                    toString('hex').
+                                    slice(0, Len);
+                        }
+                        var referral_code = randomValueHex(6);
+
+                        function TokenGenerator(length) {
+                            if (typeof length == "undefined")
+                                length = 32
+                            var token = "";
+                            var possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+                            for (var i = 0; i < length; i++)
+                                token += possible.charAt(Math.floor(Math.random() * possible.length));
+                            return token;
+                        }
+
+                        var first_name = req.body.first_name;
+                        first_name = first_name.charAt(0).toUpperCase() + first_name.slice(1);
+
+                        var last_name = req.body.last_name;
+                        last_name = last_name.charAt(0).toUpperCase() + last_name.slice(1);
+
+                        var partner_company_name = req.body.partner_company_name;
+                        partner_company_name = partner_company_name.charAt(0).toUpperCase() + partner_company_name.slice(1);
+
+                        var token = TokenGenerator(32);
+
+                        var code = req.body.country_phone_code;
+                        var code_name = code.split(' ');
+                        var country_code = code_name[0];
+                        var country_name = "";
+
+                        for (i = 1; i <= (code_name.length) - 1; i++) {
+
+                            country_name = country_name + " " + code_name[i];
+                        }
+
+                        country_name = country_name.substr(1);
+
+                        var partnercount = 1;
+
+                        Partner.count({}, function(error, partner_count){
+
+                            if (partner_count) {
+                                partnercount = partner_count + 1;
+                            }
+
+                            var partner = new Partner({
+                                unique_id: partnercount,
+                                first_name: first_name,
+                                last_name: last_name,
+                                email: ((req.body.email).trim()).toLowerCase(),
+                                country_phone_code: country_code,
+                                phone: req.body.phone,
+                                password: hash,
+                                address: req.body.address,
+                                city: req.body.city,
+                                country_id: req.body.country_id,
+                                city_id: req.body.city_id,
+                                wallet_currency_code: req.body.wallet_currency_code,
+                                country: country_name,
+                                partner_company_name: partner_company_name,
+                                is_approved: 0,
+                                wallet: 0,
+                                token: token,
+                                referral_code: referral_code
+                            });
+
+                            var array = [];
+                            var file_list_size = 0;
+                            var files_details = req.files;
+                            if (files_details != null || files_details != 'undefined') {
+                                file_list_size = files_details.length;
+
+                                var file_data;
+                                var file_id;
+                                var file_name = "";
+
+                                for (i = 0; i < file_list_size; i++) {
+
+                                    file_data = files_details[i];
+                                    file_id = file_data.fieldname;
+                                    file_name = '';
+                                    file_data_path = "";
+                                    proof = "";
+
+                                    if (file_id == 'idproof') {
+                                        var image_name = partner._id + utils.tokenGenerator(5);
+                                        var url = utils.getImageFolderPath(req, 8) + image_name + '.jpg';
+                                        proof = url;
+                                        array['proof'] = proof;
+                                        utils.saveImageFromBrowser(req.files[i].path, image_name + '.jpg', 8);
+                                    }
+                                }
+                            }
+
+                            var pictureData = req.body.pictureData;
+                            if (pictureData.length != "") {
+                                var image_name = partner._id + utils.tokenGenerator(4);
+                                var url = utils.getImageFolderPath(req, 8) + image_name + '.jpg';
+                                partner.picture = url;
+                                //utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 2);
+                                pictureData = pictureData.split(',')
+                                pictureData = pictureData[1]
+                                req.body.pictureData = pictureData;
+                                utils.saveImageAndGetURL(image_name + '.jpg', req, res, 8);
+                            }
+
+                            if (array.proof == undefined) {
+                                partner.government_id_proof = "";
+                            } else {
+                                partner.government_id_proof = array.proof;
+                            }
+
+                            partner.save().then(() => { 
+                                var email_notification = setting_detail.email_notification;
+                                if (email_notification == true) {
+                                    allemails.sendPartnerRegisterEmail(req, partner, partner.first_name + " " + partner.last_name);
+                                }
+                                message = admin_messages.success_message_registration;
+                                res.redirect('/partner_login');
+                            }, (err) => {
+                                utils.error_response(err, res)
+                            });
+                        });
+                    }
+                });
+            }
+
+        });
+    } else {
+        res.redirect('/partner_providers');
+    }
+
+};
+
+exports.city_list = function (req, res) {
+
+    City.find({countryname: req.body.countryname, isBusiness: constant_json.YES}, function (err, data) {
+        res.json(data);
+    });
+
+};
+
+exports.login = function (req, res) {
+    if (typeof req.session.partner == 'undefined') {
+        res.render('partner_login');
+        delete message;
+    } else {
+        res.redirect('/partner_providers');
+        delete message;
+    }
+};
+
+exports.partner_login = function (req, res, next) {
+    if (typeof req.session.partner == 'undefined') {
+        var crypto = require('crypto');
+        var password = req.body.password;
+        var hash = crypto.createHash('md5').update(password).digest('hex');
+        // for remove case sencitive 
+        var email = req.body.email;
+        Partner.findOne({email: email}).then((partner) => { 
+            if (!partner) {
+                message = admin_messages.error_message_email_not_registered;
+                res.redirect("/partner_login");
+            } else {
+                if (partner.password == hash) {
+                    if (partner.is_approved == 1) {
+                        req.session.partner = partner;
+
+                        ////////////  token generate /////
+                        function TokenGenerator(length) {
+                            if (typeof length == "undefined")
+                                length = 32
+                            var token = "";
+                            var possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+                            for (var i = 0; i < length; i++)
+                                token += possible.charAt(Math.floor(Math.random() * possible.length));
+                            return token;
+                        }
+
+                        var token = TokenGenerator(32);
+
+                        partner.token = token;
+
+                        partner.device_token = req.body.device_token;
+                        partner.save().then(() => { 
+                                message = admin_messages.success_message_login;
+                                res.redirect('/partner_providers');
+                        }, (err) => {
+                            utils.error_response(err, res)
+                        });
+                    } else {
+                        message = admin_messages.error_message_admin_not_approved
+                        res.redirect("partner_login");;
+                    }
+                } else {
+                    message = admin_messages.error_message_password_wrong;
+                    res.redirect('/partner_login');
+                }
+            }
+        });
+    } else {
+        res.redirect('/partner_providers');
+        delete message;
+    }
+};
+
+exports.header = function (req, res) {
+    if (typeof req.session.partner != "undefined") {
+        res.render("partner_header");
+    } else {
+        res.redirect('/partner_login');
+    }
+};
+
+
+exports.profile = function (req, res) {
+    if (typeof req.session.partner != "undefined") {
+        callingCountries = require('country-data').callingCountries;
+        Partner.findById(req.session.partner._id).then((response) => { 
+
+            Country.findOne({countryname: response.country}).then((countrydata) => { 
+                    var is_public_demo = setting_detail.is_public_demo;
+                    req.session.partner = response;
+
+                    res.render("partner_profile", {country: callingCountries.all, phone_number_min_length: countrydata.phone_number_min_length, phone_number_length: countrydata.phone_number_length, is_public_demo: is_public_demo, login1: response});
+                    delete message;
+            });
+        });
+    } else {
+        res.redirect('/partner_login');
+    }
+};
+
+exports.edit_profile = function (req, res) {
+    if (typeof req.session.partner != "undefined") {
+
+        var id = req.body.id
+        Partner.findOne({phone: req.body.phone, _id: {$ne: id}}).then((user) => { 
+            if (user)
+            {
+                message = admin_messages.error_message_mobile_no_already_used;
+                res.redirect('/profiles')
+            } else
+            {
+                Partner.findById(id).then((partner_detail) => { 
+                    var crypto = require('crypto');
+                    var password = req.body.password;
+                    var hash = crypto.createHash('md5').update(password).digest('hex');
+                    if (partner_detail.password == hash) {
+                        delete req.body.password;
+                        var picture = req.body.pictureData;
+
+                        if (picture != "") {
+                            utils.deleteImageFromFolder(partner_detail.picture, 7);
+                            var image_name = partner_detail._id + utils.tokenGenerator(4);
+
+                            picture = picture.split(',')
+                            picture = picture[1]
+                            var url = utils.getImageFolderPath(req, 7) + image_name + '.jpg';
+
+                            req.body.pictureData = picture;
+                            req.body.picture = url;
+                            utils.saveImageAndGetURL(image_name, req, res, 7);
+
+                            if (req.files.length > 0) {
+                                utils.deleteImageFromFolder(partner_detail.government_id_proof, 8);
+                                var image_name = partner_detail._id + utils.tokenGenerator(5);
+                                var url = utils.getImageFolderPath(req, 8) + image_name + '.jpg';
+                                req.body.government_id_proof = url;
+                                utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 8);
+                                Partner.findByIdAndUpdate(id, req.body, {new : true}).then((user) => { 
+
+                                    req.session.partner = user;
+                                    message = admin_messages.success_message_profile_update;
+                                    res.redirect('profile');
+                                });
+                            } else {
+                                Partner.findByIdAndUpdate(id, req.body, {new : true}).then((user) => { 
+
+                                    req.session.partner = user;
+                                    message = admin_messages.success_message_profile_update;
+                                    res.redirect('profile');
+                                });
+                            }
+                        } else if (req.files.length > 0) {
+
+                            utils.deleteImageFromFolder(partner_detail.government_id_proof, 8);
+                            var image_name = partner_detail._id + utils.tokenGenerator(5);
+                            var url = utils.getImageFolderPath(req, 8) + image_name + '.jpg';
+                            req.body.government_id_proof = url;
+                            utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 8);
+                            Partner.findByIdAndUpdate(id, req.body, {new : true}).then((user) => { 
+
+                                req.session.partner = user;
+                                message = admin_messages.success_message_profile_update;
+                                res.redirect('profile');
+                            });
+                        } else
+                        {
+                            Partner.findByIdAndUpdate(id, req.body, {new : true}).then((user) => { 
+
+                                req.session.partner = user;
+                                message = admin_messages.success_message_profile_update;
+                                res.redirect('profile');
+                            });
+                        }
+                    } else {
+                        message = admin_messages.error_message_current_password_wrong;
+                        res.redirect('profile');
+                    }
+                })
+            }
+        });
+
+    } else {
+        res.redirect('/partner_login');
+    }
+};
+
+
+exports.add = function (req, res, next) {
+    if (typeof req.session.partner != 'undefined') {
+
+        Country.findOne({countryname: req.session.partner.country}).then((country_detail) => { 
+
+            City.find({countryid: country_detail._id, isBusiness: constant_json.YES}).then((citydata) => { 
+                res.render("partner_provider_detail_edit", {citydata: citydata, country_phone_code: country_detail.countryphonecode, phone_number_min_length: country_detail.phone_number_min_length, phone_number_length: country_detail.phone_number_length});
+                delete message;
+            });
+        });
+    } else {
+        res.redirect('/partner_login');
+    }
+}
+
+exports.check_provider = function (req, res, next) {
+
+    Provider.findOne({email: ((req.body.email).trim()).toLowerCase()}).then((provider) => { 
+
+        if (provider) {
+            res.json({success: false, message: admin_messages.error_message_email_already_used})
+        } else {
+
+            Provider.findOne({phone: req.body.phone}).then((provider) => { 
+                if (provider) {
+                    res.json({success: false, message: admin_messages.error_message_mobile_no_already_used})
+                } else {
+                    res.json({success: true});
+                }
+            });
+        }
+    });
+}
+
+
+exports.create_provider = function (req, res, next) {
+    if (typeof req.session.partner != 'undefined') {
+        City.findOne({cityname: req.body.city}).then((city) => { 
+            var city_id = city._id;
+            var password = req.body.password;
+            var token = utils.tokenGenerator(32);
+            var first_name = req.body.first_name;
+            var last_name = req.body.last_name;
+            var zipcode = "";
+            var address = "";
+            if (first_name != undefined) {
+                first_name = first_name.charAt(0).toUpperCase() + first_name.slice(1);
+            }
+            if (last_name != undefined) {
+                last_name = last_name.charAt(0).toUpperCase() + last_name.slice(1);
+
+            }
+
+            if (zipcode != undefined)
+            {
+                zipcode = req.body.zipcode;
+            }
+            if (address != undefined)
+            {
+                address = (req.body.address).trim();
+            }
+
+            var referral_code = (utils.tokenGenerator(8)).toUpperCase();
+            var provider = new Provider({
+                first_name: first_name,
+                last_name: last_name,
+                country_phone_code: req.body.country_phone_code,
+                email: ((req.body.email).trim()).toLowerCase(),
+                phone: req.body.phone,
+                password: utils.encryptPassword(password),
+                service_type: null,
+                referral_code: referral_code,
+                car_model: req.body.car_model,
+                car_number: req.body.car_number,
+                device_token: "",
+                device_type: "",
+                bio: "",
+                address: address,
+                zipcode: zipcode,
+                social_unique_id: "",
+                login_by: "",
+                device_timezone: "",
+                providerLocation: [
+                    0,
+                    0
+                ],
+                city: req.body.city,
+                cityid: city_id,
+                country: req.session.partner.country,
+                token: token,
+                is_available: 1,
+                is_document_uploaded: 0,
+                is_active: 0,
+                is_approved: 0,
+                is_partner_approved_by_admin: 1,
+                rate: 0,
+                rate_count: 0,
+                is_trip: [],
+                admintypeid: null,
+                wallet: 0,
+                bearing: 0,
+                picture: "",
+                provider_type: Number(constant_json.PROVIDER_TYPE_PARTNER),
+                provider_type_id: req.session.partner._id
+            });
+
+
+            if (req.files != undefined) {
+                var image_name = provider._id + utils.tokenGenerator(4);
+                var url = utils.getImageFolderPath(req, 2) + image_name + '.jpg';
+                provider.picture = url;
+                utils.saveImageFromBrowser(req.file.path, image_name + '.jpg', 2);
+
+            }
+
+            Country.findOne({countryname: provider.country}).then((country) => { 
+
+                if (country) {
+                    var country_id = country._id;
+                    Document.find({countryid: country_id, type: 1}).then((document) => { 
+
+                        var is_document_uploaded = 0;
+                        var document_size = document.length;
+                        if (document_size !== 0) {
+                            var count = 0;
+                            for (var i = 0; i < document_size; i++) {
+                                if (document[i].option == 0) {
+                                    count++;
+                                } else {
+                                    break;
+                                }
+                            }
+
+                            if (count == document_size) {
+                                is_document_uploaded = 1;
+                            }
+
+
+                            document.forEach(function (entry) {
+                                var providerdocument = new Provider_Document({
+                                    provider_id: provider._id,
+                                    document_id: entry._id,
+                                    name: entry.title,
+                                    option: entry.option,
+                                    document_picture: "",
+                                    unique_code: entry.unique_code,
+                                    expired_date: "",
+                                    is_unique_code: entry.is_unique_code,
+                                    is_expired_date: entry.is_expired_date,
+                                    is_document_expired: false,
+                                    is_uploaded: 0
+
+                                });
+
+                                provider.is_document_uploaded = is_document_uploaded;
+                                provider.save().then(() => { 
+                                }, (err) => {
+                                    console.log(err);
+                                });
+                                providerdocument.save().then(() => {
+                                }, (err) => {
+                                    console.log(err);
+                                });
+                            });
+
+                        } else {
+                            is_document_uploaded = 1;
+                            provider.is_document_uploaded = is_document_uploaded;
+                            provider.save().then(() => { 
+                            }, (err) => {
+                                console.log(err);
+                            });
+                        }
+                        provider.wallet_currency_code = country.currencycode;
+                        provider.save().then(() => { 
+                            
+                                var email_notification = setting_detail.email_notification;
+                                if (email_notification == true) {
+                                    allemails.sendProviderRegisterEmail(req, provider);
+                                }
+                                message = "Provider Add Successfully"
+                                res.json({success: true});
+                        }, (err) => {
+                                    utils.error_response(err, res)
+                        });
+                    });
+                } else
+                {
+                    res.json({success: false});
+                }
+
+            });
+        });
+
+
+    } else {
+        res.redirect('/partner_login');
+    }
+};
+
+
+exports.edit = function (req, res, next) {
+    if (typeof req.session.partner != 'undefined') {
+        var id = req.body.id;
+        Provider.findById(id).then((providers) => { 
+            var city_type = providers.city;
+            city_type_query = {};
+            city_type_query['cityname'] = city_type;
+
+            var lookup = {
+                $lookup:
+                        {
+                            from: "types",
+                            localField: "typeid",
+                            foreignField: "_id",
+                            as: "type_detail"
+                        }
+            };
+            var unwind = {$unwind: "$type_detail"};
+            Country.findOne({"countryname": providers.country}).then((country_detail) => { 
+                City.find({"countryname": providers.country, isBusiness: constant_json.YES}).then((city_list) => { 
+
+                    var mongoose = require('mongoose');
+                    var Schema = mongoose.Types.ObjectId;
+                    var cityid_condition = {$match: {'cityid': {$eq: Schema(providers.cityid)}}};
+
+                    Citytype.aggregate([cityid_condition, lookup, unwind]).then((type_available) => { 
+                        var is_public_demo = setting_detail.is_public_demo;
+                        res.render('partner_provider_detail_edit', {city_list: city_list, country_phone_code: country_detail.countryphonecode, phone_number_min_length: country_detail.phone_number_min_length, phone_number_length: country_detail.phone_number_length, is_public_demo: is_public_demo, data: providers, service_type: type_available, 'moment': moment});
+                        delete message;
+                    }, (err) => {
+                                    utils.error_response(err, res)
+                    });
+                });
+            });
+            
+        });
+    } else {
+        res.redirect('/partner_login');
+    }
+}
+
+exports.update = function (req, res, next) {
+    if (typeof req.session.partner != 'undefined') {
+        var id = req.body.id;
+        var first_name = req.body.first_name;
+        req.body.first_name = first_name.charAt(0).toUpperCase() + first_name.slice(1);
+
+        var last_name = req.body.last_name;
+        req.body.last_name = last_name.charAt(0).toUpperCase() + last_name.slice(1);
+
+        if(req.body.password){
+            var crypto = require('crypto');
+            var hash = crypto.createHash('md5').update(req.body.password).digest('hex');
+            req.body.password = hash;
+        }
+        
+        Citytype.findOne({_id: req.body.service_type}).then((citytype) => { 
+            if (citytype)
+            {
+                req.body.admintypeid = citytype.typeid;
+            } else
+            {
+                req.body.service_type = null;
+                req.body.admintypeid = null;
+            }
+            City.findOne({cityname: req.body.city}).then((city) => { 
+                if (city)
+                {
+                    req.body.cityid = city._id;
+                }
+                if (typeof req.file == 'undefined') {
+
+                    Provider.findByIdAndUpdate(id, req.body).then((provider) => { 
+                            res.redirect("/partner_providers");
+                        
+                    });
+                } else {
+                    var file_data_path = "";
+                    var picture = req.files[0].originalname;
+                    if (picture != "") {
+
+                        utils.deleteImageFromFolder(response.picture, 2);
+                        var image_name = id + utils.tokenGenerator(4);
+                        var url = utils.getImageFolderPath(req, 2) + image_name + '.jpg';
+                        req.body.picture = url;
+                        utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 2);
+
+
+                    }
+
+
+                    Provider.findByIdAndUpdate(id, req.body).then((provider) => { 
+                            res.redirect("/partner_providers");
+                        
+                    });
+                }
+            });
+        });
+    } else {
+        res.redirect('/partner_login');
+    }
+}
+
+exports.partner_provider_history = function (req, res, next) {
+    if (typeof req.session.partner != 'undefined') {
+
+        var array = [];
+        var i = 0;
+
+        if (req.body.page == undefined) {
+            page = 0;
+            next = 1;
+            pre = 0;
+        } else {
+            page = req.body.page;
+            next = parseInt(req.body.page) + 1;
+            pre = req.body.page - 1;
+        }
+        if (req.body.search_item == undefined) {
+            search_item = 'user_detail.first_name';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'unique_id';
+            filter_start_date = '';
+            filter_end_date = '';
+        } else {
+            search_item = req.body.search_item;
+            search_value = req.body.search_value;
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+        }
+
+        if (req.body.start_date == '' || req.body.end_date == '') {
+            if (req.body.start_date == '' && req.body.end_date == '') {
+                var date = new Date(Date.now());
+                date = date.setHours(0, 0, 0, 0);
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            } else if (req.body.start_date == '') {
+                start_date = new Date(0);
+                var end_date = req.body.end_date;
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            } else {
+                var start_date = req.body.start_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(Date.now());
+            }
+        } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+            start_date = new Date(0);
+            end_date = new Date(Date.now());
+        } else {
+            var start_date = req.body.start_date;
+            var end_date = req.body.end_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        }
+
+        var number_of_rec = 10;
+
+
+        var lookup = {
+            $lookup:
+                    {
+                        from: "users",
+                        localField: "user_id",
+                        foreignField: "_id",
+                        as: "user_detail"
+                    }
+        };
+        var unwind = {$unwind: "$user_detail"};
+
+        var lookup1 = {
+            $lookup:
+                    {
+                        from: "providers",
+                        localField: "provider_id",
+                        foreignField: "_id",
+                        as: "provider_detail"
+                    }
+        };
+
+        var unwind1 = {$unwind: "$provider_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+
+        if (search_item == "user_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else {
+
+            var search = {"$match": {search_item: {$regex: new RegExp(value, 'i')}}};
+        }
+
+        var filter = {"$match": {}};
+        filter["$match"]['provider_trip_end_time'] = {$gte: start_date, $lt: end_date};
+
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+
+        var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+
+        var skip = {};
+        skip["$skip"] = page * number_of_rec;
+
+        var limit = {};
+        limit["$limit"] = number_of_rec;
+
+        var mongoose = require('mongoose');
+        var Schema = mongoose.Types.ObjectId;
+        var condition = {"$match": {'provider_id': {$eq: Schema(req.body.id)}}};
+
+        Trip.aggregate([filter, condition, lookup, unwind, lookup1, unwind1, search, count]).then((array) => { 
+            if (array.length == 0) {
+                res.render('partner_providers_history', {detail: array, 'current_page': 1, 'pages': 0, 'next': 1, 'pre': 0, moment: moment});
+            } else {
+                var pages = Math.ceil(array[0].total / number_of_rec);
+                Trip.aggregate([filter, condition, lookup, unwind, lookup1, unwind1, search, sort, skip, limit]).then((array) => { 
+                    res.render('partner_providers_history', {detail: array, 'current_page': page, 'pages': pages, 'next': next, 'pre': pre, moment: moment});
+                });
+            }
+        }, (err) => {
+            utils.error_response(err, res)
+        });
+        
+    } else {
+        res.redirect('/partner_login');
+    }
+
+};
+
+exports.partner_trip_map = function (req, res, next) {
+    if (typeof req.session.partner == 'undefined') {
+        res.redirect('/partneer_login');
+    } else {
+        var id = req.body.id;
+        var user_name = req.body.u_name;
+        var provider_name = req.body.pr_name;

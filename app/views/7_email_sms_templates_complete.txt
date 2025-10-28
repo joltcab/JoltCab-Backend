@@ -1,0 +1,2593 @@
+================================================================================
+ARCHIVO: admin_notification_settings.html
+================================================================================
+
+<%-  include('header.html') %>
+
+<div class="page-content-wrap">
+    <div class="page-title">
+        <h2><span class="fa fa-cog"></span> Notification Settings</h2>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="fa fa-bell"></span> Notification Preferences
+                    </h3>
+                </div>
+                <div class="panel-body">
+                    <form id="settings-form">
+                        <!-- Notification types -->
+                        <h4>Notification Types</h4>
+                        <p class="text-muted">Select which notifications you want to receive</p>
+                        
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="new_user" checked> 
+                                    <strong>👤 New Users</strong> - When a new user registers
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="new_provider" checked> 
+                                    <strong>🚗 New Drivers</strong> - When a new driver registers
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="new_trip" checked> 
+                                    <strong>🗺️ New Trips</strong> - When a new trip is requested
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="trip_cancelled" checked> 
+                                    <strong>🚫 Cancelled Trips</strong> - When a trip is cancelled
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="payment_received" checked> 
+                                    <strong>💰 Payments Received</strong> - When a payment is received
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="document_uploaded" checked> 
+                                    <strong>📄 Documents Uploaded</strong> - When a driver uploads a document
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="problem_reported" checked> 
+                                    <strong>⚠️ Problems Reported</strong> - When a problem is reported
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="trip_completed"> 
+                                    <strong>✔️ Trips Completed</strong> - When a trip is completed (may generate many notifications)
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="provider_offline" checked> 
+                                    <strong>📴 Driver Offline</strong> - When a driver goes offline during a trip
+                                </label>
+                            </div>
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="low_wallet_balance"> 
+                                    <strong>💳 Low Balance</strong> - When a user has low wallet balance
+                                </label>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- General options -->
+                        <h4>General Options</h4>
+                        
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="sound_enabled" id="sound_enabled" checked> 
+                                    <strong>Enable sound</strong> for notifications
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="desktop_notifications" id="desktop_notifications" checked> 
+                                    <strong>Desktop notifications</strong> (requires browser permission)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="email_notifications" id="email_notifications"> 
+                                    <strong>Email notifications</strong>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Notification frequency</label>
+                            <select class="form-control" name="notification_frequency" id="notification_frequency">
+                                <option value="instant">Instant</option>
+                                <option value="every_5min">Every 5 minutes</option>
+                                <option value="every_15min">Every 15 minutes</option>
+                                <option value="every_hour">Every hour</option>
+                                <option value="daily">Daily summary</option>
+                            </select>
+                        </div>
+
+                        <hr>
+
+                        <!-- Quiet hours -->
+                        <h4>Quiet Hours</h4>
+                        <p class="text-muted">Don't receive notifications during these hours</p>
+                        
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="quiet_hours_enabled" id="quiet_hours_enabled"> 
+                                    <strong>Enable quiet hours</strong>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="row" id="quiet-hours-config" style="display: none;">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Start time</label>
+                                    <input type="time" class="form-control" name="quiet_hours_start" id="quiet_hours_start" value="22:00">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>End time</label>
+                                    <input type="time" class="form-control" name="quiet_hours_end" id="quiet_hours_end" value="08:00">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <span class="fa fa-save"></span> Save Settings
+                            </button>
+                            <a href="/notifications" class="btn btn-default btn-lg">
+                                <span class="fa fa-arrow-left"></span> Back
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="panel panel-info">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="fa fa-info-circle"></span> Information
+                    </h3>
+                </div>
+                <div class="panel-body">
+                    <h4>Real-time Notifications</h4>
+                    <p>Notifications will appear automatically in the top right corner when events occur in the system.</p>
+                    
+                    <h4>Notification Badge</h4>
+                    <p>The bell icon in the header will show the number of unread notifications.</p>
+                    
+                    <h4>Frequency</h4>
+                    <ul>
+                        <li><strong>Instant:</strong> You receive each notification immediately</li>
+                        <li><strong>Grouped:</strong> Notifications are grouped and sent at intervals</li>
+                        <li><strong>Daily summary:</strong> An email with all notifications of the day</li>
+                    </ul>
+                    
+                    <h4>Quiet Hours</h4>
+                    <p>During quiet hours, notifications will be saved but not displayed until the period ends.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load current settings
+function loadSettings() {
+    fetch('/admin/notifications/settings')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.settings) {
+                const settings = data.settings;
+                
+                // Notification types
+                if (settings.enabled_notifications) {
+                    Object.keys(settings.enabled_notifications).forEach(key => {
+                        const checkbox = document.querySelector(`input[name="${key}"]`);
+                        if (checkbox) {
+                            checkbox.checked = settings.enabled_notifications[key];
+                        }
+                    });
+                }
+                
+                // General options
+                document.getElementById('sound_enabled').checked = settings.sound_enabled !== false;
+                document.getElementById('desktop_notifications').checked = settings.desktop_notifications !== false;
+                document.getElementById('email_notifications').checked = settings.email_notifications === true;
+                document.getElementById('notification_frequency').value = settings.notification_frequency || 'instant';
+                
+                // Quiet hours
+                if (settings.quiet_hours) {
+                    document.getElementById('quiet_hours_enabled').checked = settings.quiet_hours.enabled === true;
+                    document.getElementById('quiet_hours_start').value = settings.quiet_hours.start_time || '22:00';
+                    document.getElementById('quiet_hours_end').value = settings.quiet_hours.end_time || '08:00';
+                    
+                    if (settings.quiet_hours.enabled) {
+                        document.getElementById('quiet-hours-config').style.display = 'block';
+                    }
+                }
+            }
+        })
+        .catch(error => console.error('Error loading settings:', error));
+}
+
+// Save settings
+document.getElementById('settings-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    
+    // Build settings object
+    const settings = {
+        enabled_notifications: {
+            new_user: formData.get('new_user') === 'on',
+            new_provider: formData.get('new_provider') === 'on',
+            new_trip: formData.get('new_trip') === 'on',
+            trip_cancelled: formData.get('trip_cancelled') === 'on',
+            payment_received: formData.get('payment_received') === 'on',
+            document_uploaded: formData.get('document_uploaded') === 'on',
+            problem_reported: formData.get('problem_reported') === 'on',
+            trip_completed: formData.get('trip_completed') === 'on',
+            provider_offline: formData.get('provider_offline') === 'on',
+            low_wallet_balance: formData.get('low_wallet_balance') === 'on'
+        },
+        sound_enabled: formData.get('sound_enabled') === 'on',
+        desktop_notifications: formData.get('desktop_notifications') === 'on',
+        email_notifications: formData.get('email_notifications') === 'on',
+        notification_frequency: formData.get('notification_frequency'),
+        quiet_hours: {
+            enabled: formData.get('quiet_hours_enabled') === 'on',
+            start_time: formData.get('quiet_hours_start'),
+            end_time: formData.get('quiet_hours_end')
+        }
+    };
+    
+    fetch('/admin/notifications/settings', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(settings)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✓ Settings saved successfully');
+            
+            // Request desktop notification permissions if enabled
+            if (settings.desktop_notifications && 'Notification' in window) {
+                if (Notification.permission === 'default') {
+                    Notification.requestPermission();
+                }
+            }
+        } else {
+            alert('Error saving settings');
+        }
+    })
+    .catch(error => {
+        console.error('Error saving settings:', error);
+        alert('Error saving settings');
+    });
+});
+
+// Toggle quiet hours
+document.getElementById('quiet_hours_enabled').addEventListener('change', function() {
+    document.getElementById('quiet-hours-config').style.display = this.checked ? 'block' : 'none';
+});
+
+// Load on start
+document.addEventListener('DOMContentLoaded', function() {
+    loadSettings();
+});
+</script>
+
+<%-  include('footer.html') %>
+
+
+================================================================================
+ARCHIVO: admin_notifications.html
+================================================================================
+
+<%-  include('header.html') %>
+
+<style>
+    .notification-item {
+        background: white;
+        border-left: 4px solid #4CAF50;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .notification-item:hover {
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        transform: translateY(-2px);
+    }
+    .notification-item.unread {
+        background: #f0f8ff;
+        border-left-color: #2196F3;
+    }
+    .notification-icon {
+        font-size: 32px;
+        margin-right: 15px;
+    }
+    .notification-title {
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 5px;
+    }
+    .notification-message {
+        color: #666;
+        font-size: 14px;
+    }
+    .notification-time {
+        color: #999;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+    .filter-btn {
+        margin-right: 10px;
+        margin-bottom: 10px;
+    }
+    .filter-btn.active {
+        background-color: #2196F3;
+        color: white;
+    }
+</style>
+
+<div class="page-content-wrap">
+    <div class="page-title">
+        <h2><span class="fa fa-bell"></span> Notifications</h2>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <span class="fa fa-list"></span> Notification History
+                    </h3>
+                    <div class="panel-controls">
+                        <a href="/notification-settings" class="btn btn-sm btn-primary">
+                            <span class="fa fa-cog"></span> Settings
+                        </a>
+                        <button class="btn btn-sm btn-success" onclick="markAllAsRead()">
+                            <span class="fa fa-check"></span> Mark all as read
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <!-- Filtros -->
+                    <div class="form-group">
+                        <label>Filter by type:</label>
+                        <div>
+                            <button class="btn btn-default filter-btn active" data-filter="all">
+                                All
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="new_user">
+                                👤 New Users
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="new_provider">
+                                🚗 New Drivers
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="new_trip">
+                                🗺️ New Trips
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="trip_cancelled">
+                                🚫 Cancelled Trips
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="payment_received">
+                                💰 Payments
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="document_uploaded">
+                                📄 Documents
+                            </button>
+                            <button class="btn btn-default filter-btn" data-filter="problem_reported">
+                                ⚠️ Problems
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="form-group">
+                        <div class="input-group">
+                            <span class="input-group-addon"><span class="fa fa-search"></span></span>
+                            <input type="text" class="form-control" id="search-input" placeholder="Search notifications...">
+                        </div>
+                    </div>
+
+                    <!-- Notification list -->
+                    <div id="notifications-container">
+                        <div class="text-center">
+                            <i class="fa fa-spinner fa-spin fa-3x"></i>
+                            <p>Loading notifications...</p>
+                        </div>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div id="pagination-container" class="text-center" style="margin-top: 20px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPage = 1;
+let currentFilter = 'all';
+let searchQuery = '';
+
+const notificationIcons = {
+    'new_user': '👤',
+    'new_provider': '🚗',
+    'new_trip': '🗺️',
+    'provider_approved': '✅',
+    'provider_rejected': '❌',
+    'trip_cancelled': '🚫',
+    'payment_received': '💰',
+    'document_uploaded': '📄',
+    'problem_reported': '⚠️',
+    'trip_completed': '✔️',
+    'provider_offline': '📴',
+    'low_wallet_balance': '💳'
+};
+
+// Cargar notificaciones
+function loadNotifications(page = 1) {
+    currentPage = page;
+    
+    fetch(`/admin/notifications?page=${page}&limit=20`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayNotifications(data.notifications);
+                displayPagination(data.page, data.pages);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading notifications:', error);
+            document.getElementById('notifications-container').innerHTML = 
+                '<div class="alert alert-danger">Error loading notifications</div>';
+        });
+}
+
+// Mostrar notificaciones
+function displayNotifications(notifications) {
+    const container = document.getElementById('notifications-container');
+    
+    if (notifications.length === 0) {
+        container.innerHTML = '<div class="alert alert-info">No notifications</div>';
+        return;
+    }
+    
+    // Filtrar por tipo
+    let filtered = notifications;
+    if (currentFilter !== 'all') {
+        filtered = notifications.filter(n => n.type === currentFilter);
+    }
+    
+    // Filtrar por búsqueda
+    if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        filtered = filtered.filter(n => 
+            n.title.toLowerCase().includes(query) || 
+            n.message.toLowerCase().includes(query)
+        );
+    }
+    
+    if (filtered.length === 0) {
+        container.innerHTML = '<div class="alert alert-info">No notifications found</div>';
+        return;
+    }
+    
+    container.innerHTML = filtered.map(notification => {
+        const icon = notificationIcons[notification.type] || '📬';
+        const unreadClass = notification.is_read ? '' : 'unread';
+        const time = formatTime(notification.created_at);
+        
+        return `
+            <div class="notification-item ${unreadClass}" onclick="handleNotificationClick('${notification._id}', '${notification.type}')">
+                <div style="display: flex; align-items: start;">
+                    <div class="notification-icon">${icon}</div>
+                    <div style="flex: 1;">
+                        <div class="notification-title">${notification.title}</div>
+                        <div class="notification-message">${notification.message}</div>
+                        <div class="notification-time">${time}</div>
+                    </div>
+                    ${!notification.is_read ? '<span class="label label-primary">New</span>' : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Mostrar paginación
+function displayPagination(currentPage, totalPages) {
+    const container = document.getElementById('pagination-container');
+    
+    if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let html = '<ul class="pagination">';
+    
+    // Anterior
+    if (currentPage > 1) {
+        html += `<li><a href="#" onclick="loadNotifications(${currentPage - 1}); return false;">«</a></li>`;
+    }
+    
+    // Páginas
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === currentPage) {
+            html += `<li class="active"><a href="#">${i}</a></li>`;
+        } else {
+            html += `<li><a href="#" onclick="loadNotifications(${i}); return false;">${i}</a></li>`;
+        }
+    }
+    
+    // Siguiente
+    if (currentPage < totalPages) {
+        html += `<li><a href="#" onclick="loadNotifications(${currentPage + 1}); return false;">»</a></li>`;
+    }
+    
+    html += '</ul>';
+    container.innerHTML = html;
+}
+
+// Formatear tiempo
+function formatTime(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = Math.floor((now - date) / 1000);
+    
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} hours ago`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)} days ago`;
+    
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+// Manejar click en notificación
+function handleNotificationClick(id, type) {
+    // Marcar como leída
+    fetch(`/admin/notifications/${id}/read`, { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Actualizar badge
+                if (window.adminNotifications) {
+                    window.adminNotifications.loadUnreadCount();
+                }
+                
+                // Redirigir según tipo
+                const routes = {
+                    'new_user': '/user_list',
+                    'new_provider': '/pending_for_approvel',
+                    'new_trip': '/request_list',
+                    'provider_approved': '/approved_providers',
+                    'provider_rejected': '/provider_list',
+                    'trip_cancelled': '/request_list',
+                    'payment_received': '/transaction_history',
+                    'document_uploaded': '/pending_for_approvel',
+                    'problem_reported': '/request_list',
+                    'trip_completed': '/request_list',
+                    'provider_offline': '/online_providers',
+                    'low_wallet_balance': '/user_list'
+                };
+                
+                if (routes[type]) {
+                    window.location.href = routes[type];
+                }
+            }
+        });
+}
+
+// Marcar todas como leídas
+function markAllAsRead() {
+    if (!confirm('Mark all notifications as read?')) {
+        return;
+    }
+    
+    fetch('/admin/notifications/read-all', { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                loadNotifications(currentPage);
+                if (window.adminNotifications) {
+                    window.adminNotifications.loadUnreadCount();
+                }
+                alert('All notifications have been marked as read');
+            }
+        });
+}
+
+// Filtros
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentFilter = this.getAttribute('data-filter');
+        loadNotifications(1);
+    });
+});
+
+// Búsqueda
+document.getElementById('search-input').addEventListener('input', function(e) {
+    searchQuery = e.target.value;
+    loadNotifications(currentPage);
+});
+
+// Cargar al inicio
+document.addEventListener('DOMContentLoaded', function() {
+    loadNotifications(1);
+});
+</script>
+
+<%-  include('footer.html') %>
+
+
+================================================================================
+ARCHIVO: send_mass_notification.html
+================================================================================
+
+<%-  include('header.html') %>
+    <div class="page-content-wrap">
+
+        <div class="row">
+
+            <div class="panel panel-default">
+                <form class="form-horizontal" method="post" action="/send_mass_notification">
+                    <div class="panel-heading">
+                        <div class="col-md-12">
+
+                            <div class="col-md-3 col-xs-12 col-sm-4">
+                                <select class="form-control select" data-live-search="true" name="type" id='type'>
+                                <option value="user">User</option>
+                                <option value="provider">Provider</option>
+                            </select>
+                            </div>
+
+                            <div class="col-md-3 col-xs-12 col-sm-4">
+                                <select class="form-control select" data-live-search="true" name="country" id="countries">
+                            <option selected value="all">All</option>
+                            <% country.forEach(function(country_data) { %>
+                                <option value="<%= country_data.countryname %>"><%= country_data.countryname %></option>
+                            <% }); %>
+                            </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+
+                        <div class="row" hidden="true">
+                            <div class="col-md-12">
+                                <div class="col-md-3 col-xs-6 col-sm-4">
+                                    <div class="checkbox">
+                                        
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12" id="data">
+                                <% user_detail.forEach(function(user_data) { %>
+                                    <div class="col-md-3 col-xs-6 col-sm-4">
+
+                                        <div class="checkbox">
+                                            <label><input type="checkbox" id="<%= user_data._id %>" value="<%= user_data.unique_id %>" class="check" name="mass_notification_list[]" checked/><%= user_data.first_name %>  <%= user_data.last_name %></label>
+                                        </div>
+
+
+                                    </div>
+                                    <% }); %>
+                                        <div class="col-md-12 col-xs-12 col-sm-12">
+                                            <label style="color: #b64645; font-size: 11px; font-weight: normal;" id="checkbox_message"></label>
+                                        </div>
+                            </div>
+                        </div>
+                        <br><br>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="col-md-1 col-sm-1">
+                                    <label>Message</label>
+                                </div>
+                                <div class="col-md-8 col-sm-8">
+                                    <textarea class="form-control" name="message" id="message"></textarea>
+                                </div>
+                                <div class="col-md-3 col-sm-3">
+                                    <input type="submit" name="submit" style="width: 50%" value="submit" class="btn btn-primary">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+    </body>
+    <!-- END PRELOADS -->
+
+
+    <!-- Google Maps API -->
+
+    <script type="text/javascript">
+        $(document).ready(function() {
+
+    $(".form-horizontal").validate({
+            rules: {
+                message: "required"
+
+            }
+        });
+
+        $('.form-horizontal').submit(function() {
+            var error = 0;
+            if (!($('.check').is(':checked'))) {
+                error = 1
+                var type = document.getElementById('type').value;
+                if(type == "provider")
+                {
+                    $("#checkbox_message").text("Please Select One Provider");
+                }
+                else
+                {
+                    $("#checkbox_message").text("Please Select One User");
+                }
+                
+            }
+
+            if (error) {
+                return false;
+            } else {
+                return true;
+            }
+
+        });
+        function get_user_provider(country, type)
+        {
+                if(type == "user")
+                {
+                    $.ajax({
+                        type: 'POST',
+                        url: '/fetch_users_list',
+                        data: 'country='+country,
+                        dataType: "json",
+                         success:function(res){
+                            $('#data').empty();
+                            res.user_detail.forEach(function(user_data){
+                                $("#data").append("<div class='col-md-3 col-xs-6 col-sm-4'><div class='checkbox' ><label><input  type='checkbox' class='check'  id="+user_data._id +" value="+user_data.unique_id +" name='mass_notification_list[]'  />"+user_data.first_name +" "+ user_data.last_name+" </lable></div></div>");
+                               $('#'+user_data._id).addClass('check'); 
+                               
+                               
+                            })    
+                            $("#data").append("<div class='col-md-12 col-xs-12 col-sm-12'><label style='color:red;' id='checkbox_message'></lable></div>");
+                            $("#select_all").prop('checked', true);
+                            $(".check").prop('checked', true);
+    
+                        }
+                    });
+                }
+                else
+                {
+                    $.ajax({
+                        type: 'POST',
+                        url: '/fetch_providers_list',
+                        data: 'country='+country,
+                        dataType: "json",
+                         success:function(res){
+                            $('#data').empty();
+                            res.provider_detail.forEach(function(provider_data){
+                                $("#data").append("<div class='col-md-3 col-xs-6 col-sm-4'><div class='checkbox' ><label><input  type='checkbox' class='check'  id="+provider_data._id +" value="+provider_data.unique_id +" name='mass_notification_list[]'  />"+provider_data.first_name +" "+ provider_data.last_name+" </lable></div></div>");
+                                $('#'+provider_data._id).addClass('check'); 
+
+                            })     
+                            $("#data").append("<div class='col-md-12 col-xs-12 col-sm-12'><label style='color:red;' id='checkbox_message'></lable></div>");  
+                            $("#select_all").prop('checked', true); 
+                            $(".check").prop('checked', true);
+                        }
+                    });
+                }
+
+        }
+
+    $('#type').change(function(){
+
+        var country = document.getElementById('countries').value;
+        var type = this.value
+        $("#select_all").prop('checked', false);
+        get_user_provider(country, type);
+    });
+
+   $('#countries').change(function(){
+                
+        var country = document.getElementById('countries').value;
+        var type = document.getElementById('type').value;
+        $("#select_all").prop('checked', false);
+        get_user_provider(country, type);
+    });
+
+
+   $("#select_all").change(function(){  //"select all" change
+        $("#checkbox_message").text("");
+        $(".check").prop('checked', $(this).prop("checked")); //change all ".checkbox" checked status
+    });
+
+
+    $(document).on('change', '.check', function(){
+
+        $("#checkbox_message").text("");
+        //uncheck "select all", if one of the listed checkbox item is unchecked
+        if(false == $(this).prop("checked")){ //if this item is unchecked
+            $("#select_all").prop('checked', false); //change "select all" checked status to false
+        }
+        //check "select all" if all checkbox items are checked
+        if ($('.check:checked').length == $('.check').length ){
+            $("#select_all").prop('checked', true);
+        }
+    });
+
+    
+
+    
+});
+
+    </script>
+
+    <%-  include('footer_list.html') %>
+
+================================================================================
+ARCHIVO: send_mass_sms.html
+================================================================================
+
+<%-  include('header.html') %>
+    <div class="page-content-wrap">
+
+        <div class="row">
+
+            <div class="panel panel-default">
+                <form class="form-horizontal" method="post" action="/send_mass_sms">
+                    <div class="panel-heading">
+                        <div class="col-md-12">
+
+                            <div class="col-md-3 col-xs-12 col-sm-4">
+                                <select class="form-control select" data-live-search="true" name="type" id='type'>
+                                <option value="user">User</option>
+                                <option value="provider">Provider</option>
+                            </select>
+                            </div>
+
+                            <div class="col-md-3 col-xs-12 col-sm-4">
+                                <select class="form-control select" data-live-search="true" name="country" id="countries">
+                            <option selected value="all">All</option>
+                            <% country.forEach(function(country_data) { %>
+                                <option value="<%= country_data.countryname %>"><%= country_data.countryname %></option>
+                            <% }); %>
+                            </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+
+                        <div class="row" hidden="true">
+                            <div class="col-md-12">
+                                <div class="col-md-3 col-xs-6 col-sm-4">
+                                    <div class="checkbox">
+                                        
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12" id="data">
+                                <% user_detail.forEach(function(user_data) { %>
+                                    <div class="col-md-3 col-xs-6 col-sm-4">
+
+                                        <div class="checkbox">
+                                            <label><input type="checkbox" id="<%= user_data._id %>" value="<%= user_data.unique_id %>" class="check" name="mass_sms_list[]" checked/><%= user_data.first_name %>  <%= user_data.last_name %></label>
+                                        </div>
+
+
+                                    </div>
+                                    <% }); %>
+                                        <div class="col-md-12 col-xs-12 col-sm-12">
+                                            <label style="color: #b64645; font-size: 11px; font-weight: normal;" id="checkbox_message"></label>
+                                        </div>
+                            </div>
+                        </div>
+                        <br><br>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="col-md-1 col-sm-1">
+                                    <label>SMS</label>
+                                </div>
+                                <div class="col-md-8 col-sm-8">
+                                    <textarea class="form-control" name="message" id="message"></textarea>
+                                </div>
+                                <div class="col-md-3 col-sm-3">
+                                    <input type="submit" name="submit" style="width: 50%" value="submit" class="btn btn-primary">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+    </body>
+    <!-- END PRELOADS -->
+
+
+    <!-- Google Maps API -->
+
+    <script type="text/javascript">
+        $(document).ready(function() {
+
+    $(".form-horizontal").validate({
+            rules: {
+                message: "required"
+
+            }
+        });
+
+        $('.form-horizontal').submit(function() {
+            var error = 0;
+            if (!($('.check').is(':checked'))) {
+                error = 1
+                var type = document.getElementById('type').value;
+                if(type == "provider")
+                {
+                    $("#checkbox_message").text("Please Select One Provider");
+                }
+                else
+                {
+                    $("#checkbox_message").text("Please Select One User");
+                }
+                
+            }
+
+            if (error) {
+                return false;
+            } else {
+                return true;
+            }
+
+        });
+        function get_user_provider(country, type)
+        {
+                if(type == "user")
+                {
+                    $.ajax({
+                        type: 'POST',
+                        url: '/fetch_users_list',
+                        data: 'country='+country,
+                        dataType: "json",
+                         success:function(res){
+                            $('#data').empty();
+                            res.user_detail.forEach(function(user_data){
+                                $("#data").append("<div class='col-md-3 col-xs-6 col-sm-4'><div class='checkbox' ><label><input  type='checkbox' class='check'  id="+user_data._id +" value="+user_data.unique_id +" name='mass_sms_list[]'  />"+user_data.first_name +" "+ user_data.last_name+" </lable></div></div>");
+                               $('#'+user_data._id).addClass('check'); 
+                               
+                               
+                            })    
+                            $("#data").append("<div class='col-md-12 col-xs-12 col-sm-12'><label style='color:red;' id='checkbox_message'></lable></div>");
+                            $("#select_all").prop('checked', true);
+                            $(".check").prop('checked', true);
+    
+                        }
+                    });
+                }
+                else
+                {
+                    $.ajax({
+                        type: 'POST',
+                        url: '/fetch_providers_list',
+                        data: 'country='+country,
+                        dataType: "json",
+                         success:function(res){
+                            $('#data').empty();
+                            res.provider_detail.forEach(function(provider_data){
+                                $("#data").append("<div class='col-md-3 col-xs-6 col-sm-4'><div class='checkbox' ><label><input  type='checkbox' class='check'  id="+provider_data._id +" value="+provider_data.unique_id +" name='mass_sms_list[]'  />"+provider_data.first_name +" "+ provider_data.last_name+" </lable></div></div>");
+                                $('#'+provider_data._id).addClass('check'); 
+
+                            })     
+                            $("#data").append("<div class='col-md-12 col-xs-12 col-sm-12'><label style='color:red;' id='checkbox_message'></lable></div>");  
+                            $("#select_all").prop('checked', true); 
+                            $(".check").prop('checked', true);
+                        }
+                    });
+                }
+
+        }
+
+    $('#type').change(function(){
+
+        var country = document.getElementById('countries').value;
+        var type = this.value
+        $("#select_all").prop('checked', false);
+        get_user_provider(country, type);
+    });
+
+   $('#countries').change(function(){
+                
+        var country = document.getElementById('countries').value;
+        var type = document.getElementById('type').value;
+        $("#select_all").prop('checked', false);
+        get_user_provider(country, type);
+    });
+
+
+   $("#select_all").change(function(){  //"select all" change
+        $("#checkbox_message").text("");
+        $(".check").prop('checked', $(this).prop("checked")); //change all ".checkbox" checked status
+    });
+
+
+    $(document).on('change', '.check', function(){
+
+        $("#checkbox_message").text("");
+        //uncheck "select all", if one of the listed checkbox item is unchecked
+        if(false == $(this).prop("checked")){ //if this item is unchecked
+            $("#select_all").prop('checked', false); //change "select all" checked status to false
+        }
+        //check "select all" if all checkbox items are checked
+        if ($('.check:checked').length == $('.check').length ){
+            $("#select_all").prop('checked', true);
+        }
+    });
+
+    
+
+    
+});
+
+    </script>
+
+    <%-  include('footer_list.html') %>
+
+================================================================================
+ARCHIVO: sms.html
+================================================================================
+
+<%-  include('header.html') %>
+
+
+   
+
+    <!-- PAGE CONTENT WRAPPER -->
+    <div class="page-content-wrap">
+    <% if(typeof message != 'undefined'){ %>
+    <div class="alert alert-success" role="alert">
+      <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.title_close %></span></button>
+      <p align="center"> <strong><%= message %></strong></p>
+    </div>
+    <% } %> 
+        <div class="col-md-12">
+                
+                    <form class="form-horizontal" method="post" action="/update_sms_detail" enctype="multipart/form-data">
+                        <div class="panel panel-default">
+                            <div class="panel-body form-group-separated">
+                                
+                                <input type="hidden" name="id" id="id">
+
+                                <div class="form-group">
+                                    <label class="col-md-3 control-label"><%= config_json.title_sms_unique_title %></label>
+
+                                    <div class="col-md-9">
+                                        <select class="form-control select" name="smsUniqueTitle" id="smsUniqueTitle">
+                                        <option selected disabled hidden style='display: none'><%= config_json.title_select_sms_unique_title %></option>
+
+                                        <% sms_data.forEach(function(data) { %>
+                                        <option value="<%= data._id %>"><%= data.smsUniqueTitle %></option>
+                                        <% }); %>
+
+                            </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_sms_content %></label>
+                                    <div class="col-md-9 col-xs-7">
+                                        <input type="text" class="form-control" name="smsContent" id="smsContent"  />
+                                    </div>
+                                </div>
+
+                                
+
+
+                                
+
+                                <div class="form-group">
+                                    <div class="col-md-12">
+                                        <button class="btn btn-primary btn-rounded pull-right" type="submit" name="save" value="save"><%= config_json.button_update %></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                    
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+
+        $(".form-horizontal").validate({
+            ignore:[],
+            rules: {
+                smsUniqueTitle: "required",
+                smsContent: "required"
+            }
+        });
+        $("#smsUniqueTitle").change(function () {
+            
+            var id=document.getElementById('smsUniqueTitle').value;
+         
+            $.ajax({
+                type: 'POST',
+                url: '/get_sms_data',
+                data: 'id=' + id,
+                dataType: "json",
+                success: function (res) {
+
+                    if(res)
+                    {
+                       
+                        document.getElementById('smsContent').value=res.smsContent;
+                        document.getElementById('id').value=res._id;
+                    }
+
+                    
+                }
+            });
+        });
+    });
+    </script>
+    <%-  include('footer_form.html') %>
+
+================================================================================
+ARCHIVO: email/email.html
+================================================================================
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Reset Password</title>
+    <style type="text/css" media="screen">
+        .ExternalClass * {
+            line-height: 100%
+        }
+        /* Début style responsive (via media queries) */
+        
+        @media only screen and (max-width: 480px) {
+            *[id=email-penrose-conteneur] {
+                width: 100% !important;
+            }
+            table[class=resp-full-table] {
+                width: 100%!important;
+                clear: both;
+            }
+            td[class=resp-full-td] {
+                width: 100%!important;
+                clear: both;
+            }
+            img[class="email-penrose-img-header"] {
+                width: 100% !important;
+                max-width: 340px !important;
+            }
+        }
+        /* Fin style responsive */
+    </style>
+
+</head>
+
+<body style="background-color:#ecf0f1">
+    <div align="center" style="background-color:#ecf0f1;">
+
+        <!-- Début en-tête -->
+
+
+
+        <!-- Fin en-tête -->
+
+        <table id="email-penrose-conteneur" width="660" align="center" style="border-right:1px solid #e2e8ea; border-bottom:1px solid #e2e8ea; border-left:1px solid #e2e8ea; background-color:#ffffff;"
+            border="0" cellspacing="0" cellpadding="0">
+
+            <!-- Début bloc "mise en avant" -->
+
+            <tr>
+
+                <td style="background-color:#048c9d">
+
+                    <div style=""><img alt="email_img" src="https://subeup.com/web_images/mail_title_image.png" style="width: 660px;"></div>
+
+                </td>
+            </tr>
+
+
+
+            
+
+
+
+            <!-- Début article 1 -->
+
+            <tr>
+                <td style="border-bottom: 1px solid #e2e8ea">
+                    <table width="660" class="resp-full-table" align="center" border="0" cellspacing="0" cellpadding="0" style="padding:20px;">
+                        <tr>
+                            <td width="100%">
+
+                                <table width="100%" align="right" class="resp-full-table" style="border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt;"
+                                    border="0" cellspacing="0" cellpadding="0">
+                                    <tr>
+                                        <td width="100%" class="resp-full-td" valign="top" style="text-align : justify;">
+
+                                            <div style="padding: 10px;font-size:14px; font-family:'Helvetica Neue', helvetica, arial, sans-serif; font-weight:100; color:#545454;text-align:center;">
+                                                <strong style="font-weight: bold;"><h1><%= title %></h1></strong>
+                                            </div>
+
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td width="100%" class="resp-full-td" valign="top" style="text-align : justify;">
+
+                                            <div style="padding: 10px;font-size:14px; font-family:'Helvetica Neue', helvetica, arial, sans-serif; font-weight:100; color:#545454;text-align:center;">
+                                             <%= emailContent %>
+                                            </div>
+                                            <br>
+
+
+
+                                            <br>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td width="100%" class="resp-full-td" valign="top" style="text-align : justify;">
+
+                                            <div style="padding: 10px;font-size:14px; font-family:'Helvetica Neue', helvetica, arial, sans-serif; font-weight:100; color:#545454;text-align:center;">
+                                                
+                                                <%= emailAdminInfo %>
+                                            </div>
+
+                                        </td>
+                                    </tr>
+
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+
+            <!-- Fin article 1 -->
+
+        </table>
+
+        <!-- Début footer -->
+
+
+        <!-- Fin footer -->
+
+    </div>
+</body>
+
+</html>
+
+================================================================================
+ARCHIVO: email/otpverification.html
+================================================================================
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Reset Password</title>
+    <style type="text/css" media="screen">
+        .ExternalClass * {
+            line-height: 100%
+        }
+        /* Début style responsive (via media queries) */
+        
+        @media only screen and (max-width: 480px) {
+            *[id=email-penrose-conteneur] {
+                width: 100% !important;
+            }
+            table[class=resp-full-table] {
+                width: 100%!important;
+                clear: both;
+            }
+            td[class=resp-full-td] {
+                width: 100%!important;
+                clear: both;
+            }
+            img[class="email-penrose-img-header"] {
+                width: 100% !important;
+                max-width: 340px !important;
+            }
+        }
+        /* Fin style responsive */
+    </style>
+
+</head>
+
+<body style="background-color:#ecf0f1">
+    <div align="center" style="background-color:#ecf0f1;">
+
+        <!-- Début en-tête -->
+
+
+
+        <!-- Fin en-tête -->
+
+        <table id="email-penrose-conteneur" width="660" align="center" style="border-right:1px solid #e2e8ea; border-bottom:1px solid #e2e8ea; border-left:1px solid #e2e8ea; background-color:#ffffff;"
+            border="0" cellspacing="0" cellpadding="0">
+
+            <!-- Début bloc "mise en avant" -->
+
+            <tr>
+
+                <td style="background-color:#048c9d">
+
+                    <div style=""><img alt="email_img" src="http://192.241.130.45/email_img.png" style="width: 660px;"></div>
+
+                </td>
+            </tr>
+
+
+
+
+
+
+
+            <!-- Début article 1 -->
+
+            <tr>
+                <td style="border-bottom: 1px solid #e2e8ea">
+                    <table width="660" class="resp-full-table" align="center" border="0" cellspacing="0" cellpadding="0" style="padding:20px;">
+                        <tr>
+                            <td width="100%">
+
+                                <table width="100%" align="right" class="resp-full-table" style="border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt;"
+                                    border="0" cellspacing="0" cellpadding="0">
+                                    <tr>
+                                        <td width="100%" class="resp-full-td" valign="top" style="text-align : justify;">
+
+                                            <div style="padding: 10px;font-size:14px; font-family:'Helvetica Neue', helvetica, arial, sans-serif; font-weight:100; color:#545454;text-align:center;">
+                                                <strong style="font-weight: bold;"><h1><%= title %></h1></strong>
+                                            </div>
+
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td width="100%" class="resp-full-td" valign="top" style="text-align : justify;">
+
+                                            <div style="padding: 10px;font-size:14px; font-family:'Helvetica Neue', helvetica, arial, sans-serif; font-weight:100; color:#545454;text-align:center;">
+                                             <%= emailContent %>
+                                            </div>
+                                            <br>
+
+
+
+                                            <br>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td width="100%" class="resp-full-td" valign="top" style="text-align : justify;">
+
+                                            <div style="padding: 10px;font-size:14px; font-family:'Helvetica Neue', helvetica, arial, sans-serif; font-weight:100; color:#545454;text-align:center;">
+                                                
+                                                <%= emailAdminInfo %>
+                                            </div>
+
+                                        </td>
+                                    </tr>
+
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+
+            <!-- Fin article 1 -->
+
+        </table>
+
+        <!-- Début footer -->
+
+
+        <!-- Fin footer -->
+
+    </div>
+</body>
+
+</html>
+
+================================================================================
+ARCHIVO: email/providerinvoice.html
+================================================================================
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+        <meta name="viewport" content="width=device-width" />
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <title><%= config_json.email_title_provider_invoice %></title>
+    </head>
+    <body style="background-color: #F1F1F1;margin:0;padding: 0;font-family: sans-serif;">
+        <div class="head-wrap" style="background-color: #0492A4;">
+            <img style="width: 100%;" src="<%= mail_title_image_url %>" alt="logo"></img>
+        </div>
+        <table style="background-color: #000c18;width: 100%;">
+            <tr>
+                <td style="padding: 0;text-align: center;padding-top: 10px;padding-bottom: 10px;color: #FFFFFF;">
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <%= currency %> <%= total %>
+                    </div>
+                    <div style="text-align: right;width: 100%;color: #FFFFFF;max-width: 300px;display: inline-block;vertical-align: top;font-size: .8em;margin-top:.8em;">
+                        <%= config_json.email_title_main %> <%= title %>, <%= provider_name %>!
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <table style="width: 100%;">
+            <tr>
+                <td style="padding: 0;text-align: center;padding-top: 10px;padding-bottom: 0px;">
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;">
+                            <tbody>
+                                <tr>
+                                    <td style="padding: 10px;">
+                                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;font-size: 14px;text-align: left;">
+                                            <tbody>
+                                                <tr>
+                                                    <td style="padding: 0px 0px 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_location %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px; background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="margin-top: 5px;float: none;display: block;text-align: left;">
+                                                             <img style="width: 100%;" src="<%= map_url %>" alt=""></img>
+                                                        </span>
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left; width: 25%;text-align: center;margin-top: 2.1em;">
+                                                                <img style="width: 100%;" src="" alt=""></img>
+                                                                <span style="position: relative;top: -12px;"><%= service_type_name %></span>
+                                                            </p>
+                                                            <p style="float: right;width: 75%;margin: 10px 0px 0px 0px;">
+                                                                <span style="float: left;width: 12%;">
+                                                                    <img style="width: 20px;margin: 5px;" src="<%= pickup_small_pin_url %>" alt="FROM"></img>
+                                                                </span>
+                                                                <span style="float: right;width: 85%;">
+                                                                    <strong style="font-size: 11px"><%= config_json.email_title_from %></strong>
+                                                                    <br>
+                                                                        <span style="color: #919191;font-size: 11px;"><%= source_address %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="float: right;width: 75%;margin:5px 0px;">
+                                                                <span style="float: left;width: 12%;">
+                                                                    <img style="width: 20px;margin: 5px;" src="<%= desination_small_pin_url %>" alt="TO"></img>
+                                                                </span>
+                                                                <span style="float: right;width: 85%;">
+                                                                    <strong style="font-size: 11px"><%= config_json.email_title_to %></strong>
+                                                                    <br>
+                                                                        <span style="color: #919191;font-size: 11px;"><%= destination_address %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_trip_statistics %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px;background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left; width: 50%;text-align: center !important;">
+                                                                <span style="float: left;width: 50%;">
+                                                                    <img style="width: 40px;margin: 5px;" src="<%= hour_icon %>" alt="FROM"></img>
+                                                                </span>
+                                                                <span style="float: left;width: 50%;margin-top: 18px;">
+                                                                    <span style=""><%= total_time %> <%= config_json.email_title_min %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="float: right;width: 50%;">
+                                                                <span style="float: left;width: 50%;">
+                                                                    <img style="width: 40px;margin: 5px;" src="<%= km_icon %>" alt="TO"></img>
+                                                                </span>
+                                                                <span style="float: left;width: 50%;margin-top: 18px;">
+                                                                    <span style=""><%= total_distance %> <%= distance_unit %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <table style="width: 100%;border-spacing: 0;font-family: sans-serif;color: #333333;">
+                            <tbody>
+                                <tr>
+                                    <td style="padding: 10px;">
+                                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;font-size: 14px;text-align: left;">
+                                            <tbody>
+                                                <tr>
+                                                    <td style="padding: 0px 0px 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_fare_breakdown %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px; background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="margin-top: 5px;float: none;display: block;text-align: left;">
+                                                            <p style="padding: 0.5em 0.8em 0.0em 0.8em;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_base_price %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= base_price %></span>
+                                                            </p>
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;">
+                                                                     <%= config_json.email_title_distance_cost %><br>
+                                                                        <span style="font-size: 10px"><%= currency %><%= price_per_unit_distance %> <%= distance_unit %></span>
+                                                                </span>
+                                                                <span style="margin: 1.25em 0em;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= distance_cost %></span>
+                                                            </p>
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;">
+                                                                     <%= config_json.email_title_time_cost %><br>
+                                                                        <span style="font-size: 10px"><%= currency %><%= price_for_total_time %> <%= config_json.email_title_per_min %></span>
+                                                                </span>
+                                                                <span style="margin: 1.25em 0em;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= time_cost %></span>
+                                                            </p>
+                                                            
+                                                            
+                                                             <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;">
+                                                                    <%= config_json.email_title_wait_time_cost %><br>
+                                                                        <span style="font-size: 10px"><%= currency %><%= price_for_waiting_time %> <%= config_json.email_title_per_min %></span>
+                                                                </span>
+                                                                <span style="margin: 1.25em 0em;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= waiting_time_cost %></span>
+                                                            </p>
+                                                            
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_tax_fee %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= tax_fee %></span>
+                                                            </p>
+                                                            
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_surge_fee %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= surge_fee %></span>
+                                                            </p>
+
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.title_is_toll %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= toll %></span>
+                                                            </p>
+
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.title_is_trip %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= tip %></span>
+                                                            </p>
+
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_referral_bonus %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= referral_payment %></span>
+                                                            </p>
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_promo_bonus %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= promo_payment %></span>
+                                                            </p>
+                                                            
+                                                            
+                                                            
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 1em 0.8em 0em 0.8em;color: #9f9f9f;text-align: center;margin: 25px 5px 5px 5px;"><%= config_json.title_total_payment %></p>
+                                                            <p style="color: #616161;text-align: center;font-size: 2em;line-height: 1;margin: 0px 0px 40px 0px;;"><%= currency %><%= total %></p>
+                                                        </span>
+
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <table style="width: 100%;">
+            <tr>
+                <td style="padding: 0;text-align: center;padding-top: 0px;padding-bottom: 10px;">
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;">
+                            <tbody>
+                                <tr>
+                                    <td style="padding: 0px 10px;">
+                                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;font-size: 14px;text-align: left;">
+                                            <tbody>
+                                                <tr>
+                                                    <td style="padding: 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_payment %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px;background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left;width: 100%;">
+                                                                <span style="float: left;width: 25%;">
+                                                                    <img style="width: 40px;margin: 5px 10px;" src="<%= credit_card %>" alt="FROM"></img>
+                                                                </span>
+                                                                <span style="float: left;width: 40%;margin-top: 12px;">
+                                                                    <span style=""><%= config_json.email_title_credit_card %></span>
+                                                                </span>
+                                                                <span style="float: left;width: 33%;text-align: right;margin-top: 12px;">
+                                                                    <span style=""><%= currency %><%= card_payment %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+												
+												<!--<tr>
+                                                    <td style="padding: 0px;background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left;width: 100%;">
+                                                                <span style="float: left;width: 25%;">
+                                                                    <img style="width: 40px;margin: 5px 10px;" src="http://52.18.177.59/uploads/images/cash.png" alt="FROM"></img>
+                                                                </span>
+                                                                <span style="float: left;width: 40%;">
+                                                                    <span style="position: relative;top: 0.6em;">Cash</span>
+                                                                </span>
+                                                                <span style="float: left;width: 33%;text-align: right;">
+                                                                    <span style="position: relative;top: 0.6em;">$0000.00</span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>-->
+												
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <table style="width: 100%;border-spacing: 0;font-family: sans-serif;color: #333333;">
+                            <tbody>
+                                <tr>
+                                    <td style="padding: 0px 10px;">
+                                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;font-size: 14px;text-align: left;">
+                                            <tbody>
+                                                <tr>
+                                                    <td style="padding: 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_provider_detail %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px;background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left;width: 100%;">
+                                                                <span style="float: left;width: 20%;">
+                                                                    <img style="width: 40px;margin: 0px 10px;border-radius: 150px;border: 2px solid #f1f1f1" src="<%= provider_picture %>" alt=""></img>
+                                                                </span>
+                                                                <span style="float: right;width: 78%;">
+
+                                                                    <span style="font-size: 12px;color: #616161">
+                                                                        <strong><%= config_json.email_title_name %></strong> : <%= provider_name %>
+                                                                        
+                                                                    </span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <table style="width: 100%;">
+            <tr>
+                <td style="padding: 0;text-align: center;padding-bottom: 10px;">
+                    <div style="width: 100%;text-align: center;">
+                        <img style="width: 3em;" src="<%= support %>" alt="logo"></img>
+                        <div>
+                            <p style="color: #038291;font-size: 1.2em; margin: 0px;"><%= title %> <%= config_json.email_title_support %></p>
+                            <p style="margin: 10px;">
+                                <a style="text-decoration: underline;color:#000000;" href="#"><%= config_json.email_title_contact_us %></a> <%= config_json.email_title_other_info %>
+                                <br>
+                                <a style="text-decoration: underline;color:#000000;" href="#"><%= config_json.email_title_track %></a>
+                            </p>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>
+
+================================================================================
+ARCHIVO: email/userinvoice.html
+================================================================================
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+        <meta name="viewport" content="width=device-width" />
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <title><%= config_json.email_title_user_invoice %></title>
+    </head>
+    <body style="background-color: #F1F1F1;margin:0;padding: 0;font-family: sans-serif;">
+        <div class="head-wrap" style="background-color: #0492A4;">
+            <img style="width: 100%;" src="<%= mail_title_image_url %>" alt="logo"></img>
+        </div>
+        <table style="background-color: #000c18;width: 100%;">
+            <tr>
+                <td style="padding: 0;text-align: center;padding-top: 10px;padding-bottom: 10px;color: #FFFFFF;">
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <%= currency %> <%= total %>
+                    </div>
+                    <div style="text-align: right;width: 100%;color: #FFFFFF;max-width: 300px;display: inline-block;vertical-align: top;font-size: .8em;margin-top:.8em;">
+                        <%= config_json.email_title_main %> <%= title %>, <%= user_name %>!
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <table style="width: 100%;">
+            <tr>
+                <td style="padding: 0;text-align: center;padding-top: 10px;padding-bottom: 0px;">
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;">
+                            <tbody>
+                                <tr>
+                                    <td style="padding: 10px;">
+                                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;font-size: 14px;text-align: left;">
+                                            <tbody>
+                                                <tr>
+                                                    <td style="padding: 0px 0px 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_location %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px; background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="margin-top: 5px;float: none;display: block;text-align: left;">
+                                                             <img style="width: 100%;" src="<%= map_url %>" alt=""></img>
+                                                        </span>
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left; width: 25%;text-align: center;margin-top: 2.1em;">
+                                                                <img style="width: 100%;" src="" alt=""></img>
+                                                                <span style="position: relative;top: -12px;"><%= service_type_name %></span>
+                                                            </p>
+                                                            <p style="float: right;width: 75%;margin: 10px 0px 0px 0px;">
+                                                                <span style="float: left;width: 12%;">
+                                                                    <img style="width: 20px;margin: 5px;" src="<%= pickup_small_pin_url %>" alt="FROM"></img>
+                                                                </span>
+                                                                <span style="float: right;width: 85%;">
+                                                                    <strong style="font-size: 11px"><%= config_json.email_title_from %></strong>
+                                                                    <br>
+                                                                        <span style="color: #919191;font-size: 11px;"><%= source_address %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="float: right;width: 75%;margin:5px 0px;">
+                                                                <span style="float: left;width: 12%;">
+                                                                    <img style="width: 20px;margin: 5px;" src="<%= desination_small_pin_url %>" alt="TO"></img>
+                                                                </span>
+                                                                <span style="float: right;width: 85%;">
+                                                                    <strong style="font-size: 11px"><%= config_json.email_title_to %></strong>
+                                                                    <br>
+                                                                        <span style="color: #919191;font-size: 11px;"><%= destination_address %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_trip_statistics %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px;background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left; width: 50%;text-align: center !important;">
+                                                                <span style="float: left;width: 50%;">
+                                                                    <img style="width: 40px;margin: 5px;" src="<%= hour_icon %>" alt="FROM"></img>
+                                                                </span>
+                                                                <span style="float: left;width: 50%;margin-top: 18px;">
+                                                                    <span style=""><%= total_time %> <%= config_json.email_title_min %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="float: right;width: 50%;">
+                                                                <span style="float: left;width: 50%;">
+                                                                    <img style="width: 40px;margin: 5px;" src="<%= km_icon %>" alt="TO"></img>
+                                                                </span>
+                                                                <span style="float: left;width: 50%;margin-top: 18px;">
+                                                                    <span style=""><%= total_distance %> <%= distance_unit %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <table style="width: 100%;border-spacing: 0;font-family: sans-serif;color: #333333;">
+                            <tbody>
+                                <tr>
+                                    <td style="padding: 10px;">
+                                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;font-size: 14px;text-align: left;">
+                                            <tbody>
+                                                <tr>
+                                                    <td style="padding: 0px 0px 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_fare_breakdown %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px; background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="margin-top: 5px;float: none;display: block;text-align: left;">
+                                                            <p style="padding: 0.5em 0.8em 0.0em 0.8em;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_base_price %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= base_price %></span>
+                                                            </p>
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;">
+                                                                   <%= config_json.email_title_distance_cost %><br>
+                                                                        <span style="font-size: 10px"><%= currency %><%= price_per_unit_distance %> <%= distance_unit %></span>
+                                                                </span>
+                                                                <span style="margin: 1.25em 0em;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= distance_cost %></span>
+                                                            </p>
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;">
+                                                                     <%= config_json.email_title_time_cost %><br>
+                                                                        <span style="font-size: 10px"><%= currency %><%= price_for_total_time %>  <%= config_json.email_title_per_min %></span>
+                                                                </span>
+                                                                <span style="margin: 1.25em 0em;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= time_cost %></span>
+                                                            </p>
+                                                            
+                                                            
+                                                             <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;">
+                                                                  <%= config_json.email_title_wait_time_cost %><br>
+                                                                        <span style="font-size: 10px"><%= currency %><%= price_for_waiting_time %> <%= config_json.email_title_per_min %></span>
+                                                                </span>
+                                                                <span style="margin: 1.25em 0em;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= waiting_time_cost %></span>
+                                                            </p>
+                                                            
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_tax_fee %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= tax_fee %></span>
+                                                            </p>
+                                                            
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_surge_fee %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= surge_fee %></span>
+                                                            </p>
+
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.title_is_toll %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= toll %></span>
+                                                            </p>
+
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.title_is_trip %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= tip %></span>
+                                                            </p>
+                                                            
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_referral_bonus %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= referral_payment %></span>
+                                                            </p>
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 0.0em 0.8em; border-bottom: 1px solid #f4f4f4;">
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;"><%= config_json.email_title_promo_bonus %></span>
+                                                                <span style="padding: 0.7em 0px;width: 50%;display: block;float: left;text-align: right;"><%= currency %><%= promo_payment %></span>
+                                                            </p>
+                                                            
+                                                            
+                                                            
+                                                            <p style="clear: both;"></p>
+                                                            <p style="padding: 1em 0.8em 0em 0.8em;color: #9f9f9f;text-align: center;margin: 25px 5px 5px 5px;"><%= config_json.title_total_payment %></p>
+                                                            <p style="color: #616161;text-align: center;font-size: 2em;line-height: 1;margin: 0px 0px 40px 0px;;"><%= currency %><%= total %></p>
+                                                        </span>
+
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <table style="width: 100%;">
+            <tr>
+                <td style="padding: 0;text-align: center;padding-top: 0px;padding-bottom: 10px;">
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;">
+                            <tbody>
+                                <tr>
+                                    <td style="padding: 0px 10px;">
+                                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;font-size: 14px;text-align: left;">
+                                            <tbody>
+                                                <tr>
+                                                    <td style="padding: 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_payment %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px;background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left;width: 100%;">
+                                                                <span style="float: left;width: 25%;">
+                                                                    <img style="width: 40px;margin: 5px 10px;" src="<%= credit_card %>" alt="FROM"></img>
+                                                                </span>
+                                                                <span style="float: left;width: 40%;margin-top: 12px;">
+                                                                    <span style=""><%= config_json.email_title_credit_card %></span>
+                                                                </span>
+                                                                <span style="float: left;width: 33%;text-align: right;margin-top: 12px;">
+                                                                    <span style=""><%= currency %><%= card_payment %></span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+												
+												<!--<tr>
+                                                    <td style="padding: 0px;background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left;width: 100%;">
+                                                                <span style="float: left;width: 25%;">
+                                                                    <img style="width: 40px;margin: 5px 10px;" src="http://52.18.177.59/uploads/images/cash.png" alt="FROM"></img>
+                                                                </span>
+                                                                <span style="float: left;width: 40%;">
+                                                                    <span style="position: relative;top: 0.6em;">Cash</span>
+                                                                </span>
+                                                                <span style="float: left;width: 33%;text-align: right;">
+                                                                    <span style="position: relative;top: 0.6em;">$0000.00</span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>-->
+												
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="text-align: left;width: 100%;max-width: 300px;display: inline-block;vertical-align: top;font-size: 1.5em;">
+                        <table style="width: 100%;border-spacing: 0;font-family: sans-serif;color: #333333;">
+                            <tbody>
+                                <tr>
+                                    <td style="padding: 0px 10px;">
+                                        <table style="border-spacing: 0;font-family: sans-serif;color: #333333;width: 100%;font-size: 14px;text-align: left;">
+                                            <tbody>
+                                                <tr>
+                                                    <td style="padding: 10px 0px;">
+                                                        <span style="float: none;display: block;text-align: left;"><%= config_json.email_title_provider_detail %></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 0px;background-color: #FFFFFF; border-top-left-radius: 10px;border-top-right-radius: 10px;border-bottom-left-radius: 10px;border-bottom-right-radius: 10px; overflow: hidden;">
+                                                        <span style="float: none;display: block;text-align: left;">
+                                                            <p style="float: left;width: 100%;">
+                                                                <span style="float: left;width: 20%;">
+                                                                    <img style="width: 40px;margin: 0px 10px;border-radius: 150px;border: 2px solid #f1f1f1" src="<%= provider_picture %>" alt=""></img>
+                                                                </span>
+                                                                <span style="float: right;width: 78%;">
+
+                                                                    <span style="font-size: 12px;color: #616161">
+                                                                        <strong><%= config_json.email_title_name %></strong> : <%= provider_name %>
+                                                                        <br>
+                                                                    </span>
+                                                                </span>
+                                                            </p>
+                                                            <p style="clear: both;margin-bottom: 10px;"></p>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <table style="width: 100%;">
+            <tr>
+                <td style="padding: 0;text-align: center;padding-bottom: 10px;">
+                    <div style="width: 100%;text-align: center;">
+                        <img style="width: 3em;" src="<%= support %>" alt="logo"></img>
+                        <div>
+                            <p style="color: #038291;font-size: 1.2em; margin: 0px;"><%= title %> <%= config_json.email_title_support %></p>
+                            <p style="margin: 10px;">
+                                <a style="text-decoration: underline;color:#000000;" href="#"><%= config_json.email_title_contact_us %></a> <%= config_json.email_title_other_info %>
+                                <br>
+                                <a style="text-decoration: underline;color:#000000;" href="#"><%= config_json.email_title_track %></a>
+                            </p>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>
+
+================================================================================
+ARCHIVO: email/dailyreport.html
+================================================================================
+
+<html>
+
+<head>
+    <title>Invoice</title>
+</head>
+
+<body style="margin: 0px; padding: 0px; border: 0px;font-family: sans-serif;">
+    <!--main div-->
+    <div style="margin: 0px auto;width: 90%; padding: 15px;background-color: #000000;color: #FFFFFF;">
+        <!-- logo -->
+        <div>
+            <div style="float: left;"><img alt="logo" src="http://taxinew.taxinow.xyz/uploads/1475156900143468995.png" style="width: 50px;padding: 0px 0px 12px 0px;"></div>
+
+            <!-- data -->
+            <div style="float: right;padding:15px 0px 0px 0px;"><%= date %></div>
+            <!-- clear floats-->
+            <div style="clear: both;"></div>
+        </div>
+        <div style="background-color: #FFFFFF;">
+            <div style="background-color: #f3f3f3;border-bottom: 2px solid #c3c3c3;color: #000000;">
+                <p style="float: left;margin: 0px;font-size: 2em; font-weight: bold; padding: 10px 0.6em;"><%= currency %> <%= total %></p>
+                <p style="color: #999999;float: right;margin: 0px;font-size: 16px; font-weight: normal; padding: 18px 0.6em 0px 0px;">Thanks for choosing
+                    <%= title %>,
+                    <%= provider_name %>
+                </p>
+                <div style="clear: both;"></div>
+            </div>
+            <div style="padding: 1.5em;color: #000000;">
+                <div style="background-color: #f3f3f3;border: 2px solid #c3c3c3;border-radius: 5px;width: 45%;float: left;">
+                    <img style="border-bottom: 2px solid #c3c3c3;width: 100%;margin-bottom: 3%;" src="<?php echo $mail_body['map_url']; ?>" alt="map location">
+                    <div style="padding: 0px; padding: 0px 0px 0px 20px;z-index: 1000;">
+                        <img style="width: 18px; padding: 0px; margin: 10px 0px 0px 0px;" alt="point icon green" src="http://d1a3f4spazzrp4.cloudfront.net/receipt-new/marker-start@2x.png">
+                        <span style="font-size: 20px;font-weight: bold;position: absolute; margin: 5px 0px 0px 5px;"><%= create_at %></span>
+                        <p style="padding: 0px 0px 0px 25px; margin: 0px; font-size: 14px;color: #999999;"><%= src_address %></p>
+                    </div>
+                    <div style="padding: 0px; padding: 0px 0px 0px 20px;z-index: 1000;border-bottom: 2px solid #c3c3c3;padding-bottom: 15px;">
+                        <img style="width: 18px; padding: 0px; margin: 10px 0px 0px 0px;" alt="point icon green" src="http://d1a3f4spazzrp4.cloudfront.net/receipt-new/marker-finish@2x.png">
+                        <span style="font-size: 20px;font-weight: bold;position: absolute; margin: 5px 0px 0px 5px;margin: 6px 0px 0px 5px;"><%= create_at %></span>
+                        <p style="padding: 0px 0px 0px 25px; margin: 0px; font-size: 14px;color: #999999;"><%= dest_address %></p>
+                    </div>
+                    <div style="margin: 15px 0px;padding: 0px;text-align: center;font-size: 14px;">
+                        <div style="float: left;width: 33.32%;">
+                            <p style="color: #999999;margin: 0px;padding: 0px;text-transform: uppercase;font-size: 10px;">car</p>
+                            <p style="margin: 0px;padding: 0px;">car</p>
+                        </div>
+
+
+
+
+                        <div style="clear: both;"></div>
+                    </div>
+                </div>
+                <div style="width: 50%;float: right;">
+                    <div>
+                        <div style="width: 30%;float: left;border-bottom: 1px solid #c3c3c3;padding-top: 8px;"></div>
+                        <div style="width: 40%;float: left;text-transform: uppercase;text-align: center;font-size: 12px;">fare breakdown</div>
+                        <div style="width: 30%;float: left;border-bottom: 1px solid #c3c3c3;padding-top: 8px;"></div>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+
+
+                    <div style="color: #999999;font-size: 14px;">
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Base Fare</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= base_price %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Distance Price</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= distance_cost %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Time Price</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= time_cost %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+
+
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Tax</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= tax %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+                        <div>
+                            <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                        </div>
+                        <div style="color: #000000;font-weight: bold;">
+                            <p style="margin: 0px;padding: 0px;float: left;">Subtotal</p>
+                            <p style="margin: 0px;padding: 0px;float: right;"><%= currency %> <%= total %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+
+                        <div>
+                            <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                        </div>
+
+
+                    </div>
+                </div>
+
+
+                <div style="width: 50%;float: right;">
+                    <div>
+                        <div style="width: 30%;float: left;border-bottom: 1px solid #c3c3c3;padding-top: 8px;"></div>
+
+                        <div style="width: 40%;float: left;text-transform: uppercase;text-align: center;font-size: 12px;">BONUS</div>
+
+                        <div style="width: 30%;float: left;border-bottom: 1px solid #c3c3c3;padding-top: 8px;"></div>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+                    <div>
+                        <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                    </div>
+
+                    <div style="color: #999999;font-size: 14px;">
+
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Refferal Payment</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= referral_payment %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Promo Payment</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= promo_payment %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+
+
+
+                    </div>
+                    <div>
+                        <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                    </div>
+                    <div style="color: #000000;font-weight: bold;">
+                        <p style="margin: 0px;padding: 0px;float: left;">Total</p>
+                        <p style="margin: 0px;padding: 0px;float: right;"><%= currency %><%= total %></p>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+                    <div>
+                        <p style="margin: 0px;padding: 0px;width: 65%;float: left;text-align: right;"><span style="color: #35c0eb;"></span></p>
+                        <p style="margin: 0px;padding: 0px;float: right;color: #000000;font-weight: bold;"></p>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+                    <div>
+                        <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                    </div>
+
+                    <div>
+
+                        <p style="margin: 0px;padding: 0px;float: left;text-transform: uppercase;font-size: 8px;">charged</p>
+                        <p style="margin: 0px;padding: 0px;float: right;color: #000000;font-weight: bold;font-size: 16px;"><%= currency %><%= card_payment %></p>
+                        <p style="margin: 0px;padding-top: 12px;float: none;text-transform: uppercase;font-size: 8px;">
+                            <img style="width: 20px;" alt="visa imag" src="https://lh5.googleusercontent.com/-aHdei-YVTWQ/VQEwBhTTxQI/AAAAAAAABtQ/NSWCRSGRGUw/w50-h31-no/small-visa.png">
+                            <span style="font-size: 14px;text-transform: none;position: absolute;margin: -2px 0px 0px 5px;;">Personal...</span>
+                        </p>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+                </div>
+
+
+
+
+
+
+
+                <h1 style="clear: both;"></h1>
+            </div>
+            <div style="padding-top: 3px;">
+                <p style="border-bottom: 1px solid #c3c3c3;"></p>
+            </div>
+            <div style="margin: 0px 0px 0px 1.5em;color: #000000;">
+                <div style="margin: 15px 0px;width: 50px;border-radius: 150px; width: 90%;">
+                    <img style="width: 50px; height: 50px;border-radius: 150px;border: 2px solid #999999;float: left;" height="50" width="50"
+                        alt="user image" src=" <%= picture %>">
+                    <p style="float: left;margin: 5px 0 0 5px;padding: 0px;">
+                        You rode with
+                        <%= provider_name %>
+
+                            <br/> Transportation network company:
+                            <%= title %>
+                    </p>
+                    <h1 style="clear: both;"></h1>
+                </div>
+            </div>
+            <div style="padding: 15px 0px 0px 0px;color: #ffffff;background-color: #000000">
+                <div style="margin: 15px 25px 15px 0;width: 50px;width: 48%;float: left; border-right: 1px solid rgba(255,255,255,.2);">
+                    <img style="float: left;" height="45" width="45" alt="user image" src="https://lh6.googleusercontent.com/3Hn74JQ-hjKXIFGivc6jL5hKf7WVydnBHYNPhaYdJJI=s512-no">
+                    <p style="float: right;margin: 5px 0 0 5px;padding: 0px;width: 81%;">
+                        <span style="color: #FFFFFF;font-size: 12px;font-weight: bold;"><%= title %>, Support</span>
+                        <br/>
+                        <span style="font-size: 12px;"><a href="{{ web_url() }}" style="color: #FFFFFF;">Contact us</a> with questions about your trip.
+                                <br/>
+                                Leave something behind? <a href="{{ web_url() }}" style="color: #FFFFFF;">Track it down.</a></span>
+                    </p>
+                    <h1 style="clear: both;"></h1>
+                </div>
+                <div style="margin: 15px 0px;width: 50px;border-radius: 150px; width: 47%;float: left;">
+                    <img style="float: left;" height="45" width="45" alt="user image" src="https://lh3.googleusercontent.com/-Kz8To9O9BD4/VQK6ZB9YEmI/AAAAAAAABuA/SsmgdIT9UHs/s512-no/gift-icon-0926005203.png">
+                    <p style="float: right;margin: 5px 0 0 5px;padding: 0px;width: 81%; font-size: 12px;font-weight: bold;">
+
+                    </p>
+                    <p style="float: right;margin: 5px 0 0 5px;padding: 0px;width: 81%;font-size: 12px; position: relative;margin-top: 5px;">
+                        Share code: a134z
+                    </p>
+                    <div style="padding: 2px; float:right;color:#FFFFFF;position: relative;margin-top: -15px;">
+                        <a href="#" style="border: 0px; text-decoration: none;">
+                            <img src="https://lh6.googleusercontent.com/-N24iGXCS1B0/VQK6ZxCvrfI/AAAAAAAABuU/HoVX671-mOs/s100-no/social-facebook.png"
+                                height="25px">
+                        </a>
+                        <a href="#" style="border: 0px; text-decoration: none;">
+                            <img src="https://lh4.googleusercontent.com/-y8piQto1dWw/VQK6aItATiI/AAAAAAAABuY/4pVa-sGn3qk/s100-no/social-twitter.png"
+                                height="25px">
+                        </a>
+                        <a href="#" style="border: 0px; text-decoration: none;">
+                            <img src="https://lh4.googleusercontent.com/-C1g1EvHxUzs/VQK6ZKokMLI/AAAAAAAABuQ/aqfjBHrW6pU/s100-no/ios7-email.png" height="25px">
+                        </a>
+                    </div>
+                    <h1 style="clear: both;"></h1>
+                </div>
+                <h1 style="clear: both;"></h1>
+                <p style="text-align: center; font-size: 12px;margin-top: 30px;">For inquiries: </p>
+            </div>
+
+
+
+
+
+        </div>
+    </div>
+</body>
+
+</html>
+
+================================================================================
+ARCHIVO: email/weeklyreport.html
+================================================================================
+
+<html>
+
+<head>
+    <title>Invoice</title>
+</head>
+
+<body style="margin: 0px; padding: 0px; border: 0px;font-family: sans-serif;">
+    <!--main div-->
+    <div style="margin: 0px auto;width: 90%; padding: 15px;background-color: #000000;color: #FFFFFF;">
+        <!-- logo -->
+        <div>
+            <div style="float: left;"><img alt="logo" src="http://taxinew.taxinow.xyz/uploads/1475156900143468995.png" style="width: 50px;padding: 0px 0px 12px 0px;"></div>
+
+            <!-- data -->
+            <div style="float: right;padding:15px 0px 0px 0px;"><%= date %></div>
+            <!-- clear floats-->
+            <div style="clear: both;"></div>
+        </div>
+        <div style="background-color: #FFFFFF;">
+            <div style="background-color: #f3f3f3;border-bottom: 2px solid #c3c3c3;color: #000000;">
+                <p style="float: left;margin: 0px;font-size: 2em; font-weight: bold; padding: 10px 0.6em;"><%= currency %> <%= total %></p>
+                <p style="color: #999999;float: right;margin: 0px;font-size: 16px; font-weight: normal; padding: 18px 0.6em 0px 0px;">Thanks for choosing
+                    <%= title %>,
+                    <%= provider_name %>
+                </p>
+                <div style="clear: both;"></div>
+            </div>
+            <div style="padding: 1.5em;color: #000000;">
+                <div style="background-color: #f3f3f3;border: 2px solid #c3c3c3;border-radius: 5px;width: 45%;float: left;">
+                    <img style="border-bottom: 2px solid #c3c3c3;width: 100%;margin-bottom: 3%;" src="<?php echo $mail_body['map_url']; ?>" alt="map location">
+                    <div style="padding: 0px; padding: 0px 0px 0px 20px;z-index: 1000;">
+                        <img style="width: 18px; padding: 0px; margin: 10px 0px 0px 0px;" alt="point icon green" src="http://d1a3f4spazzrp4.cloudfront.net/receipt-new/marker-start@2x.png">
+                        <span style="font-size: 20px;font-weight: bold;position: absolute; margin: 5px 0px 0px 5px;"><%= create_at %></span>
+                        <p style="padding: 0px 0px 0px 25px; margin: 0px; font-size: 14px;color: #999999;"><%= src_address %></p>
+                    </div>
+                    <div style="padding: 0px; padding: 0px 0px 0px 20px;z-index: 1000;border-bottom: 2px solid #c3c3c3;padding-bottom: 15px;">
+                        <img style="width: 18px; padding: 0px; margin: 10px 0px 0px 0px;" alt="point icon green" src="http://d1a3f4spazzrp4.cloudfront.net/receipt-new/marker-finish@2x.png">
+                        <span style="font-size: 20px;font-weight: bold;position: absolute; margin: 5px 0px 0px 5px;margin: 6px 0px 0px 5px;"><%= create_at %></span>
+                        <p style="padding: 0px 0px 0px 25px; margin: 0px; font-size: 14px;color: #999999;"><%= dest_address %></p>
+                    </div>
+                    <div style="margin: 15px 0px;padding: 0px;text-align: center;font-size: 14px;">
+                        <div style="float: left;width: 33.32%;">
+                            <p style="color: #999999;margin: 0px;padding: 0px;text-transform: uppercase;font-size: 10px;">car</p>
+                            <p style="margin: 0px;padding: 0px;">car</p>
+                        </div>
+
+
+
+
+                        <div style="clear: both;"></div>
+                    </div>
+                </div>
+                <div style="width: 50%;float: right;">
+                    <div>
+                        <div style="width: 30%;float: left;border-bottom: 1px solid #c3c3c3;padding-top: 8px;"></div>
+                        <div style="width: 40%;float: left;text-transform: uppercase;text-align: center;font-size: 12px;">fare breakdown</div>
+                        <div style="width: 30%;float: left;border-bottom: 1px solid #c3c3c3;padding-top: 8px;"></div>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+
+
+                    <div style="color: #999999;font-size: 14px;">
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Base Fare</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= base_price %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Distance Price</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= distance_cost %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Time Price</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= time_cost %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+
+
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Tax</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= tax %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+                        <div>
+                            <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                        </div>
+                        <div style="color: #000000;font-weight: bold;">
+                            <p style="margin: 0px;padding: 0px;float: left;">Subtotal</p>
+                            <p style="margin: 0px;padding: 0px;float: right;"><%= currency %> <%= total %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+
+                        <div>
+                            <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                        </div>
+
+
+                    </div>
+                </div>
+
+
+                <div style="width: 50%;float: right;">
+                    <div>
+                        <div style="width: 30%;float: left;border-bottom: 1px solid #c3c3c3;padding-top: 8px;"></div>
+
+                        <div style="width: 40%;float: left;text-transform: uppercase;text-align: center;font-size: 12px;">BONUS</div>
+
+                        <div style="width: 30%;float: left;border-bottom: 1px solid #c3c3c3;padding-top: 8px;"></div>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+                    <div>
+                        <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                    </div>
+
+                    <div style="color: #999999;font-size: 14px;">
+
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Refferal Payment</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= referral_payment %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+                        <div>
+                            <p style="margin: 0px;padding: 0px;float: left;">Promo Payment</p>
+                            <p style="margin: 0px;padding: 0px;float: right;color: #000000;"><%= promo_payment %></p>
+                            <h1 style="clear: both;"></h1>
+                        </div>
+
+
+
+                    </div>
+                    <div>
+                        <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                    </div>
+                    <div style="color: #000000;font-weight: bold;">
+                        <p style="margin: 0px;padding: 0px;float: left;">Total</p>
+                        <p style="margin: 0px;padding: 0px;float: right;"><%= currency %><%= total %></p>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+                    <div>
+                        <p style="margin: 0px;padding: 0px;width: 65%;float: left;text-align: right;"><span style="color: #35c0eb;"></span></p>
+                        <p style="margin: 0px;padding: 0px;float: right;color: #000000;font-weight: bold;"></p>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+                    <div>
+                        <p style="border-bottom: 1px solid #c3c3c3;"></p>
+                    </div>
+
+                    <div>
+
+                        <p style="margin: 0px;padding: 0px;float: left;text-transform: uppercase;font-size: 8px;">charged</p>
+                        <p style="margin: 0px;padding: 0px;float: right;color: #000000;font-weight: bold;font-size: 16px;"><%= currency %><%= card_payment %></p>
+                        <p style="margin: 0px;padding-top: 12px;float: none;text-transform: uppercase;font-size: 8px;">
+                            <img style="width: 20px;" alt="visa imag" src="https://lh5.googleusercontent.com/-aHdei-YVTWQ/VQEwBhTTxQI/AAAAAAAABtQ/NSWCRSGRGUw/w50-h31-no/small-visa.png">
+                            <span style="font-size: 14px;text-transform: none;position: absolute;margin: -2px 0px 0px 5px;;">Personal...</span>
+                        </p>
+                        <h1 style="clear: both;"></h1>
+                    </div>
+                </div>
+
+
+
+
+
+
+
+                <h1 style="clear: both;"></h1>
+            </div>
+            <div style="padding-top: 3px;">
+                <p style="border-bottom: 1px solid #c3c3c3;"></p>
+            </div>
+            <div style="margin: 0px 0px 0px 1.5em;color: #000000;">
+                <div style="margin: 15px 0px;width: 50px;border-radius: 150px; width: 90%;">
+                    <img style="width: 50px; height: 50px;border-radius: 150px;border: 2px solid #999999;float: left;" height="50" width="50"
+                        alt="user image" src=" <%= picture %>">
+                    <p style="float: left;margin: 5px 0 0 5px;padding: 0px;">
+                        You rode with
+                        <%= provider_name %>
+
+                            <br/> Transportation network company:
+                            <%= title %>
+                    </p>
+                    <h1 style="clear: both;"></h1>
+                </div>
+            </div>
+            <div style="padding: 15px 0px 0px 0px;color: #ffffff;background-color: #000000">
+                <div style="margin: 15px 25px 15px 0;width: 50px;width: 48%;float: left; border-right: 1px solid rgba(255,255,255,.2);">
+                    <img style="float: left;" height="45" width="45" alt="user image" src="https://lh6.googleusercontent.com/3Hn74JQ-hjKXIFGivc6jL5hKf7WVydnBHYNPhaYdJJI=s512-no">
+                    <p style="float: right;margin: 5px 0 0 5px;padding: 0px;width: 81%;">
+                        <span style="color: #FFFFFF;font-size: 12px;font-weight: bold;"><%= title %>, Support</span>
+                        <br/>
+                        <span style="font-size: 12px;"><a href="{{ web_url() }}" style="color: #FFFFFF;">Contact us</a> with questions about your trip.
+                                <br/>
+                                Leave something behind? <a href="{{ web_url() }}" style="color: #FFFFFF;">Track it down.</a></span>
+                    </p>
+                    <h1 style="clear: both;"></h1>
+                </div>
+                <div style="margin: 15px 0px;width: 50px;border-radius: 150px; width: 47%;float: left;">
+                    <img style="float: left;" height="45" width="45" alt="user image" src="https://lh3.googleusercontent.com/-Kz8To9O9BD4/VQK6ZB9YEmI/AAAAAAAABuA/SsmgdIT9UHs/s512-no/gift-icon-0926005203.png">
+                    <p style="float: right;margin: 5px 0 0 5px;padding: 0px;width: 81%; font-size: 12px;font-weight: bold;">
+
+                    </p>
+                    <p style="float: right;margin: 5px 0 0 5px;padding: 0px;width: 81%;font-size: 12px; position: relative;margin-top: 5px;">
+                        Share code: a134z
+                    </p>
+                    <div style="padding: 2px; float:right;color:#FFFFFF;position: relative;margin-top: -15px;">
+                        <a href="#" style="border: 0px; text-decoration: none;">
+                            <img src="https://lh6.googleusercontent.com/-N24iGXCS1B0/VQK6ZxCvrfI/AAAAAAAABuU/HoVX671-mOs/s100-no/social-facebook.png"
+                                height="25px">
+                        </a>
+                        <a href="#" style="border: 0px; text-decoration: none;">
+                            <img src="https://lh4.googleusercontent.com/-y8piQto1dWw/VQK6aItATiI/AAAAAAAABuY/4pVa-sGn3qk/s100-no/social-twitter.png"
+                                height="25px">
+                        </a>
+                        <a href="#" style="border: 0px; text-decoration: none;">
+                            <img src="https://lh4.googleusercontent.com/-C1g1EvHxUzs/VQK6ZKokMLI/AAAAAAAABuQ/aqfjBHrW6pU/s100-no/ios7-email.png" height="25px">
+                        </a>
+                    </div>
+                    <h1 style="clear: both;"></h1>
+                </div>
+                <h1 style="clear: both;"></h1>
+                <p style="text-align: center; font-size: 12px;margin-top: 30px;">For inquiries: </p>
+            </div>
+
+
+
+
+
+        </div>
+    </div>
+</body>
+
+</html>
+

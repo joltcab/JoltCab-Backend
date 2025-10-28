@@ -1,0 +1,124 @@
+
+================================================================================
+📋 GUÍA PARA COPIAR Y PEGAR A BASE44
+================================================================================
+
+ORDEN RECOMENDADO (de más importante a menos):
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1️⃣  DASHBOARD PRINCIPAL (2 partes)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Parte 1:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/admin_dashboard_complete_part1.txt
+
+Parte 2:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/admin_dashboard_complete_part2.txt
+
+Dile a base44: "Dashboard principal - Parte 1 de 2" y luego "Parte 2 de 2"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2️⃣  PROVIDER MANAGEMENT (1 archivo completo)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/1_provider_management_complete.txt
+
+Dile a base44: "Provider Management - archivo completo"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3️⃣  CITY/COUNTRY MANAGEMENT (3 partes)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Parte 1:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/2_city_country_management_complete_part1.txt
+
+Parte 2:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/2_city_country_management_complete_part2.txt
+
+Parte 3:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/2_city_country_management_complete_part3.txt
+
+Dile a base44: "City/Country Management - Parte X de 3"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4️⃣  SERVICE TYPES (3 partes)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Parte 1:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/3_service_types_complete_part1.txt
+
+Parte 2:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/3_service_types_complete_part2.txt
+
+Parte 3:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/3_service_types_complete_part3.txt
+
+Dile a base44: "Service Types - Parte X de 3"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5️⃣  PROMO CODES (1 archivo completo)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/5_promo_codes_complete.txt
+
+Dile a base44: "Promo Codes - archivo completo"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6️⃣  PAYMENT SETTINGS (1 archivo completo)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/6_payment_settings_complete.txt
+
+Dile a base44: "Payment Settings - archivo completo"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+7️⃣  EMAIL/SMS TEMPLATES (2 partes)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Parte 1:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/7_email_sms_templates_complete_part1.txt
+
+Parte 2:
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/7_email_sms_templates_complete_part2.txt
+
+Dile a base44: "Email/SMS Templates - Parte X de 2"
+
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+8️⃣  CONFIGURATION FILES (1 archivo completo)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+cat /Users/odgmusic/JoltCab_App/joltcab-backend/app/views/8_configuration_files_complete.txt
+
+Dile a base44: "Configuration Files - archivo completo"
+
+Incluye:
+- config.js, env-loader.js, express.js
+- mongoose.js, firebase.js, stripe.js, i18next.js
+- Archivos de entorno (development, production, test)
+- Documentación de Firebase
+
+⚠️  NOTA: No incluye credenciales sensibles (serviceAccountKey.json)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📝 INSTRUCCIONES PARA CADA ARCHIVO:
+
+1. Ejecuta el comando 'cat' en tu terminal
+2. Selecciona TODO el texto (Cmd + A)
+3. Copia (Cmd + C)
+4. Pega en el chat con base44 (Cmd + V)
+5. Indica qué parte es (ej: "Parte 1 de 3")
+
+💡 TIPS:
+- Espera a que base44 confirme que recibió cada parte antes de enviar la siguiente
+- Si un archivo es muy grande para copiar, divídelo manualmente en 2 partes
+- Los archivos están ordenados por prioridad
+
+================================================================================
+RESUMEN:
+- Total: 8 módulos
+- 15 archivos para copiar (algunos divididos en partes)
+- Tiempo estimado: 15-20 minutos
+================================================================================

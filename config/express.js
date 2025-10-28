@@ -244,6 +244,7 @@ module.exports = function () {
     require('../app/routes/chat')(app);           // Chat en tiempo real
     require('../app/routes/negotiation')(app);    // Ofertas/Precio negociado
     require('../app/routes/share')(app);          // Compartir viaje y Waze
+    require('../app/routes/dashboard')(app);      // Dashboards actualizados
     // ======================================================
     
     return app;

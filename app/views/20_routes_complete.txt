@@ -1,0 +1,787 @@
+================================================================================
+ARCHIVO: routes/admin.js
+================================================================================
+
+var admin = require('../controllers/admin');
+
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+     app.route('/sendmasssms').get(admin.sendmasssms);
+     
+    app.route('/getappkeys').post(admin.getappkeys);
+    app.route('/getlanguages').post(admin.getlanguages);
+    app.route('/updateDatabaseTable').get(admin.updateDatabaseTable);
+    app.route('/getsettingdetail').post(admin.getsettingdetail);
+    app.route('/delete_users').post(admin.delete_users);
+    
+};
+
+
+================================================================================
+ARCHIVO: routes/ai.js
+================================================================================
+
+/**
+ * Rutas de IA para JoltCab
+ */
+
+const aiController = require('../controllers/ai');
+
+module.exports = function(app) {
+  
+  // ============================================
+  // PRECIOS DINÁMICOS CON IA
+  // ============================================
+  
+  /**
+   * Calcular precio dinámico (ruta simplificada documentada)
+   * Body: { pickupLocation, dropoffLocation, vehicleType, estimatedDistance, estimatedDuration }
+   */
+  app.post('/api/ai/dynamic-pricing', aiController.calculateDynamicPrice);
+  
+  /**
+   * Calcular precio dinámico (ruta detallada)
+   * Body: { basePrice, pickupLocation, destinationLocation, pickupLatitude, pickupLongitude }
+   */
+  app.post('/api/ai/pricing/calculate', aiController.calculateDynamicPrice);
+  
+  /**
+   * Explicar precio al usuario
+   * Body: { pricingResult, language }
+   */
+  app.post('/api/ai/pricing/explain', aiController.explainPrice);
+  
+  /**
+   * Predecir demanda futura
+   */
+  app.post('/api/ai/pricing/predict-demand', aiController.predictDemand);
+  
+  // ============================================
+  // ASIGNACIÓN INTELIGENTE DE CONDUCTORES
+  // ============================================
+  
+  /**
+   * Encontrar mejor conductor con IA (ruta simplificada documentada)
+   * Body: { pickupLocation, availableDrivers, userPreferences }
+   */
+  app.post('/api/ai/match-driver', aiController.findBestDriver);
+  
+  /**
+   * Encontrar mejor conductor con IA (ruta detallada)
+   * Body: { pickupLatitude, pickupLongitude, destinationLatitude, destinationLongitude, userId, priority }
+   */
+  app.post('/api/ai/matching/find-driver', aiController.findBestDriver);
+  
+  // ============================================
+  // CHATBOT DE SOPORTE
+  // ============================================
+  
+  /**
+   * Chat con soporte IA (ruta simplificada documentada)
+   * Body: { message, language, userRole, conversationHistory }
+   */
+  app.post('/api/ai/support-chat', aiController.supportChat);
+  
+  /**
+   * Chat con soporte IA (ruta detallada)
+   * Body: { message, sessionId, userRole, language, history }
+   */
+  app.post('/api/ai/support/chat', aiController.supportChat);
+  
+  /**
+   * Analizar sentimiento del mensaje
+   * Body: { message }
+   */
+  app.post('/api/ai/support/sentiment', aiController.analyzeSentiment);
+  
+  /**
+   * Clasificar consulta de soporte
+   * Body: { question }
+   */
+  app.post('/api/ai/support/classify', aiController.classifyQuery);
+  
+  // ============================================
+  // UTILIDADES Y TEST
+  // ============================================
+  
+  /**
+   * Test de configuración de IA
+   */
+  app.get('/api/ai/test', aiController.test);
+  
+  /**
+   * Obtener estadísticas de uso de IA
+   */
+  app.get('/api/ai/stats', aiController.getStats);
+
+  console.log('✅ Rutas de IA configuradas');
+};
+
+
+================================================================================
+ARCHIVO: routes/bank_detail.js
+================================================================================
+
+var bankdetail = require('../../app/controllers/bank_detail');
+var bank_detail = require('mongoose').model('bank_detail');
+
+
+module.exports = function (app) {
+    app.route('/add_bank_detail').post(bankdetail.add_bank_detail);
+    app.route('/delete_bank_detail').post(bankdetail.delete_bank_detail);
+    app.route('/get_bank_detail').post(bankdetail.get_bank_detail);
+    app.route('/add_bank_detail_web').post(bankdetail.add_bank_detail_web);
+
+};
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/card.js
+================================================================================
+
+var card = require('../../app/controllers/card'); // include card controller ////
+var Card = require('mongoose').model('card'); // include Card model ////
+
+
+module.exports = function (app) {
+
+    app.route('/addcard').post(card.add_card);
+    app.route('/delete_card').post(card.delete_card);
+    app.route('/cards').post(card.card_list);
+    app.route('/card_selection').post(card.card_selection);
+    app.route('/card_deselect').post(card.card_deselect);
+    app.route('/userchangepaymenttype').post(card.change_paymenttype);
+};
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/city.js
+================================================================================
+
+var city = require('../controllers/city');
+var City = require('mongoose').model('city'); // include City model ////
+module.exports = function (app) {
+
+    app.route('/citilist_selectedcountry').post(city.citylist);
+    //app.route('/get_all_city_list').post(city.all_city_list);
+
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/citytype.js
+================================================================================
+
+var citytype = require('../controllers/citytype');
+var Citytype = require('mongoose').model('city_type'); // include Citytype model ////
+var Country = require('mongoose').model('country'); // include country model ////
+var country = require('../controllers/country');
+module.exports = function (app) {
+    app.route('/typelist_selectedcountrycity').post(citytype.list);
+    app.route('/typelist_for_dispatcher').post(citytype.disptcher_city_type_list);
+    app.route('/user_city_type_list').post(citytype.list);
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/country.js
+================================================================================
+
+var country = require('../controllers/country');
+var Country = require('mongoose').model('country'); // include country model ////
+module.exports = function (app) {
+    app.route('/countries').get(country.country_list);
+    app.route('/country_list').get(country.countries_list);
+    
+    app.route('/countries').post(country.country_list);
+    app.route('/country_list').post(country.countries_list);
+    app.route('/get_country_city_list').post(country.get_country_city_list);
+    
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/cron.js
+================================================================================
+
+var cron = require('../../app/controllers/cron'); // include cron controller ////
+
+
+module.exports = function (app) {
+
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/emergency_contact_detail.js
+================================================================================
+
+var emergencyContactDetail = require('../../app/controllers/emergency_contact_details');
+var EmergencyContactDetail = require('mongoose').model('emergency_contact_detail');
+
+module.exports = function (app) {
+    app.route('/add_emergency_contact').post(emergencyContactDetail.add_emergency_contact);
+    
+    app.route('/update_emergency_contact').post(emergencyContactDetail.update_emergency_contact);
+    app.route('/delete_emergency_contact').post(emergencyContactDetail.delete_emergency_contact);
+    
+    app.route('/get_emergency_contact_list').post(emergencyContactDetail.get_emergency_contact_list);
+    app.route('/send_sms_to_emergency_contact').post(emergencyContactDetail.send_sms_to_emergency_contact);
+};
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/information.js
+================================================================================
+
+var information = require('../controllers/information');
+
+module.exports = function (app) {
+	app.route('/getallinformationpage').post(information.list);
+	app.route('/getinformationpage').post(information.page_detail);
+	app.get('/terms', information.render);
+	app.get('/development_company', information.render);
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/notifications.js
+================================================================================
+
+/**
+ * NOTIFICATIONS ROUTES - With PostgreSQL Feature Flag
+ */
+
+const featureFlags = require('../config/feature-flags');
+const notificationsPg = require('../admin_controllers/notifications-pg');
+
+module.exports = function(app) {
+  
+  app.post('/admin/api/notifications/send', (req, res) => {
+    if (featureFlags.usesPostgreSQL('NOTIFICATIONS_PG')) {
+      return notificationsPg.send_push_notification(req, res);
+    }
+    res.json({ success: false, message: 'Notifications require PostgreSQL. Set FEATURE_NOTIFICATIONS_PG=true in .env' });
+  });
+
+  app.post('/admin/api/notifications/send_mass', (req, res) => {
+    if (featureFlags.usesPostgreSQL('NOTIFICATIONS_PG')) {
+      return notificationsPg.send_mass_notification(req, res);
+    }
+    res.json({ success: false, message: 'Notifications require PostgreSQL. Set FEATURE_NOTIFICATIONS_PG=true in .env' });
+  });
+
+  app.post('/admin/api/notifications/list', (req, res) => {
+    if (featureFlags.usesPostgreSQL('NOTIFICATIONS_PG')) {
+      return notificationsPg.get_admin_notifications(req, res);
+    }
+    res.json({ success: false, message: 'Notifications require PostgreSQL. Set FEATURE_NOTIFICATIONS_PG=true in .env' });
+  });
+
+};
+
+
+================================================================================
+ARCHIVO: routes/provider_analytics.js
+================================================================================
+
+var provider_analytics = require('../../app/controllers/provider_analytics');
+
+module.exports = function (app) {
+
+    //app.route('/insert_daily_analytics').post(provider_daily_analytics.insert_daily_analytics);
+
+
+
+}
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/provider_earning.js
+================================================================================
+
+var provider_earning = require('../../app/controllers/provider_earning');
+var ProviderDailyEarning = require('mongoose').model('provider_daily_earning');
+
+module.exports = function (app) {
+
+    app.route('/get_provider_daily_earning_detail').post(provider_earning.get_provider_daily_earning_detail);
+    app.route('/get_provider_weekly_earning_detail').post(provider_earning.get_provider_weekly_earning_detail);
+
+};
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/providerdocument.js
+================================================================================
+
+var providerdocument = require('../../app/controllers/providerdocument'); // include providerdocument controller ////
+
+
+module.exports = function (app) {
+    app.route('/uploaddocument').post(providerdocument.uploaddocument);
+    app.route('/getproviderdocument').post(providerdocument.getproviderdocument);
+
+};
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/providers.js
+================================================================================
+
+var providers = require('../../app/controllers/providers'); // include Provider controller ////
+
+
+module.exports = function (app) {
+
+    app.route('/providerregister').post(providers.provider_register);
+    app.route('/providerupdatedetail').post(providers.provider_update);
+    app.route('/provider_location').post(providers.update_location);
+    app.route('/providerslogin').post(providers.provider_login);
+    app.route('/providerlogout').post(providers.logout);
+    app.route('/togglestate').post(providers.change_provider_status);
+    app.route('/get_provider_detail').post(providers.get_provider_detail);
+    app.route('/get_provider_info').post(providers.get_provider_info);
+    app.route('/getproviderlatlong').post(providers.getproviderlatlong);
+    app.route('/providerupdatetype').post(providers.provider_updatetype);
+    app.route('/updateproviderdevicetoken').post(providers.update_device_token);
+    app.route('/provider_heat_map').post(providers.provider_heat_map);
+
+    app.route('/apply_provider_referral_code').post(providers.apply_provider_referral_code);
+    
+    app.route('/update_provider_setting').post(providers.update_provider_setting);
+    app.route('/get_provider_referal_credit').post(providers.get_provider_referal_credit);
+
+    app.route('/get_provider_terms_and_condition').get(providers.get_provider_terms_and_condition);
+    app.route('/get_provider_privacy_policy').get(providers.get_provider_privacy_policy);
+
+    app.route('/provider_add_vehicle').post(providers.provider_add_vehicle);
+    app.route('/upload_vehicle_document').post(providers.upload_vehicle_document);
+    app.route('/get_provider_vehicle_detail').post(providers.get_provider_vehicle_detail);
+    app.route('/get_provider_vehicle_list').post(providers.get_provider_vehicle_list);
+    app.route('/change_current_vehicle').post(providers.change_current_vehicle);
+    app.route('/provider_update_vehicle_detail').post(providers.provider_update_vehicle_detail);
+    app.route('/provider_delete_vehicle_detail').post(providers.provider_delete_vehicle_detail);
+    app.route('/get_provider_setting_detail').post(providers.get_provider_setting_detail);
+
+};
+
+================================================================================
+ARCHIVO: routes/referrals.js
+================================================================================
+
+/**
+ * REFERRALS ROUTES - With PostgreSQL Feature Flag
+ */
+
+const featureFlags = require('../config/feature-flags');
+const referralsPg = require('../controllers/referrals-pg');
+
+module.exports = function(app) {
+  
+  app.post('/api/referral/generate', (req, res) => {
+    if (featureFlags.usesPostgreSQL('REFERRALS_PG')) {
+      return referralsPg.generate_referral_code(req, res);
+    }
+    res.json({ success: false, message: 'Referrals require PostgreSQL. Set FEATURE_REFERRALS_PG=true in .env' });
+  });
+
+  app.post('/api/referral/apply', (req, res) => {
+    if (featureFlags.usesPostgreSQL('REFERRALS_PG')) {
+      return referralsPg.apply_referral_code(req, res);
+    }
+    res.json({ success: false, message: 'Referrals require PostgreSQL. Set FEATURE_REFERRALS_PG=true in .env' });
+  });
+
+  app.post('/api/referral/stats', (req, res) => {
+    if (featureFlags.usesPostgreSQL('REFERRALS_PG')) {
+      return referralsPg.get_referral_stats(req, res);
+    }
+    res.json({ success: false, message: 'Referrals require PostgreSQL. Set FEATURE_REFERRALS_PG=true in .env' });
+  });
+
+  app.post('/api/referral/validate', (req, res) => {
+    if (featureFlags.usesPostgreSQL('REFERRALS_PG')) {
+      return referralsPg.validate_referral_code(req, res);
+    }
+    res.json({ success: false, message: 'Referrals require PostgreSQL. Set FEATURE_REFERRALS_PG=true in .env' });
+  });
+
+};
+
+
+================================================================================
+ARCHIVO: routes/reports.js
+================================================================================
+
+/**
+ * REPORTS ROUTES - With PostgreSQL Feature Flag
+ */
+
+const featureFlags = require('../config/feature-flags');
+const reportsPg = require('../admin_controllers/reports-pg');
+
+module.exports = function(app) {
+  
+  // Revenue Report
+  app.post('/admin/api/reports/revenue', (req, res) => {
+    if (featureFlags.usesPostgreSQL('REPORTS_PG')) {
+      return reportsPg.get_revenue_report(req, res);
+    }
+    res.json({ success: false, message: 'Revenue reports require PostgreSQL. Set FEATURE_REPORTS_PG=true in .env' });
+  });
+
+  // Real-time Dashboard
+  app.post('/admin/api/reports/realtime', (req, res) => {
+    if (featureFlags.usesPostgreSQL('REPORTS_PG')) {
+      return reportsPg.get_realtime_dashboard(req, res);
+    }
+    res.json({ success: false, message: 'Realtime dashboard requires PostgreSQL. Set FEATURE_REPORTS_PG=true in .env' });
+  });
+
+};
+
+
+================================================================================
+ARCHIVO: routes/scheduledtrip.js
+================================================================================
+
+var scheduledtrip = require('../../app/controllers/scheduledtrip');
+
+module.exports = function (app) {
+    app.route('/createfuturetrip').post(scheduledtrip.createfuturetrip);
+    app.route('/getfuturetrip').post(scheduledtrip.getfuturetrip);
+    app.route('/cancelscheduledtrip').post(scheduledtrip.cancelScheduledtrip);
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/settings-pg.js
+================================================================================
+
+/**
+ * SETTINGS ROUTES - PostgreSQL Implementation
+ */
+
+const featureFlags = require('../config/feature-flags');
+const settingsPg = require('../admin_controllers/settings-pg');
+
+module.exports = function(app) {
+  
+  app.post('/admin/api/settings_pg/list', (req, res) => {
+    if (featureFlags.usesPostgreSQL('SETTINGS_PG')) {
+      return settingsPg.get_all_settings(req, res);
+    }
+    res.json({ success: false, message: 'Settings require PostgreSQL. Set FEATURE_SETTINGS_PG=true in .env' });
+  });
+
+  app.post('/admin/api/settings_pg/get', (req, res) => {
+    if (featureFlags.usesPostgreSQL('SETTINGS_PG')) {
+      return settingsPg.get_setting_by_key(req, res);
+    }
+    res.json({ success: false, message: 'Settings require PostgreSQL. Set FEATURE_SETTINGS_PG=true in .env' });
+  });
+
+  app.post('/admin/api/settings_pg/update', (req, res) => {
+    if (featureFlags.usesPostgreSQL('SETTINGS_PG')) {
+      return settingsPg.update_setting(req, res);
+    }
+    res.json({ success: false, message: 'Settings require PostgreSQL. Set FEATURE_SETTINGS_PG=true in .env' });
+  });
+
+  app.post('/admin/api/settings_pg/bulk_update', (req, res) => {
+    if (featureFlags.usesPostgreSQL('SETTINGS_PG')) {
+      return settingsPg.bulk_update_settings(req, res);
+    }
+    res.json({ success: false, message: 'Settings require PostgreSQL. Set FEATURE_SETTINGS_PG=true in .env' });
+  });
+
+};
+
+
+================================================================================
+ARCHIVO: routes/support.js
+================================================================================
+
+/**
+ * SUPPORT ROUTES - With PostgreSQL Feature Flag
+ */
+
+const featureFlags = require('../config/feature-flags');
+const supportPg = require('../admin_controllers/support-pg');
+
+module.exports = function(app) {
+  
+  app.post('/admin/api/support/create', (req, res) => {
+    if (featureFlags.usesPostgreSQL('SUPPORT_PG')) {
+      return supportPg.create_ticket(req, res);
+    }
+    res.json({ success: false, message: 'Support requires PostgreSQL. Set FEATURE_SUPPORT_PG=true in .env' });
+  });
+
+  app.post('/admin/api/support/list', (req, res) => {
+    if (featureFlags.usesPostgreSQL('SUPPORT_PG')) {
+      return supportPg.list_tickets(req, res);
+    }
+    res.json({ success: false, message: 'Support requires PostgreSQL. Set FEATURE_SUPPORT_PG=true in .env' });
+  });
+
+  app.post('/admin/api/support/update_status', (req, res) => {
+    if (featureFlags.usesPostgreSQL('SUPPORT_PG')) {
+      return supportPg.update_ticket_status(req, res);
+    }
+    res.json({ success: false, message: 'Support requires PostgreSQL. Set FEATURE_SUPPORT_PG=true in .env' });
+  });
+
+};
+
+
+================================================================================
+ARCHIVO: routes/trip.js
+================================================================================
+
+var trip = require('../../app/controllers/trip'); // include trip controller ////
+var Trip = require('mongoose').model('trip'); // include trip model ////
+var providers = require('../../app/controllers/providers'); // include Provider controller ////
+var users = require('../../app/controllers/users'); // include user controller /////////
+
+module.exports = function (app) {
+    
+    app.route('/createtrip').post(trip.create);
+    app.route('/provider_createtrip').post(trip.provider_create);
+    app.route('/send_request').post(trip.send_request_from_dispatcher);
+    
+    app.route('/gettrips').post(trip.provider_get_trips);
+    app.route('/usergettripstatus').post(trip.user_get_trip_status);
+    app.route('/respondstrip').post(trip.responds_trip);
+    app.route('/canceltrip').post(trip.trip_cancel_by_user);
+    app.route('/tripcancelbyprovider').post(trip.trip_cancel_by_provider);
+    app.route('/tripcancelbyadmin').post(trip.trip_cancel_by_admin);
+    app.route('/settripstatus').post(trip.provider_set_trip_status);
+    app.route('/completetrip').post(trip.provider_complete_trip);
+    app.route('/set_provider_estimation').post(trip.set_provider_estimation);
+    
+
+
+    app.route('/pay_payment').post(trip.pay_payment);
+    app.route('/userhistory').post(trip.user_history);
+    app.route('/usertripdetail').post(trip.user_tripdetail);
+    app.route('/providertripdetail').post(trip.provider_tripdetail);
+    app.route('/providergettripstatus').post(trip.providergettripstatus);
+
+    app.route('/providerhistory').post(trip.provider_history);
+    app.route('/usergiverating').post(trip.user_rating);
+    app.route('/providergiverating').post(trip.provider_rating);
+    app.route('/getuserinvoice').post(trip.user_invoice);
+
+    app.route('/getproviderinvoice').post(trip.provider_invoice);
+    app.route('/usersetdestination').post(trip.user_setdestination);
+    app.route('/getgooglemappath').post(trip.getgooglemappath);
+    app.route('/setgooglemappath').post(trip.setgooglemappath);
+
+    app.route('/check_destination').post(trip.check_destination);
+    app.route('/pay_pending_payment').post(trip.pay_pending_payment);
+
+    app.route('/user_submit_invoice').post(trip.user_submit_invoice);
+    app.route('/provider_submit_invoice').post(trip.provider_submit_invoice);
+    
+    app.route('/getnearbyprovider').post(trip.get_near_by_provider);
+    app.route('/twilio_voice_call').post(trip.twilio_voice_call);
+
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/userdocument.js
+================================================================================
+
+var userdocument = require('../../app/controllers/userdocument'); // include userdocument controller ////
+
+
+module.exports = function (app) {
+
+    app.route('/uploaduserdocument').post(userdocument.uploaduserdocument);
+    app.route('/getuserdocument').post(userdocument.userdocument_list);
+};
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/users.js
+================================================================================
+
+var users = require('../../app/controllers/users'); // include user controller ////
+var User = require('mongoose').model('user'); // include user model ////
+var trip = require('../../app/controllers/trip'); // include trip controller ////
+var providers = require('../../app/controllers/providers'); // include Provider 
+var citytype = require('../controllers/citytype');
+var Citytype = require('mongoose').model('city_type'); // include Citytype model 
+
+module.exports = function (app) {
+    app.route('/check_user_registered').post(users.check_user_registered);
+    app.route('/get_otp').post(users.get_otp);
+    app.route('/update_password').post(users.update_password);
+    
+    app.route('/verification').post(users.verification);
+    app.route('/userregister').post(users.user_register);
+    app.route('/userupdate').post(users.user_update);
+    app.route('/userslogin').post(users.user_login);
+    app.route('/add_wallet_amount').post(users.add_wallet_amount);
+    app.route('/change_user_wallet_status').post(users.change_user_wallet_status);
+    app.route('/logout').post(users.logout);
+    app.route('/apply_referral_code').post(users.apply_referral_code);
+    app.route('/getuserdetail').post(users.get_user_detail);
+    
+    //app.route('/getnearbyprovider').post(users.getnearbyprovider);
+    app.route('/getfareestimate').post(users.getfareestimate);
+    app.route('/apply_promo_code').post(users.apply_promo_code);
+    app.route('/remove_promo_code').post(users.remove_promo_code);
+    app.route('/updateuserdevicetoken').post(users.update_device_token);
+    app.route('/get_user_referal_credit').post(users.get_user_referal_credit);
+    app.route('/forgotpassword').post(users.forgotpassword);
+
+    app.route('/get_user_setting_detail').post(users.get_user_setting_detail);
+    app.route('/get_user_privacy_policy').get(users.get_user_privacy_policy);
+    app.route('/get_user_terms_and_condition').get(users.get_user_terms_and_condition);
+    
+    app.route('/set_home_address').post(users.set_home_address);
+    app.route('/get_home_address').post(users.get_home_address);
+
+    app.route('/user_accept_reject_corporate_request').post(users.user_accept_reject_corporate_request);
+    app.route('/user_reject_corporate_request').post(users.user_reject_corporate_request);
+
+    /* ELLUMINATI - AD 13 May 2019  for add, remove and get favourite driver */
+    app.route('/add_favourite_driver').post(users.add_favourite_driver);
+    app.route('/get_favourite_driver').post(users.get_favourite_driver);
+    app.route('/remove_favourite_driver').post(users.remove_favourite_driver);
+    app.route('/get_all_driver_list').post(users.get_all_driver_list);
+    /*  end */
+
+};
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/wallet_history.js
+================================================================================
+
+var wallet_history = require('../../app/controllers/wallet_history'); // include wallet_history controller ////
+
+
+module.exports = function (app) {
+    app.route('/get_wallet_history').post(wallet_history.get_wallet_history);
+
+}
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: routes/whatsapp.js
+================================================================================
+
+/**
+ * WHATSAPP ROUTES
+ * Rutas para integración con WhatsApp vía Twilio
+ */
+
+module.exports = function(app) {
+  const whatsappController = require('../controllers/whatsapp');
+
+  /**
+   * POST /whatsapp/webhook
+   * Webhook para recibir mensajes de WhatsApp
+   * Este endpoint debe ser configurado en Twilio Console
+   */
+  app.post('/whatsapp/webhook', whatsappController.webhook);
+
+  /**
+   * POST /whatsapp/send-test
+   * Endpoint de prueba para enviar mensajes
+   * Requiere: { to: 'whatsapp:+1234567890', message: 'Texto' }
+   */
+  app.post('/whatsapp/send-test', whatsappController.sendTest);
+
+  /**
+   * GET /whatsapp/status
+   * Verificar estado de la configuración
+   */
+  app.get('/whatsapp/status', (req, res) => {
+    const configured = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN);
+    
+    res.json({
+      success: true,
+      configured: configured,
+      whatsappNumber: process.env.TWILIO_WHATSAPP_NUMBER || 'whatsapp:+14155238886',
+      message: configured 
+        ? 'WhatsApp configurado correctamente'
+        : 'Falta configurar credenciales de Twilio'
+    });
+  });
+};
+
+

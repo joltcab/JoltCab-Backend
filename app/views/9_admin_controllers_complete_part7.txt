@@ -1,0 +1,2500 @@
+    sheet1.set(7, 1, config_json.title_cancelled_request);
+    sheet1.set(8, 1, config_json.title_accepted_request);
+    sheet1.set(9, 1, config_json.title_city);
+    sheet1.set(10, 1, config_json.title_car);
+    sheet1.set(11, 1, config_json.title_app_version);
+    sheet1.set(12, 1, config_json.title_registered_date);
+
+    array.forEach(function (data, index) {
+        sheet1.set(1, index + 2, data.unique_id);
+        sheet1.set(2, index + 2, data.first_name + ' ' + data.last_name);
+        sheet1.set(3, index + 2, data.email);
+        sheet1.set(4, index + 2, data.country_phone_code + data.phone);
+        sheet1.set(5, index + 2, data.total_request);
+        sheet1.set(6, index + 2, data.completed_request);
+        sheet1.set(7, index + 2, data.cancelled_request);
+        sheet1.set(8, index + 2, data.accepted_request);
+        sheet1.set(9, index + 2, data.city);
+        sheet1.set(10, index + 2, data.service_type_name);
+        sheet1.set(11, index + 2, data.device_type + '-' + data.app_version);
+        sheet1.set(12, index + 2, moment(data.created_at).tz(timezone).format("DD MMM 'YY") + ' ' + moment(data.created_at).tz(timezone).format("hh:mm a"));
+
+        if (index == array.length - 1) {
+            workbook.save(function (err) {
+                if (err)
+                {
+                    workbook.cancel();
+                } else {
+                    var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_partner_provider.xlsx"
+                    res.json(url);
+                    setTimeout(function () {
+                        fs.unlink('data/xlsheet/' + time + '_partner_provider.xlsx', function (err, file) {
+                        });
+                    }, 10000)
+                }
+            });
+        }
+
+    })
+};
+
+// partner_providers_excel
+exports.partner_providers_excel = function (req, res, next) {
+
+    if (typeof req.session.partner != 'undefined') {
+
+        var query = {};
+        sort = {};
+        array = [];
+        var query1 = {};
+        var query2 = {};
+        var query3 = {};
+        var query4 = {};
+        var query5 = {};
+        var query6 = {};
+
+        query['provider_type_id'] = req.session.partner._id;
+        if (req.body.search_item == undefined) {
+            sort['_id'] = -1;
+
+            search_item = 'first_name';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'unique_id';
+            filter_start_date = '';
+            filter_end_date = '';
+
+            var start_date = '';
+            var end_state = '';
+        } else {
+
+            var field = req.body.sort_item[0];
+            var order = req.body.sort_item[1];
+            var item = req.body.search_item;
+            var value = req.body.search_value;
+
+            sort[field] = order;
+
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            search_item = item
+            search_value = value;
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+
+            var start_date = req.body.start_date;
+            var end_state = req.body.end_date;
+        }
+        if (start_date != '' || end_state != '') {
+            if (start_date == '') {
+                start_date = new Date(end_state);
+                start_date = start_date - 1;
+                end_date = new Date(end_state);
+                end_date = end_date.setHours(11, 59, 59, 999);
+                end_date = new Date(end_date);
+                query['created_at'] = {$gte: start_date, $lt: end_date};
+            } else if (end_state == '') {
+                end_date = new Date(start_date);
+                end_date = end_date.setHours(11, 59, 59, 999);
+                end_date = new Date(end_date);
+                start_date = new Date(start_date);
+                start_date = start_date - 1;
+                query['created_at'] = {$gte: start_date, $lt: end_date};
+            } else {
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(end_state);
+                end_date = end_date.setHours(11, 59, 59, 999);
+                end_date = new Date(end_date);
+                query['created_at'] = {$gte: start_date, $lt: end_date};
+            }
+        }
+
+        if (item == 'first_name') {
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[item] = new RegExp(value, 'i');
+                query2['last_name'] = new RegExp(value, 'i');
+                query3[''] = '';
+                query4[''] = '';
+                query5[''] = '';
+                query6[''] = '';
+            } else {
+                query1[item] = new RegExp(value, 'i');
+                query2['last_name'] = new RegExp(value, 'i');
+                query3[item] = new RegExp(full_name[0], 'i');
+                query4['last_name'] = new RegExp(full_name[0], 'i');
+                query5[item] = new RegExp(full_name[1], 'i');
+                query6['last_name'] = new RegExp(full_name[1], 'i');
+            }
+        } else {
+
+            if (item != undefined) {
+                query[item] = new RegExp(value, 'i');
+            }
+        }
+
+        var sort = {};
+        sort[field] = order;
+
+        var options = {
+            sort: sort
+        };
+        Provider.find({$and: [{$or: [query1, query2, query3, query4, query5, query6]}, query]}).then((providers) => { 
+    
+                var is_public_demo = setting_detail.is_public_demo;
+                var timezone_for_display_date = setting_detail.timezone_for_display_date;
+
+                var j = 1;
+                providers.forEach(function (data) {
+
+                    if (data.service_type == null) {
+                        if (j == providers.length) {
+                            data.service_type = null;
+                            partner_pro_generate_excel(req, res, providers, timezone_for_display_date)
+                        } else {
+                            data.service_type = null;
+                            j++;
+                        }
+                    } else {
+                        Citytype.findOne({_id: data.service_type}).then((city_type_data) => { 
+
+                            Type.findOne({_id: city_type_data.typeid}).then((type_data) => { 
+
+                                if (j == providers.length) {
+                                    data.service_type_name = type_data.typename;
+
+                                    partner_pro_generate_excel(req, res, providers, timezone_for_display_date)
+                                } else {
+                                    data.service_type_name = type_data.typename;
+                                    j++;
+                                }
+                            });
+                        });
+                    }
+
+                });
+
+        })
+
+
+    } else {
+        res.redirect('/partner_login');
+    }
+}
+
+function partner_pro_generate_excel(req, res, array, timezone) {
+
+    var date = new Date()
+    var time = date.getTime()
+    var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_partner_providers.xlsx');
+
+    var sheet1 = workbook.createSheet('sheet1', 13, array.length + 1);
+    sheet1.set(1, 1, config_json.title_id);
+    sheet1.set(2, 1, config_json.title_name);
+    sheet1.set(3, 1, config_json.title_email);
+    sheet1.set(4, 1, config_json.title_phone);
+    sheet1.set(5, 1, config_json.title_total_request);
+    sheet1.set(6, 1, config_json.title_completed_request);
+    sheet1.set(7, 1, config_json.title_cancelled_request);
+    sheet1.set(8, 1, config_json.title_accepted_request);
+    sheet1.set(9, 1, config_json.title_city);
+    sheet1.set(10, 1, config_json.title_car);
+    sheet1.set(11, 1, config_json.title_app_version);
+    sheet1.set(12, 1, config_json.title_registered_date);
+
+    array.forEach(function (data, index) {
+        sheet1.set(1, index + 2, data.unique_id);
+        sheet1.set(2, index + 2, data.first_name + ' ' + data.last_name);
+        sheet1.set(3, index + 2, data.email);
+        sheet1.set(4, index + 2, data.country_phone_code + data.phone);
+        sheet1.set(5, index + 2, data.total_request);
+        sheet1.set(6, index + 2, data.completed_request);
+        sheet1.set(7, index + 2, data.cancelled_request);
+        sheet1.set(8, index + 2, data.accepted_request);
+        sheet1.set(9, index + 2, data.city);
+        sheet1.set(10, index + 2, data.service_type_name);
+        sheet1.set(11, index + 2, data.device_type + '-' + data.app_version);
+        sheet1.set(12, index + 2, moment(data.created_at).tz(timezone).format("DD MMM 'YY") + ' ' + moment(data.created_at).tz(timezone).format("hh:mm a"));
+
+        if (index == array.length - 1) {
+            workbook.save(function (err) {
+                if (err)
+                {
+                    workbook.cancel();
+                } else {
+                    var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_partner_providers.xlsx"
+                    res.json(url);
+                    setTimeout(function () {
+                        fs.unlink('data/xlsheet/' + time + '_partner_providers.xlsx', function (err, file) {
+                        });
+                    }, 10000)
+                }
+            });
+        }
+
+    })
+}
+;
+
+
+// genetare_partner_request_excel
+exports.genetare_partner_request_excel = function (req, res, next) {
+
+    if (typeof req.session.partner != 'undefined') {
+        var j = 1;
+        var array = [];
+        if (req.body.page == undefined) {
+            page = 0;
+            next = 1;
+            pre = 0;
+        } else {
+            page = req.body.page;
+            next = parseInt(req.body.page) + 1;
+            pre = req.body.page - 1;
+        }
+
+        if (req.body.search_item == undefined) {
+            search_item = 'user_detail.first_name';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'unique_id';
+            filter_start_date = '';
+            filter_end_date = '';
+
+        } else {
+            var item = req.body.search_item;
+            var value = req.body.search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+            value = new RegExp(value, 'i');
+
+            var field = req.body.sort_item[0];
+            var order = req.body.sort_item[1];
+
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            search_item = req.body.search_item
+            search_value = req.body.search_value;
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+
+        }
+
+        if (req.body.start_date == '' || req.body.end_date == '') {
+            if (req.body.start_date == '' && req.body.end_date == '') {
+                var date = new Date(Date.now());
+                date = date.setHours(0, 0, 0, 0);
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            } else if (req.body.start_date == '') {
+                start_date = new Date(0);
+                var end_date = req.body.end_date;
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            } else {
+                var start_date = req.body.start_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(Date.now());
+            }
+        } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+            end_date = new Date(Date.now());
+            var start_date = new Date(end_date.getTime() - (6 * 24 * 60 * 60 * 1000));
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+        } else {
+            var start_date = req.body.start_date;
+            var end_date = req.body.end_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        }
+
+        var number_of_rec = 10;
+
+        var lookup = {
+            $lookup:
+                    {
+                        from: "users",
+                        localField: "user_id",
+                        foreignField: "_id",
+                        as: "user_detail"
+                    }
+        };
+        var unwind = {$unwind: "$user_detail"};
+
+        var lookup1 = {
+            $lookup:
+                    {
+                        from: "providers",
+                        localField: "confirmed_provider",
+                        foreignField: "_id",
+                        as: "provider_detail"
+                    }
+        };
+
+        var unwind1 = {$unwind: "$provider_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+        if (search_item == "user_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else if (search_item == "provider_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['provider_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['provider_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else {
+
+            var search = {"$match": {search_item: {$regex: new RegExp(value, 'i')}}};
+        }
+
+       
+        var mongoose = require('mongoose');
+        var Schema = mongoose.Types.ObjectId;
+       
+        query1['created_at'] = {$gte: start_date, $lt: end_date};
+        var filter = {"$match": query1};
+
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+        var condition = {$match: {'provider_type_id': {$eq: Schema(req.session.partner._id)}}};
+
+        Trip.aggregate([condition, lookup, unwind, lookup1, search, filter, sort]).then((array) => { 
+
+            var date = new Date()
+            var time = date.getTime()
+            var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_partner_request.xlsx');
+
+            var sheet1 = workbook.createSheet('sheet1', 10, array.length + 1);
+
+            sheet1.set(1, 1, config_json.title_id);
+            sheet1.set(2, 1, config_json.title_user_id);
+            sheet1.set(3, 1, config_json.title_user);
+            sheet1.set(4, 1, config_json.title_provider_id);
+            sheet1.set(5, 1, config_json.title_provider);
+            sheet1.set(6, 1, config_json.title_date);
+            sheet1.set(7, 1, config_json.title_status);
+            sheet1.set(8, 1, config_json.title_amount);
+            sheet1.set(9, 1, config_json.title_payment);
+            sheet1.set(10, 1, config_json.title_payment_status);
+
+            array.forEach(function (data, index) {
+
+                sheet1.set(1, index + 2, data.unique_id);
+                sheet1.set(2, index + 2, data.user_detail.unique_id);
+                sheet1.set(3, index + 2, data.user_detail.first_name + ' ' + data.user_detail.last_name);
+                if (data.provider_detail.length > 0) {
+                    sheet1.set(4, index + 2, data.provider_detail[0].unique_id);
+                    sheet1.set(5, index + 2, data.provider_detail[0].first_name + ' ' + data.provider_detail[0].last_name);
+                }
+                sheet1.set(6, index + 2, moment(data.created_at).format("DD MMM 'YY") + ' ' + moment(data.created_at).format("hh:mm a"));
+
+
+
+                if (data.is_trip_cancelled == 1) {
+                    if (data.is_trip_cancelled_by_provider == 1) {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled_by_provider);
+
+                    } else if (data.is_trip_cancelled_by_user == 1) {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled_by_user);
+                    } else {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled);
+
+                    }
+                } else {
+
+                    if (data.is_provider_status == 2) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_coming);
+
+                    } else if (data.is_provider_status == 4) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_arrived);
+
+                    } else if (data.is_provider_status == 6) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_started);
+
+                    } else if (data.is_provider_status == 9) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_completed);
+
+                    } else if (data.is_provider_status == 1 || data.is_provider_status == 0) {
+                        if (data.is_provider_accepted == 1) {
+                            sheet1.set(7, index + 2, config_json.title_trip_status_accepted);
+                        } else {
+                            sheet1.set(7, index + 2, config_json.title_trip_status_waiting);
+
+                        }
+                    }
+                }
+
+
+                sheet1.set(8, index + 2, data.total);
+
+                if (data.payment_mode == 1) {
+                    sheet1.set(9, index + 2, config_json.title_pay_by_cash);
+                } else {
+                    sheet1.set(9, index + 2, config_json.title_pay_by_card);
+                }
+
+                if (data.is_pending_payments == 1) {
+
+                    sheet1.set(10, index + 2, config_json.title_pending);
+                } else {
+
+                    if (data.is_paid == 1) {
+                        sheet1.set(10, index + 2, config_json.title_paid);
+                    } else {
+                        sheet1.set(10, index + 2, config_json.title_not_paid);
+                    }
+                }
+
+
+
+                if (index == array.length - 1) {
+                    workbook.save(function (err) {
+                        if (err)
+                        {
+                            workbook.cancel();
+                        } else {
+                            var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_partner_request.xlsx"
+                            res.json(url);
+                            setTimeout(function () {
+                                fs.unlink('data/xlsheet/' + time + '_partner_request.xlsx', function (err, file) {
+                                });
+                            }, 10000)
+                        }
+                    });
+                }
+
+            });
+        }, (err) => {
+                                    utils.error_response(err, res)
+
+        });
+
+    } else {
+        res.redirect('/partner_login');
+    }
+
+};
+
+// generate_partner_provider_history_excel
+exports.generate_partner_provider_history_excel = function (req, res, next) {
+    if (typeof req.session.partner != 'undefined') {
+        
+        var array = [];
+        var i = 0;
+
+        if (req.body.page == undefined) {
+            page = 0;
+            next = 1;
+            pre = 0;
+        } else {
+            page = req.body.page;
+            next = parseInt(req.body.page) + 1;
+            pre = req.body.page - 1;
+        }
+        if (req.body.search_item == undefined) {
+            search_item = 'user_detail.first_name';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'unique_id';
+            filter_start_date = '';
+            filter_end_date = '';
+        } else {
+            search_item = req.body.search_item;
+            search_value = req.body.search_value;
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+        }
+
+        if (req.body.start_date == '' || req.body.end_date == '') {
+            if (req.body.start_date == '' && req.body.end_date == '') {
+                var date = new Date(Date.now());
+                date = date.setHours(0, 0, 0, 0);
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            } else if (req.body.start_date == '') {
+                start_date = new Date(0);
+                var end_date = req.body.end_date;
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            } else {
+                var start_date = req.body.start_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(Date.now());
+            }
+        } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+            start_date = new Date(0);
+            end_date = new Date(Date.now());
+        } else {
+            var start_date = req.body.start_date;
+            var end_date = req.body.end_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        }
+
+        var number_of_rec = 10;
+
+
+        var lookup = {
+            $lookup:
+                    {
+                        from: "users",
+                        localField: "user_id",
+                        foreignField: "_id",
+                        as: "user_detail"
+                    }
+        };
+        var unwind = {$unwind: "$user_detail"};
+
+        var lookup1 = {
+            $lookup:
+                    {
+                        from: "providers",
+                        localField: "provider_id",
+                        foreignField: "_id",
+                        as: "provider_detail"
+                    }
+        };
+
+        var unwind1 = {$unwind: "$provider_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+
+        if (search_item == "user_detail.first_name") {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else {
+
+            var search = {"$match": {search_item: {$regex: new RegExp(value, 'i')}}};
+        }
+
+        var filter = {"$match": {}};
+        filter["$match"]['provider_trip_end_time'] = {$gte: start_date, $lt: end_date};
+
+       
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+        var partnerid = req.session.partner._id;
+        var mongoose = require('mongoose');
+        var Schema = mongoose.Types.ObjectId;
+        var condition = {"$match": {'provider_type_id': {$eq: Schema(partnerid)}}};
+
+        Trip.aggregate([condition,lookup, unwind, lookup1, search, filter, sort]).then((array) => { 
+
+           
+            var date = new Date()
+            var time = date.getTime()
+            var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_partner_provider_history.xlsx');
+
+            var sheet1 = workbook.createSheet('sheet1', 10, array.length + 1);
+
+            sheet1.set(1, 1, config_json.title_id);
+            sheet1.set(2, 1, config_json.title_user_id);
+            sheet1.set(3, 1, config_json.title_user);
+            sheet1.set(4, 1, config_json.title_provider_id);
+            sheet1.set(5, 1, config_json.title_provider);
+            sheet1.set(6, 1, config_json.title_date);
+            sheet1.set(7, 1, config_json.title_status);
+            sheet1.set(8, 1, config_json.title_amount);
+            sheet1.set(9, 1, config_json.title_payment);
+            sheet1.set(10, 1, config_json.title_payment_status);
+
+            array.forEach(function (data, index) {
+                sheet1.set(1, index + 2, data.unique_id);
+                sheet1.set(2, index + 2, data.user_detail.unique_id);
+                sheet1.set(3, index + 2, data.user_detail.first_name + ' ' + data.user_detail.last_name);
+                if (data.provider_detail.length > 0) {
+                    sheet1.set(4, index + 2, data.provider_detail[0].unique_id);
+                    sheet1.set(5, index + 2, data.provider_detail[0].first_name + ' ' + data.provider_detail[0].last_name);
+                }
+                sheet1.set(6, index + 2, moment(data.created_at).format("DD MMM 'YY") + ' ' + moment(data.created_at).format("hh:mm a"));
+
+
+
+                if (data.is_trip_cancelled == 1) {
+                    if (data.is_trip_cancelled_by_provider == 1) {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled_by_provider);
+
+                    } else if (data.is_trip_cancelled_by_user == 1) {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled_by_user);
+                    } else {
+                        sheet1.set(7, index + 2, config_json.title_total_cancelled);
+
+                    }
+                } else {
+
+                    if (data.is_provider_status == 2) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_coming);
+
+                    } else if (data.is_provider_status == 4) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_arrived);
+
+                    } else if (data.is_provider_status == 6) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_started);
+
+                    } else if (data.is_provider_status == 9) {
+                        sheet1.set(7, index + 2, config_json.title_trip_status_completed);
+
+                    } else if (data.is_provider_status == 1 || data.is_provider_status == 0) {
+                        if (data.is_provider_accepted == 1) {
+                            sheet1.set(7, index + 2, config_json.title_trip_status_accepted);
+                        } else {
+                            sheet1.set(7, index + 2, config_json.title_trip_status_waiting);
+
+                        }
+                    }
+                }
+
+                sheet1.set(8, index + 2, data.total);
+
+                if (data.payment_mode == 1) {
+                    sheet1.set(9, index + 2, config_json.title_pay_by_cash);
+                } else {
+                    sheet1.set(9, index + 2, config_json.title_pay_by_card);
+                }
+
+                if (data.is_pending_payments == 1) {
+
+                    sheet1.set(10, index + 2, config_json.title_pending);
+                } else {
+
+                    if (data.is_paid == 1) {
+                        sheet1.set(10, index + 2, config_json.title_paid);
+                    } else {
+                        sheet1.set(10, index + 2, config_json.title_not_paid);
+                    }
+                }
+
+                if (index == array.length - 1) {
+                    workbook.save(function (err) {
+                        if (err)
+                        {
+                            workbook.cancel();
+                        } else {
+                            var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_partner_provider_history.xlsx"
+                            res.json(url);
+                            setTimeout(function () {
+                                fs.unlink('data/xlsheet/' + time + '_partner_provider_history.xlsx', function (err, file) {
+                                });
+                            }, 10000)
+                        }
+                    });
+                }
+
+            })
+        }, (err) => {
+                                    utils.error_response(err, res)
+
+        });
+
+    } else {
+        res.redirect('/partner_login');
+    }
+
+};
+
+================================================================================
+ARCHIVO: admin_controllers/partner_earning.js
+================================================================================
+
+var utils = require('../controllers/utils');
+var Trip = require('mongoose').model('trip');
+var moment = require('moment');
+var Partner = require('mongoose').model('partner');
+var Provider_daily_analytic = require('mongoose').model('provider_daily_analytic');
+var console = require('../controllers/console');
+
+exports.partner_earning = function (req, res, next) {
+
+    var array = [];
+    var i = 0;
+    if (req.body.page == undefined)
+    {
+        page = 0;
+        next = 1;
+        pre = 0;
+    } else
+    {
+        page = req.body.page;
+        next = parseInt(req.body.page) + 1;
+        pre = req.body.page - 1;
+    }
+
+    if (req.body.search_item == undefined) {
+        search_item = 'provider_detail.first_name';
+        search_value = '';
+
+
+    } else {
+        search_item = req.body.search_item;
+        search_value = req.body.search_value;
+
+    }
+
+    var week_start_date_view = "";
+    var week_end_date_view = "";
+
+    if (req.body.weekly_filter != undefined) {
+
+        var weekDuration = req.body.weekly_filter;
+        weekDuration = weekDuration.split('-');
+
+        week_start_date_view = weekDuration[0];
+        week_end_date_view = weekDuration[1];
+
+        start_date = new Date(week_start_date_view);
+        end_date = new Date(week_end_date_view);
+
+        start_date = start_date.setHours(0, 0, 0, 0);
+        start_date = new Date(start_date);
+        end_date = end_date.setHours(23, 59, 59, 999);
+        end_date = new Date(end_date);
+
+
+    } else {
+
+        var today = new Date();
+        end_date = new Date(today.setDate(today.getDate() + 6 - today.getDay()));
+        today = new Date(end_date);
+        start_date = new Date(today.setDate(today.getDate() - 6));
+
+        start_date = start_date.setHours(0, 0, 0, 0);
+        start_date = new Date(start_date);
+        end_date = end_date.setHours(23, 59, 59, 999);
+        end_date = new Date(end_date);
+
+        var monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        week_start_date_view = start_date.getDate() + ' ' + monthNames[start_date.getMonth()] + ' ' + start_date.getFullYear();
+        week_end_date_view = end_date.getDate() + ' ' + monthNames[end_date.getMonth()] + ' ' + end_date.getFullYear();
+    }
+
+    var number_of_rec = 10;
+
+    var lookup = {
+        $lookup:
+                {
+                    from: "providers",
+                    localField: "_id",
+                    foreignField: "_id",
+                    as: "provider_detail"
+                }
+    };
+
+    value = search_value;
+    value = value.replace(/^\s+|\s+$/g, '');
+    value = value.replace(/ +(?= )/g, '');
+    if (search_item == "provider_detail.first_name")
+    {
+        var query1 = {};
+        var query2 = {};
+        var query3 = {};
+        var query4 = {};
+        var query5 = {};
+        var query6 = {};
+
+        var full_name = value.split(' ');
+        if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+            query1[search_item] = {$regex: new RegExp(value, 'i')};
+            query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+            var search = {"$match": {$or: [query1, query2]}};
+        } else {
+
+            query1[search_item] = {$regex: new RegExp(value, 'i')};
+            query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+            query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+            query4['provider_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+            query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+            query6['provider_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+            var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+        }
+    } else
+    {
+        var search = {"$match": {}};
+        search["$match"][search_item] = {$regex: value};
+    }
+
+    ////////////////////////////
+
+    ////////////////////////////
+    var trip_filter = {"$match": {}};
+    trip_filter["$match"]['complete_date_in_city_timezone'] = {$gte: start_date, $lt: end_date};
+
+    var sort = {"$sort": {}};
+    sort["$sort"]['provider_trip_end_time'] = parseInt(-1);
+
+    ///// For Count number of result /////
+    var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+    /////////////////////////////////////
+
+    //// For skip number of result /////
+    var skip = {};
+    skip["$skip"] = page * 10;
+    ///////////////////////////////////
+
+    ///// For limitation on result /////
+    var limit = {};
+    limit["$limit"] = 10;
+    ////////////////////////////////////
+
+    var trip_condition = {'is_trip_completed': 1};
+    var trip_condition_new = {$and: [{'is_trip_cancelled_by_user': 1}, {'pay_to_provider': {$gt: 0}}]};
+    trip_condition = {$match: {$or: [trip_condition, trip_condition_new]}};
+
+    var provider_type_condition = {$match: {'provider_type': Number(constant_json.PROVIDER_TYPE_PARTNER)}};
+
+
+    var provider_weekly_analytic_data = {};
+
+
+    if (typeof req.session.partner != 'undefined') {
+
+        var provider_type_id_condition = {$match: {'provider_type_id': req.session.partner._id}};
+
+        var trip_group_condition = {
+            $group: {
+                _id: '$provider_id',
+                total_trip: {$sum: 1},
+                completed_trip: {$sum: {$cond: [{$eq: ["$is_trip_completed", 1]}, 1, 0]}},
+                total: {$sum: '$total'},
+                provider_have_cash: {$sum: '$provider_have_cash'},
+                provider_service_fees: {$sum: '$provider_service_fees'},
+                pay_to_provider: {$sum: '$pay_to_provider'}
+            }
+        }
+        
+        Trip.aggregate([trip_condition
+                    , provider_type_condition, provider_type_id_condition, trip_filter, trip_group_condition
+                    , lookup
+                    , search, count
+        ]).then((array) => {
+
+            if (array.length == 0) {
+                array = [];
+                res.render('partner_earning', {partner_id: req.session.partner._id, detail: array, 'current_page': 1, provider_weekly_analytic: provider_weekly_analytic_data, type: req.body.type, 'pages': 0, 'next': 1, 'pre': 0, moment: moment, week_start_date_view: week_start_date_view, week_end_date_view: week_end_date_view});
+
+            } else {
+                var pages = Math.ceil(array[0].total / number_of_rec);
+
+                Trip.aggregate([trip_condition
+                            , provider_type_condition, provider_type_id_condition, trip_filter, trip_group_condition
+                            , lookup
+                            , search, sort, skip, limit
+                ]).then((array) => {
+
+                    if (array.length == 0) {
+                        array = [];
+                        res.render('partner_earning', {partner_id: req.session.partner._id, detail: array, 'current_page': 1, provider_weekly_analytic: provider_weekly_analytic_data, type: req.body.type, 'pages': 0, 'next': 1, 'pre': 0, moment: moment, week_start_date_view: week_start_date_view, week_end_date_view: week_end_date_view});
+
+                    } else {
+
+                        var trip_group_condition_total = {
+                            $group: {
+                                _id: null,
+                                total_trip: {$sum: 1},
+                                completed_trip: {$sum: {$cond: [{$eq: ["$is_trip_completed", 1]}, 1, 0]}},
+
+                                total: {$sum: '$total'},
+                                promo_payment: {$sum: '$promo_payment'},
+                                card_payment: {$sum: '$card_payment'},
+                                cash_payment: {$sum: '$cash_payment'},
+                                wallet_payment: {$sum: '$wallet_payment'},
+                                admin_earning: {$sum: {$subtract: ['$total', '$provider_service_fees']}},
+                                admin_earning_in_currency: {$sum: {$subtract: ['$total_in_admin_currency', '$provider_service_fees_in_admin_currency']}},
+                                provider_earning: {$sum: '$provider_service_fees'},
+                                provider_have_cash: {$sum: '$provider_have_cash'},
+                                pay_to_provider: {$sum: '$pay_to_provider'}
+                            }
+                        }
+
+                        Trip.aggregate([trip_condition
+                                    , provider_type_condition, trip_filter, trip_group_condition_total
+                        ]).then((trip_total) => {
+
+                            if (trip_total.length == 0) {
+                                array = [];
+                                res.render('partner_earning', {partner_id: req.session.partner._id, detail: array, 'current_page': 1, provider_weekly_analytic: provider_weekly_analytic_data, type: req.body.type, 'pages': 0, 'next': 1, 'pre': 0, moment: moment, week_start_date_view: week_start_date_view, week_end_date_view: week_end_date_view});
+                            } else {
+                                res.render('partner_earning', {partner_id: req.session.partner._id, detail: array, 'current_page': page, provider_weekly_analytic: provider_weekly_analytic_data, trip_total: trip_total, type: req.body.type, 'pages': pages, 'next': next, 'pre': pre, moment: moment, week_start_date_view: week_start_date_view, week_end_date_view: week_end_date_view});
+                                delete message;
+                            }
+                        }, (err) => {
+                            console.log(err)
+                        });
+                    }
+                }, (err) => {
+                    console.log(err)
+                });
+            }
+        }, (err) => {
+            console.log(err)
+        })
+
+    } else
+    {
+        res.redirect('/partner_login');
+    }
+};
+
+exports.statement_partner_weekly_earning = function (req, res) {
+
+    var array = [];
+    var page = req.path.split('/');
+    var query = {};
+    query['_id'] = req.body.id;
+
+    start_date = new Date(req.body.week_start_date_view);
+    end_date = new Date(req.body.week_end_date_view);
+
+    start_date = start_date.setHours(0, 0, 0, 0);
+    start_date = new Date(start_date);
+    end_date = end_date.setHours(23, 59, 59, 999);
+    end_date = new Date(end_date);
+    
+    Partner.findOne(query).then((partner) => {
+
+        var provider_match_condition = {$match: {'partner_id': {$eq: partner._id}}};
+        var provider_daily_analytic_data = [];
+
+        var date_for_tag = new Date(start_date);
+        for (var i = 0; i < 7; i++) {
+            provider_daily_analytic_data.push(moment(date_for_tag).format(constant_json.DATE_FORMAT_MMM_D_YYYY));
+            date_for_tag = moment(date_for_tag).add(1, 'days');
+        }
+        
+        var provider_daily_analytic_query = {$match: {date_tag: {$in: provider_daily_analytic_data}}}
+        var group_analytic_data_condition = {
+            $group: {
+                _id: null,
+                received: {$sum: '$received'},
+                accepted: {$sum: '$accepted'},
+                rejected: {$sum: '$rejected'},
+                not_answered: {$sum: '$not_answered'},
+                cancelled: {$sum: '$cancelled'},
+                completed: {$sum: '$completed'},
+                acception_ratio: {$sum: '$acception_ratio'},
+                rejection_ratio: {$sum: '$rejection_ratio'},
+                cancellation_ratio: {$sum: '$cancellation_ratio'},
+                completed_ratio: {$sum: '$completed_ratio'},
+                total_online_time: {$sum: '$total_online_time'}
+            }
+        }
+
+
+
+        Provider_daily_analytic.aggregate([provider_match_condition, provider_daily_analytic_query, group_analytic_data_condition]).then((provider_daily_analytic) => {
+            var provider_daily_analytic_data = {};
+            if (provider_daily_analytic.length > 0) {
+                provider_daily_analytic_data = provider_daily_analytic[0];
+                if ((Number(provider_daily_analytic_data.received)) > 0) {
+                    received = provider_daily_analytic_data.received;
+                    provider_daily_analytic_data.acception_ratio = myUtils.precisionRoundTwo(Number((provider_daily_analytic_data.accepted * 100) / received));
+                    provider_daily_analytic_data.cancellation_ratio = myUtils.precisionRoundTwo(Number((provider_daily_analytic_data.cancelled * 100) / received));
+                    provider_daily_analytic_data.completed_ratio = myUtils.precisionRoundTwo(Number((provider_daily_analytic_data.completed * 100) / received));
+                    provider_daily_analytic_data.rejection_ratio = myUtils.precisionRoundTwo(Number((provider_daily_analytic_data.rejected * 100) / received));
+                }
+            }
+
+            var provider_condition = {$match: {'provider_type_id': partner._id}};
+
+            var filter = {"$match": {}};
+            filter["$match"]['complete_date_in_city_timezone'] = {$gte: start_date, $lt: end_date};
+
+            var trip_condition = {'is_trip_completed': 1};
+            var trip_condition_new = {$and: [{'is_trip_cancelled_by_user': 1}, {'pay_to_provider': {$gt: 0}}]};
+            trip_condition = {$match: {$or: [trip_condition, trip_condition_new]}};
+            
+            var trip_group_condition = {
+                $group: {
+                    _id: '$provider._id',
+                    total_distance: {$sum: '$total_distance'},
+                    total_time: {$sum: '$total_time'},
+                    total_waiting_time: {$sum: '$total_waiting_time'},
+                    total_service_surge_fees: {$sum: '$surge_fee'},
+                    service_total: {$sum: '$total_after_surge_fees'},
+                    total_cancellation_fees: {$sum: {'$cond': [{$and: [{'$eq': ['$is_trip_cancelled_by_user', 1]}, {'$gt': ['$pay_to_provider', 0]}]}, '$total_service_fees', 0]}},
+
+                    total_provider_tax_fees: {$sum: '$provider_tax_fee'},
+                    total_provider_miscellaneous_fees: {$sum: '$provider_miscellaneous_fee'},
+                    total_toll_amount: {$sum: '$toll_amount'},
+                    total_tip_amount: {$sum: '$tip_amount'},
+                    total_provider_service_fees: {$sum: '$provider_service_fees'},
+
+                    total_provider_have_cash: {$sum: {'$cond': [{'$eq': ['$payment_mode', 1]}, '$cash_payment', 0]}},
+                    total_deduct_wallet_amount: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', true], '$eq': ['$payment_mode', 1]}, '$provider_income_set_in_wallet', 0]}},
+                    total_added_wallet_amount: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', true], '$eq': ['$payment_mode', 0]}, '$provider_income_set_in_wallet', 0]}},
+                    total_paid_in_wallet_payment: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', true]}, '$provider_income_set_in_wallet', 0]}},
+                    total_transferred_amount: {$sum: {'$cond': [{$and: [{'$eq': ['$is_provider_earning_set_in_wallet', false]}, {'$eq': ['$is_transfered', true]} ]}, '$pay_to_provider', 0]}},
+                    total_pay_to_provider: {$sum: {'$cond': [{$and: [{'$eq': ['$is_provider_earning_set_in_wallet', false]},{'$eq': ['$is_transfered', false]}]}, '$pay_to_provider', 0]}},
+
+                    currency: {$first: '$currency'},
+                    unit: {$first: '$unit'},
+                    statement_number: {$first: '$invoice_number'},
+                }
+            }
+            Trip.aggregate([provider_condition, trip_condition, filter, trip_group_condition]).then((array) => {
+
+                if (array.length == 0) {
+                    array = {};
+                    res.render('partner_weekly_earning_statement', {detail: array, type: req.body.type, provider_daily_analytic_data: provider_daily_analytic_data, moment: moment});
+
+                } else {
+                    res.render('partner_weekly_earning_statement', {detail: array[0], type: req.body.type, provider_daily_analytic_data: provider_daily_analytic_data, moment: moment});
+                }
+            });
+
+        });
+
+    });
+    
+
+};
+
+================================================================================
+ARCHIVO: admin_controllers/partner_payments.js
+================================================================================
+
+var User = require('mongoose').model('user');
+var crypto = require('crypto');
+var utils = require('../controllers/utils');
+var allemails = require('../controllers/emails');
+var moment = require('moment');
+var nodemailer = require('nodemailer');
+var Setting = require('mongoose').model('settings');
+var Provider = require('mongoose').model('provider');
+var Trip = require('mongoose').model('trip');
+var Trip_Service = require('mongoose').model('trip_service');
+var Trip_Location = require('mongoose').model('trip_location');
+var Country = require('mongoose').model('country');
+var City = require('mongoose').model('city');
+var Card = require('mongoose').model('card');
+var Partner = require('mongoose').model('partner');
+var console = require('../controllers/console');
+var fs = require("fs");
+
+exports.partner_payments = function (req, res, next) {
+    if (typeof req.session.partner != "undefined")
+    {
+        Card.find({user_id: req.session.partner._id, is_default: 1}).then((card) => {
+            Partner.findOne({_id: req.session.partner._id}).then((partner_detail) => {
+                Card.find({user_id: req.session.partner._id, is_default: 0}).then((cards) => {
+                    res.render("partner_payments", {Selected_card: card,Other_card: cards, partner_detail: partner_detail, partner_id: req.session.partner._id,  stripe_public_key: setting_detail.stripe_publishable_key});
+                    delete message;
+                });
+            });
+        });
+    } else
+    {
+        res.redirect('/partner_login');
+    }
+
+};
+
+exports.check_card = function (req, res) {
+    Card.find({user_id: req.body.user_id}).then((card) => {
+        if (card.length == 0) {
+            res.json({success: false});
+        } else {
+            res.json({success: true});
+        }
+    });
+}
+
+exports.card_type = function (req, res) {
+    if (typeof req.session.partner != "undefined")
+    {
+        var Card_number = req.body.Card_number;
+        Card_number = Card_number.replace(/ /g, '')
+        var creditCardType = require('credit-card-type');
+        var visaCards = creditCardType(Card_number);
+        res.json(visaCards[0]);
+    } else
+    {
+        res.redirect('/partner_login');
+    }
+}
+
+exports.add_card = function (req, res) {
+    if (typeof req.session.partner != "undefined")
+    {
+        Partner.findOne({_id: req.session.partner._id}).then((partner) => {
+            var stripe_secret_key = setting_detail.stripe_secret_key;
+            var stripe = require("stripe")(stripe_secret_key);
+            var payment_token = req.body.payment_token;
+            var customer = stripe.customers.create({
+                description: partner.email,
+                source: payment_token // obtained with Stripe.js
+            }, function (err, customer) {
+                if (!customer) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_FOR_ENTER_VALID_PAYMENT_TOKEN});
+                } else {
+
+                    Card.find({user_id: req.session.partner._id}).then((card_data) => {
+
+                        var customer_id = customer.id;
+                        var card = new Card({
+                            payment_id: req.body.payment_id,
+                            user_id: req.session.partner._id,
+                            type: req.body.type,
+                            token: req.body.token,
+                            last_four: req.body.last_four,
+                            payment_token: payment_token,
+                            card_type: req.body.card_type,
+                            customer_id: customer_id
+                        });
+                        if (card_data.length > 0) {
+                            card.is_default = constant_json.NO;
+                            card.save();
+                        } else {
+                            card.is_default = constant_json.YES;
+                            card.save();
+                        }
+                        card.save().then(() => {
+                            message = admin_messages.success_message_add_card;
+                            res.redirect('/partner_payments');
+                        });
+
+                    });
+                }
+            });
+                
+        });
+    } else
+    {
+        res.redirect('/partner_login');
+    }
+};
+
+exports.delete_card = function (req, res) {
+    if (typeof req.session.partner != "undefined")
+    {
+        Card.remove({_id: req.body.card_id, user_id: req.session.partner._id}).then((card) => {
+            
+            if (req.body.is_default == 1)
+            {
+                Card.findOneAndUpdate({user_id: req.session.partner._id}, {is_default: constant_json.YES}).then((card) => {
+
+                })
+            }
+            res.json({success: true});
+               
+        });
+
+    } else
+    {
+        res.redirect('/partner_login');
+    }
+};
+
+exports.card_selection = function (req, res) {
+    if (typeof req.session.partner != "undefined")
+    {
+        Card.findOneAndUpdate({_id: req.body.card_id, user_id: req.session.partner._id}, {is_default: constant_json.YES}).then((card) => {
+
+            Card.findOneAndUpdate({_id: {$nin: req.body.card_id}, user_id: req.session.partner._id, is_default: constant_json.YES}, {is_default: constant_json.NO}).then((card) => {
+                    res.json({success: true});
+            });
+
+        });
+    } else
+    {
+        res.redirect('/partner_login');
+    }
+};
+
+exports.partner_add_wallet_amount = function (req, res, next) {
+    var type = Number(req.body.type);
+    Partner.findOne({_id: req.session.partner._id}, function (err, detail) {
+        var payment_id = req.body.payment_id;
+        
+        switch (payment_id) {
+            case Number(constant_json.PAYMENT_BY_STRIPE):
+                break;
+            case Number(constant_json.PAYMENT_BY_PAYPAL):
+                break;
+        }
+
+        var stripe_secret_key = setting_detail.stripe_secret_key;
+
+        var stripe = require("stripe")(stripe_secret_key);
+        var wallet = utils.precisionRoundTwo(Number(req.body.wallet));
+        Card.findOne({_id: req.body.card_id, user_id: req.session.partner._id, $or: [{type: type}, {type: {$exists: false}}]}).then((card) => { 
+            if(card){
+                var customer_id = card.customer_id;
+                var charge = stripe.charges.create({
+                    amount: wallet * 100, // amount in cents, again
+                    currency: detail.wallet_currency_code,
+                    customer: customer_id
+                }, function (err, charge) {
+                    if (charge) {
+                        var total_wallet_amount = utils.addWalletHistory(type, detail.unique_id, detail._id, detail.country_id, detail.wallet_currency_code, detail.wallet_currency_code,
+                                1, wallet, detail.wallet, constant_json.ADD_WALLET_AMOUNT, constant_json.ADDED_BY_CARD, "Card : " + card.last_four)
+
+                        detail.wallet = total_wallet_amount;
+                        detail.save().then(() => { 
+                            message = "Wallet Amount Added Sucessfully.";
+                            res.redirect('/partner_payments');
+                        }, (err) => {
+                            utils.error_response(err, res)
+                            message = "Add wallet Failed";
+                            res.redirect('/partner_payments');
+                        });
+                    } else {
+                        message = "Add wallet Failed";
+                        res.redirect('/partner_payments');
+                    }
+                });
+            }else
+            {
+                message = "Please Add Card First";
+                res.redirect('/partner_payments');
+            }
+            
+        });
+    });
+};
+
+
+================================================================================
+ARCHIVO: admin_controllers/payment_transaction.js
+================================================================================
+
+var utils = require('../controllers/utils');
+var admin = require('mongoose').model('admin');
+var randomstring = require("randomstring");
+var Settings = require('mongoose').model('settings');
+var Payment_Transaction = require('mongoose').model('payment_transaction');
+var mongoose = require('mongoose');
+var Schema = mongoose.Types.ObjectId;
+
+exports.add_card = function (req, res) {
+
+	Payment_Transaction.findOne({}, function(error, payment_transaction_detail){
+        console.log(req.body)
+		var stripe = require("stripe")(payment_transaction_detail.stripe_secret_key);
+        var payment_token = req.body.payment_token;
+        stripe.customers.create({
+            source: req.body.payment_token // obtained with Stripe.js
+        }, function (err, customer) {
+            console.log(customer)
+        	if (!customer) {
+                res.json({success: false, error_code: error_message.ERROR_CODE_FOR_ENTER_VALID_PAYMENT_TOKEN});
+            } else {
+            	var json = {
+            		_id: new Schema(),
+                    last_four: req.body.last_four,
+                    payment_token: req.body.payment_token,
+                    card_type: req.body.card_type,
+                    customer_id: customer.id
+            	}
+            	payment_transaction_detail.card_detail.push(json);
+            	payment_transaction_detail.save(function(error){
+                    res.redirect('/payment_pending')
+                });
+            }
+        });
+
+	});
+}
+
+exports.delete_card = function (req, res) {
+
+	Payment_Transaction.findOne({}, function(error, payment_transaction_detail){
+		var index = payment_transaction_detail.card_detail.findIndex((x)=>(x._id).toString() == req.body.card_id);
+		if(index != -1){
+			payment_transaction_detail.card_detail.splice(index, 1);
+		}
+		payment_transaction_detail.save(function(error){
+            res.json({success: true});
+        });
+	});
+}
+
+exports.payment_pending = function (req, res) {
+	Payment_Transaction.findOne({}, function(error, payment_transaction_detail){
+        if(payment_transaction_detail){
+            if(payment_transaction_detail.is_stop_system){
+    		    res.render('payment_pending', {payment_transaction_detail: payment_transaction_detail});
+            } else {
+                res.redirect('/admin')
+            }
+        } else {
+            var payment_transaction_detail = new Payment_Transaction({
+                "stripe_public_key" : "pk_test_KtNyVyDoeogN5KDs9UzWMt5W",
+                "stripe_secret_key" : "sk_test_raNORnPmKIHYorwC2P16n0Z2",
+                "amount" : 500,
+                "currency_code" : "USD",
+                "is_schedule_payment" : false,
+                "is_payment_paid" : true,
+                "no_of_failed_transaction" : 0,
+                "max_no_of_transaction" : 3,
+                "transaction_detail" : [],
+                "card_detail" : [],
+                "is_stop_system" : false,
+                "type_detail" : [],
+                "last_payment_date": null
+            });
+            payment_transaction_detail.save(function(error){
+                exports.payment_pending(req, res);
+            })
+        }
+	})
+}
+
+================================================================================
+ARCHIVO: admin_controllers/pending_payments.js
+================================================================================
+
+var User = require('mongoose').model('user');
+var Provider = require('mongoose').model('provider');
+var Promo_Code = require('mongoose').model('promo_code');
+var Citytype = require('mongoose').model('city_type');
+var User_promo_use = require('mongoose').model('user_promo_used');
+var Trip = require('mongoose').model('trip');
+var Country = require('mongoose').model('country');
+var nodemailer = require('nodemailer');
+var City = require('mongoose').model('city');
+var moment = require('moment');
+var Settings = require('mongoose').model('settings');
+var Card = require('mongoose').model('card');
+var excelbuilder = require('msexcel-builder');
+var fs = require("fs");
+var utils = require('../controllers/utils');
+//// For pending payment /////
+exports.pending_payment = function (req, res, next) {
+    var array = [];
+    var i = 0;
+
+    if (req.body.page == undefined)
+    {
+        page = 0;
+        next = 1;
+        pre = 0;
+    } else
+    {
+        page = req.body.page;
+        next = parseInt(req.body.page) + 1;
+        pre = req.body.page - 1;
+    }
+    if (req.body.search_item == undefined) {
+        search_item = 'user_detail.first_name';
+        search_value = '';
+        sort_order = 1;
+        sort_field = 'user_detail.first_name';
+        filter_start_date = '';
+        filter_end_date = '';
+    } else {
+        search_item = req.body.search_item;
+        search_value = req.body.search_value;
+        sort_order = req.body.sort_item[1];
+        sort_field = req.body.sort_item[0];
+        filter_start_date = req.body.start_date;
+        filter_end_date = req.body.end_date;
+    }
+
+    if (req.body.start_date == '' || req.body.end_date == '') {
+        if (req.body.start_date == '' && req.body.end_date == '') {
+            var date = new Date(Date.now());
+            date = date.setHours(0, 0, 0, 0);
+            start_date = new Date(0);
+            end_date = new Date(Date.now());
+        } else if (req.body.start_date == '') {
+            start_date = new Date(0);
+            var end_date = req.body.end_date;
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        } else {
+            var start_date = req.body.start_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(Date.now());
+        }
+    } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+        start_date = new Date(0);
+        end_date = new Date(Date.now());
+    } else {
+        var start_date = req.body.start_date;
+        var end_date = req.body.end_date;
+        start_date = new Date(start_date);
+        start_date = start_date.setHours(0, 0, 0, 0);
+        start_date = new Date(start_date);
+        end_date = new Date(end_date);
+        end_date = end_date.setHours(23, 59, 59, 999);
+        end_date = new Date(end_date);
+    }
+
+    if (typeof req.session.userid != 'undefined') {
+        var number_of_rec = 10;
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+        value = new RegExp(value, 'i');
+
+        var lookup = {
+            $lookup:
+                    {
+                        from: "users",
+                        localField: "user_id",
+                        foreignField: "_id",
+                        as: "user_detail"
+                    }
+        };
+
+        var unwind = {$unwind: "$user_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+        if (search_item == "user_detail.first_name")
+        {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else
+        {
+            var search = {"$match": {}};
+            search["$match"][search_item] = {$regex: value};
+        }
+
+        ////////////////////////////
+
+        ///// For date filter /////
+        var filter = {"$match": {}};
+        filter["$match"]['provider_trip_end_time'] = {$gte: start_date, $lt: end_date};
+        ///////////////////////////
+
+        ///// For sort by field /////
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+        //////////////////////////////
+
+        ///// For specific condition /////
+        var is_pending = {$match: {'is_pending_payments': {$eq: 1}}};
+        //////////////////////////////////
+
+        ///// For Count number of result /////
+        var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+        /////////////////////////////////////
+
+        //// For skip number of result /////
+        var skip = {};
+        skip["$skip"] = page * 10;
+        ///////////////////////////////////
+
+        ///// For limitation on result /////
+        var limit = {};
+        limit["$limit"] = 10;
+        ////////////////////////////////////
+
+
+        Trip.aggregate([lookup, unwind, search, filter, is_pending, count], function (err, array) {
+            if (!array || array.length == 0)
+            {
+                array = [];
+                res.render('pending_payment', {detail: array, 'current_page': 1, 'pages': 0, 'next': 1, 'pre': 0, moment: moment});
+                delete message;
+            } else {
+                    var is_public_demo = setting_detail.is_public_demo;
+                    var pages = Math.ceil(array[0].total / number_of_rec);
+
+                    Trip.aggregate([lookup, unwind, search, filter, sort, is_pending, skip, limit], function (err, array) {
+                        res.render('pending_payment', {is_public_demo: is_public_demo, timezone_for_display_date: settingData.timezone_for_display_date, detail: array, 'current_page': page, 'pages': pages, 'next': next, 'pre': pre, moment: moment});
+                        delete message;
+                    });
+            }
+
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+exports.pending_payment_excel = function (req, res, next) {
+    var array = [];
+    var i = 0;
+
+
+    page = req.body.page;
+    next = parseInt(req.body.page) + 1;
+    pre = req.body.page - 1;
+
+    search_item = req.body.search_item;
+    search_value = req.body.search_value;
+    sort_order = req.body.sort_item[1];
+    sort_field = req.body.sort_item[0];
+    filter_start_date = req.body.start_date;
+    filter_end_date = req.body.end_date;
+
+
+    if (req.body.start_date == '' || req.body.end_date == '') {
+        if (req.body.start_date == '' && req.body.end_date == '') {
+            var date = new Date(Date.now());
+            date = date.setHours(0, 0, 0, 0);
+            start_date = new Date(0);
+            end_date = new Date(Date.now());
+        } else if (req.body.start_date == '') {
+            start_date = new Date(0);
+            var end_date = req.body.end_date;
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        } else {
+            var start_date = req.body.start_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(Date.now());
+        }
+    } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+        start_date = new Date(0);
+        end_date = new Date(Date.now());
+    } else {
+        var start_date = req.body.start_date;
+        var end_date = req.body.end_date;
+        start_date = new Date(start_date);
+        start_date = start_date.setHours(0, 0, 0, 0);
+        start_date = new Date(start_date);
+        end_date = new Date(end_date);
+        end_date = end_date.setHours(23, 59, 59, 999);
+        end_date = new Date(end_date);
+    }
+
+    if (typeof req.session.userid != 'undefined') {
+        var number_of_rec = 10;
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+        value = new RegExp(value, 'i');
+
+        var lookup = {
+            $lookup:
+                    {
+                        from: "users",
+                        localField: "user_id",
+                        foreignField: "_id",
+                        as: "user_detail"
+                    }
+        };
+
+        var unwind = {$unwind: "$user_detail"};
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+        if (search_item == "user_detail.first_name")
+        {
+            var query1 = {};
+            var query2 = {};
+            var query3 = {};
+            var query4 = {};
+            var query5 = {};
+            var query6 = {};
+
+            var full_name = value.split(' ');
+            if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                var search = {"$match": {$or: [query1, query2]}};
+            } else {
+
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['user_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                query4['user_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                query6['user_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+            }
+        } else
+        {
+            var search = {"$match": {}};
+            search["$match"][search_item] = {$regex: value};
+        }
+
+        ////////////////////////////
+
+        ///// For date filter /////
+        var filter = {"$match": {}};
+        filter["$match"]['provider_trip_end_time'] = {$gte: start_date, $lt: end_date};
+        ///////////////////////////
+
+        ///// For sort by field /////
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+        //////////////////////////////
+
+        ///// For specific condition /////
+        var is_pending = {$match: {'is_pending_payments': {$eq: 1}}};
+        //////////////////////////////////
+
+        ///// For Count number of result /////
+        var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+        /////////////////////////////////////
+
+
+
+
+        Trip.aggregate([lookup, unwind, search, filter, sort, is_pending], function (err, array) {
+            Settings.findOne({}, function (err, settingData) {
+                var date = new Date(Date.now())
+                var time = date.getTime()
+                var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_pending_payment.xlsx');
+
+                var sheet1 = workbook.createSheet('sheet1', 8, array.length + 1);
+
+                sheet1.set(1, 1, config_json.title_trip_id);
+                sheet1.set(2, 1, config_json.title_date);
+                sheet1.set(3, 1, config_json.title_user_name);
+                sheet1.set(4, 1, config_json.title_email);
+                sheet1.set(5, 1, config_json.title_number_of_cards);
+                sheet1.set(6, 1, config_json.title_payment_error);
+                sheet1.set(7, 1, config_json.title_payment_message);
+                sheet1.set(8, 1, config_json.title_charged);
+
+                array.forEach(function (data, index) {
+
+                    sheet1.set(1, index + 2, data.unique_id);
+                    sheet1.set(2, index + 2, moment(data.provider_trip_end_time).tz(settingData.timezone_for_display_date).format("DD MMM 'YY"));
+                    sheet1.set(3, index + 2, data.user_detail.first_name + ' ' + data.user_detail.last_name);
+                    sheet1.set(4, index + 2, data.user_detail.email);
+                    sheet1.set(5, index + 2, data.number_of_card);
+                    sheet1.set(6, index + 2, data.payment_error);
+                    sheet1.set(7, index + 2, data.payment_error_message);
+                    sheet1.set(8, index + 2, data.currency + (data.total).toFixed(2));
+
+                    if (index == array.length - 1) {
+                        workbook.save(function (err) {
+                            if (err)
+                            {
+                                workbook.cancel();
+                            } else {
+                                var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_pending_payment.xlsx"
+                                res.json(url);
+                                setTimeout(function () {
+                                    fs.unlink('data/xlsheet/' + time + '_pending_payment.xlsx', function (err, file) {
+                                    });
+                                }, 10000)
+                            }
+                        });
+                    }
+
+                });
+            });
+
+        });
+
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+//////////////////////////////
+exports.is_paid = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        var id = req.body.id;
+
+        query = {};
+        query['_id'] = id;
+
+        Trip.findByIdAndUpdate(query, {is_pending_payments: 0, is_paid: 1}, function (err, user) {
+            if (err || user == undefined)
+            {
+                console.log(err + 'OR trip not found');
+            } else
+            {
+                message = admin_messages.success_message_paid_pending;
+                res.redirect('/pending_payment');
+            }
+        });
+
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+================================================================================
+ARCHIVO: admin_controllers/promo_code.js
+================================================================================
+
+var Promo_Code = require('mongoose').model('promo_code');
+var User_promo_use = require('mongoose').model('user_promo_used');
+var User = require('mongoose').model('user'); // include user model ////
+var Trip = require('mongoose').model('trip');
+var Country = require('mongoose').model('country');
+var City = require('mongoose').model('city');
+var moment = require('moment');
+var Settings = require('mongoose').model('settings');
+var Type = require('mongoose').model('type');
+var mongoose = require('mongoose');
+var Schema = mongoose.Types.ObjectId;
+var excelbuilder = require('msexcel-builder');
+var fs = require("fs");
+var utils = require('../controllers/utils');
+var console = require('../controllers/console');
+
+exports.promotions = function (req, res) {
+
+    if (typeof req.session.userid != 'undefined') {
+
+        var array = [];
+        if (req.body.page == undefined) {
+            page = 0;
+            next = 1;
+            pre = 0;
+        } else {
+            page = req.body.page;
+            next = parseInt(req.body.page) + 1;
+            pre = req.body.page - 1;
+        }
+
+        if (req.body.search_item == undefined) {
+            search_item = 'promocode';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'city_detail.cityname';
+            filter_start_date = '';
+            filter_end_date = '';
+
+        } else {
+            var item = req.body.search_item;
+            var value = req.body.search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+            value = new RegExp(value, 'i');
+
+            var field = req.body.sort_item[0];
+            var order = req.body.sort_item[1];
+
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            search_item = req.body.search_item
+            search_value = req.body.search_value;
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+
+        }
+        var filter = {"$match": {}};
+
+        if (req.body.start_date == '' || req.body.end_date == '') {
+            if (req.body.start_date == '' && req.body.end_date == '') {
+
+                start_date = new Date(0);
+                filter["$match"]['code_expiry'] = {$gte: start_date};
+            } else if (req.body.start_date == '') {
+                start_date = new Date(0);
+                var end_date = req.body.end_date;
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+                filter["$match"]['code_expiry'] = {$gte: start_date, $lt: end_date};
+            } else {
+                var start_date = req.body.start_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(Date.now());
+                filter["$match"]['code_expiry'] = {$gte: start_date, $lt: end_date};
+            }
+        } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+            start_date = new Date(0);
+            filter["$match"]['code_expiry'] = {$gte: start_date};
+        } else {
+            var start_date = req.body.start_date;
+            var end_date = req.body.end_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+            filter["$match"]['code_expiry'] = {$gte: start_date, $lt: end_date};
+        }
+
+        var number_of_rec = 10;
+
+        var lookup_country_detail = {
+            $lookup:
+                    {
+                        from: "countries",
+                        localField: "countryid",
+                        foreignField: "_id",
+                        as: "country_detail"
+                    }
+        };
+        var unwind_country_detail = {$unwind: "$country_detail"};
+
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+
+        var search = {"$match": {}};
+        search["$match"][search_item] = {$regex: new RegExp(value, 'i')};
+
+
+
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+
+        var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+
+        var skip = {};
+        skip["$skip"] = page * number_of_rec;
+
+        var limit = {};
+        limit["$limit"] = number_of_rec;
+
+        Promo_Code.aggregate([lookup_country_detail, unwind_country_detail, search, filter, count]).then((array) => { 
+            if (!array || array.length == 0) {
+                array = [];
+                res.render('promocode', {detail: array, 'current_page': 1, 'pages': 0, 'next': 1, 'pre': 0, moment: moment});
+                delete message;
+            } else {
+                var pages = Math.ceil(array[0].total / number_of_rec);
+                Promo_Code.aggregate([lookup_country_detail, unwind_country_detail, search, filter, sort, skip, limit]).then((array) => { 
+                    res.render('promocode', {detail: array, timezone_for_display_date: setting_detail.timezone_for_display_date, 'current_page': page, 'pages': pages, 'next': next, 'pre': pre, moment: moment});
+                    delete message;
+                });
+            }
+        });
+
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.generate_promo_code_excel = function (req, res) {
+    if (typeof req.session.userid != 'undefined') {
+        var array = [];
+        if (req.body.page == undefined) {
+            page = 0;
+            next = 1;
+            pre = 0;
+        } else {
+            page = req.body.page;
+            next = parseInt(req.body.page) + 1;
+            pre = req.body.page - 1;
+        }
+
+        if (req.body.search_item == undefined) {
+            search_item = 'promocode';
+            search_value = '';
+            sort_order = -1;
+            sort_field = 'city_detail.cityname';
+            filter_start_date = '';
+            filter_end_date = '';
+
+        } else {
+            var item = req.body.search_item;
+            var value = req.body.search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+            value = new RegExp(value, 'i');
+
+            var field = req.body.sort_item[0];
+            var order = req.body.sort_item[1];
+
+            sort_order = req.body.sort_item[1];
+            sort_field = req.body.sort_item[0];
+            search_item = req.body.search_item
+            search_value = req.body.search_value;
+            filter_start_date = req.body.start_date;
+            filter_end_date = req.body.end_date;
+
+        }
+        var filter = {"$match": {}};
+
+        if (req.body.start_date == '' || req.body.end_date == '') {
+            if (req.body.start_date == '' && req.body.end_date == '') {
+
+                start_date = new Date(0);
+                filter["$match"]['code_expiry'] = {$gte: start_date};
+            } else if (req.body.start_date == '') {
+                start_date = new Date(0);
+                var end_date = req.body.end_date;
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+                filter["$match"]['code_expiry'] = {$gte: start_date, $lt: end_date};
+            } else {
+                var start_date = req.body.start_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(Date.now());
+                filter["$match"]['code_expiry'] = {$gte: start_date, $lt: end_date};
+            }
+        } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+            start_date = new Date(0);
+            filter["$match"]['code_expiry'] = {$gte: start_date};
+        } else {
+            var start_date = req.body.start_date;
+            var end_date = req.body.end_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+            filter["$match"]['code_expiry'] = {$gte: start_date, $lt: end_date};
+        }
+
+        var number_of_rec = 10;
+
+        var lookup_country_detail = {
+            $lookup:
+                    {
+                        from: "countries",
+                        localField: "countryid",
+                        foreignField: "_id",
+                        as: "country_detail"
+                    }
+        };
+        var unwind_country_detail = {$unwind: "$country_detail"};
+
+
+        value = search_value;
+        value = value.replace(/^\s+|\s+$/g, '');
+        value = value.replace(/ +(?= )/g, '');
+
+        var search = {"$match": {}};
+        search["$match"][search_item] = {$regex: new RegExp(value, 'i')};
+
+
+
+        var sort = {"$sort": {}};
+        sort["$sort"][sort_field] = parseInt(sort_order);
+
+        var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+
+        var skip = {};
+        skip["$skip"] = page * number_of_rec;
+
+        var limit = {};
+        limit["$limit"] = number_of_rec;
+
+        Promo_Code.aggregate([lookup_country_detail, unwind_country_detail, search, filter, sort]).then((array) => { 
+
+            var date = new Date()
+            var time = date.getTime()
+            var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_promo_code.xlsx');
+
+            var sheet1 = workbook.createSheet('sheet1', 8, array.length + 1);
+            sheet1.set(1, 1, config_json.title_promo);
+            sheet1.set(2, 1, config_json.title_country);
+            sheet1.set(3, 1, config_json.title_type);
+            sheet1.set(4, 1, config_json.title_value);
+            sheet1.set(5, 1, config_json.title_uses);
+            sheet1.set(6, 1, config_json.title_user_promo_used);
+            sheet1.set(7, 1, config_json.title_state);
+            
+            array.forEach(function (data, index) {
+                sheet1.set(1, index + 2, data.promocode);
+                sheet1.set(2, index + 2, data.country_detail.countryname);
+                
+                if (data.code_type == 2) {
+                    sheet1.set(3, index + 2, config_json.title_absolute);
+                } else {
+                    sheet1.set(3, index + 2, config_json.title_percentage);
+                }
+                sheet1.set(4, index + 2, data.code_value);
+                sheet1.set(5, index + 2, data.code_uses);
+                sheet1.set(6, index + 2, data.user_used_promo);
+                if (data.state == 1) {
+                    sheet1.set(7, index + 2, config_json.title_active);
+                } else {
+                    sheet1.set(7, index + 2, config_json.title_inactive);
+                }
+                if (index == array.length - 1) {
+                    workbook.save(function (err) {
+                        if (err)
+                        {
+                            workbook.cancel();
+                        } else {
+                            var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_promo_code.xlsx"
+                            res.json(url);
+                            setTimeout(function () {
+                                fs.unlink('data/xlsheet/' + time + '_promo_code.xlsx', function (err, file) {
+                                });
+                            }, 10000)
+                        }
+                    });
+                }
+
+            })
+
+        });
+
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+exports.edit = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        var id = req.body.id;
+        query = {};
+        query['_id'] = id;
+
+        Promo_Code.findOne(query).then((promo_detail) => {
+
+            Country.findOne({_id: promo_detail.countryid}).then((country_detail) => {
+
+                City.find({_id: {$in: promo_detail.cityid}, countryid: country_detail._id}).then((selected_city_detail) => {
+
+                    City.find({_id: {$nin: promo_detail.cityid}, countryid: country_detail._id}).then((city_detail) => {
+
+                        var countryname = country_detail.countryname;
+                        var promo_code = {
+                            promocode: promo_detail.promocode,
+                            id: promo_detail._id,
+                            code_type: promo_detail.code_type,
+                            code_uses: promo_detail.code_uses,
+                            code_value: promo_detail.code_value,
+                            user_used_promo: promo_detail.user_used_promo,
+                            state: promo_detail.state,
+                            countryname: countryname,
+                            selected_city_detail: selected_city_detail,
+                            city_detail: city_detail,
+                            start_date: promo_detail.start_date,
+                            code_expiry: promo_detail.code_expiry,
+                        }
+
+                        res.render('promocode_detail_edit', {data: promo_code, moment: moment, timezone_for_display_date: setting_detail.timezone_for_display_date});
+                    });
+                });
+            });
+
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.update = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        var id = req.body.id;
+        query = {};
+        query['_id'] = id;
+        Promo_Code.findByIdAndUpdate(query, req.body).then((promo_detail) => { 
+            res.redirect('/promotions');      
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.promo_used_info = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+
+        var lookup_country_detail = {
+            $lookup:
+            {
+                from: "countries",
+                localField: "countryid",
+                foreignField: "_id",
+                as: "country_detail"
+            }
+        };
+        var unwind_country_detail = {$unwind: "$country_detail"};
+        var condition = {$match: {'_id': {$eq: Schema(req.body.id)}}};
+
+        Promo_Code.aggregate([condition, lookup_country_detail, unwind_country_detail]).then((promo_detail) => { 
+
+            var lookup = {
+                $lookup:
+                        {
+                            from: "users",
+                            localField: "user_id",
+                            foreignField: "_id",
+                            as: "user_detail"
+                        }
+            };
+            var unwind = {$unwind: "$user_detail"};
+
+            var lookup1 = {
+                $lookup:
+                        {
+                            from: "trips",
+                            localField: "trip_id",
+                            foreignField: "_id",
+                            as: "trip_detail"
+                        }
+            };
+            var unwind1 = {$unwind: "$trip_detail"};
+
+            var mongoose = require('mongoose');
+            var Schema = mongoose.Types.ObjectId;
+            var condition = {$match: {'promo_id': {$eq: Schema(req.body.id)}}};
+
+            User_promo_use.aggregate([condition, lookup, unwind, lookup1, unwind1]).then((user_used_promo_array) => {
+                if (user_used_promo_array.length > 0)
+                {
+                    Trip.aggregate([condition, {$group: {_id: null, total: {$sum: '$promo_payment'}}}]).then((total_promo_payment) => {
+                        if (total_promo_payment.length > 0)
+                        {
+                            res.render("user_used_promo", {promo_detail: promo_detail[0], total_promo_payment: total_promo_payment[0].promo_payment, user_used_promo_array: user_used_promo_array, moment: moment})
+                        } else
+                        {
+                            res.render("user_used_promo", {promo_detail: promo_detail[0], total_promo_payment: 0, user_used_promo_array: user_used_promo_array, moment: moment})
+                        }
+                    })
+
+                } else
+                {
+                    res.render("user_used_promo", {promo_detail: promo_detail[0], total_promo_payment: 0, user_used_promo_array: [], moment: moment})
+                }
+            });
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+exports.act = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        var id = req.body.id;
+
+        var state = req.body.state;
+        if (state == 1) {
+            var change = 0;
+        } else {
+            var change = 1;
+        }
+        query = {};
+        query['_id'] = id;
+        Promo_Code.findByIdAndUpdate(query, {state: change}).then((promo_detail) => { 
+            res.redirect('/promotions');      
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+exports.add_promo_form = function (req, res, next) {
+    if (typeof req.session.userid != "undefined") {
+        Country.find({}).then((country) => { 
+            City.find({}).then((city) => { 
+                res.render('promocode_detail_edit', {promo_country: country, promo_city: city});     
+            });
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.add_promocode = function (req, res, next) {
+
+    if (typeof req.session.userid != "undefined") {
+
+        var mongoose = require('mongoose');
+
+        var countryid = req.body.countryid.replace(/'/g, "");
+        countryid = mongoose.Types.ObjectId(countryid);
+        var promocode = (req.body.promocode).toUpperCase();
+
+        var add_promo_detail = new Promo_Code({
+            promocode: promocode,
+            code_value: req.body.code_value,
+            code_type: req.body.code_type,
+            code_uses: req.body.code_uses,
+            user_used_promo: 0,
+            countryid: countryid,
+            cityid: req.body.cityid,
+            state: 1,
+            start_date: req.body.start_date,
+            code_expiry: req.body.code_expiry
+        });
+
+        add_promo_detail.save().then((admins) => { 
+            res.json("success");
+        }, (err) => {
+            console.log(err);
+            res.json("success");
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.check_valid_promocode = function (req, res, next) {
+
+    if (typeof req.session.userid != "undefined") {
+
+        var mongoose = require('mongoose');
+        var countryid = req.body.countryid.replace(/'/g, "");
+        countryid = mongoose.Types.ObjectId(countryid);
+        var promocode = (req.body.promocode).toUpperCase();
+
+        Promo_Code.find({promocode: promocode, countryid: countryid}).then((promocode) => { 
+            var size = promocode.length;
+            if (size > 0) {
+                res.json({success: false, message: admin_messages.error_message_promo_code_already_added_for_same_country});
+            } else
+            {
+                res.json({success: true});
+            }
+        });
+
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+================================================================================
+ARCHIVO: admin_controllers/provider.js
+================================================================================
+
+var utils = require('../controllers/utils');
+require('../controllers/constant');
+var allemails = require('../controllers/emails');
+var Providers = require('mongoose').model('provider');
+var Provider = require('mongoose').model('provider');
+var Trip = require('mongoose').model('trip');
+var User = require('mongoose').model('user');
+var TripLocation = require('mongoose').model('trip_location');
+var Document = require('mongoose').model('document');
+var Provider_Document = require('mongoose').model('provider_document');
+var Country = require('mongoose').model('country');
+var moment = require('moment');
+var City = require('mongoose').model('city');
+var Type = require('mongoose').model('type');
+var Settings = require('mongoose').model('settings');
+var console = require('../controllers/console');
+var Citytype = require('mongoose').model('city_type');
+var mongoose = require('mongoose');
+var Schema = mongoose.Types.ObjectId;
+var City_type = require('mongoose').model('city_type');
+var Provider_Vehicle_Document = require('mongoose').model('provider_vehicle_document');
+var myProviders = require('./provider');
+express = require('express');
+var app = express();
+var excelbuilder = require('msexcel-builder');
+var fs = require("fs");
+var console = require('../controllers/console');
+
+
+exports.referral_report = function (req, res, next) {
+    if (typeof req.session.userid != 'undefined') {
+        var start_date = req.body.start_date;
+        var end_date = req.body.end_date;
+        filter_start_date = '';
+        filter_end_date = '';
+
+        if (end_date == '' || end_date == undefined) {
+            end_date = new Date();
+        } else {
+            filter_end_date = end_date;
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        }
+        if (start_date == '' || start_date == undefined) {
+            start_date = new Date(0);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+        } else {
+            filter_start_date = start_date;
+            start_date = new Date(start_date);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+        }
+
+        var query1 = {};
+        query1['referred_user_detail.created_at'] = {$gte: start_date, $lt: end_date};
+        var filter = {"$match": query1};
+
+        var lookup = {
+            $lookup:
+            {
+                from: "providers",
+                localField: "referred_by",
+                foreignField: "_id",
+                as: "referred_user_detail"
+            }
+        };
+
+        var unwind = {$unwind: "$referred_user_detail"}
+
+        var group = {
+            $group: {
+                _id: '$referred_user_detail._id',
+                referred_user_count: {$sum: {$cond: [{$and: [{$gte: ["$referred_user_detail.created_at",start_date]}, {$lt: ["$referred_user_detail.created_at", end_date]}]}, 1, 0]}},
+                unique_id: {$first: '$referred_user_detail.unique_id'},
+                first_name: {$first: '$referred_user_detail.first_name'},
+                last_name: {$first: '$referred_user_detail.last_name'},
+                email: {$first: '$referred_user_detail.email'},
+                phone: {$first: '$referred_user_detail.phone'}
+            }
+        }
+
+        Provider.aggregate([lookup, unwind, group], function(error, provider_list){
+            if(error){
+                console.log(error)
+                res.render('provider_referral_report', { provider_list: [] });
+            } else {
+               
+                var new_provider_list = provider_list.filter(function(user){
+                    return user.referred_user_count > 0
+                })
+                setTimeout(function(){
+                    res.render('provider_referral_report', { provider_list: new_provider_list, provider_id: req.body.provider_id, moment: moment, timezone_for_display_date: setting_detail.timezone_for_display_date });
+                },100)
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.referral_history = function (req, res, next) {
+    if (typeof req.session.userid != 'undefined') {
+
+        var start_date = req.body.start_date;
+        var end_date = req.body.end_date;
+        
+
+        if (end_date == '' || end_date == undefined) {
+            end_date = new Date();
+        } else {
+            filter_end_date = end_date;
+            end_date = new Date(end_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+        }
+        if (start_date == '' || start_date == undefined) {
+            start_date = new Date(0);
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);

@@ -1,0 +1,1620 @@
+================================================================================
+ARCHIVO: admin_routes/admin.js
+================================================================================
+
+var admin = require('../admin_controllers/admin');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+    app.route('/admin').get(admin.login);
+    app.route('/admin').post(admin.check_auth);
+    app.route('/admin_social_login').post(admin.admin_social_login);
+    app.route('/forgot_psw').get(admin.forgot_psw);
+    app.route('/forgot_psw_email').post(admin.forgot_psw_email);
+    app.route('/update_psw').post(admin.update_psw);
+    app.route('/newpassword').get(admin.edit_psw);
+    app.route('/sign_out').get(admin.sign_out);
+    app.route('/admin_list').get(admin.admin_list);
+    app.route('/add_admin').post(admin.add);
+    app.route('/add_admin_detail').post(admin.add_admin_detail);
+    app.route('/edit_admin').post(admin.edit);
+    app.route('/delete_admin').post(admin.delete);
+    app.route('/update_admin').post(admin.update_admin);
+    app.route('/errorPage').get(admin.errorPage);
+    app.route('/session_data').post(admin.session_data);
+    app.route('/support').get(admin.support);
+    
+    // Unified Login/Register Routes with Lumi Template
+    app.route('/unified-login').get(function(req, res) {
+        res.render('unified-login');
+    });
+    app.route('/unified-register').get(function(req, res) {
+        res.render('unified-register');
+    });
+
+    // app.route('/languange_api_admin').get(admin.languange_api_admin);
+    // app.route('/languange_api_dispatcher').get(admin.languange_api_dispatcher);
+};
+
+================================================================================
+ARCHIVO: admin_routes/admin_partner_weekly_earning.js
+================================================================================
+
+var partner_weekly_earning = require('../admin_controllers/admin_partner_weekly_earning');
+
+module.exports = function (app) {
+    ///// Admin Partner earning 
+    app.route('/admin_partner_weekly_earning').get(partner_weekly_earning.admin_partner_weekly_earning);
+    app.route('/admin_partner_weekly_earning').post(partner_weekly_earning.admin_partner_weekly_earning);
+
+    app.route('/admin_partner_weekly_earning_statement').post(partner_weekly_earning.admin_partner_weekly_earning_statement);
+
+    app.route('/generate_partner_weekly_earning_excel').post(partner_weekly_earning.generate_partner_weekly_earning_excel);
+
+
+};
+
+================================================================================
+ARCHIVO: admin_routes/auth.js
+================================================================================
+
+module.exports = function(app) {
+    const firebaseAuth = require('../middleware/firebase-auth');
+    
+    // Endpoint para verificar token de Firebase
+    app.route('/admin/auth/verify').post(async function(req, res) {
+        try {
+            const admin = require('../../config/firebase');
+            const token = req.body.token;
+            
+            if (!token) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Token is required'
+                });
+            }
+            
+            // Verificar el token
+            const decodedToken = await admin.auth().verifyIdToken(token);
+            const uid = decodedToken.uid;
+            
+            console.log('🔐 Firebase login attempt:');
+            console.log('   Email:', decodedToken.email);
+            console.log('   UID:', uid);
+            
+            // Verificar que es el admin - SIEMPRE buscar desde MongoDB para tener datos frescos
+            const Settings = require('mongoose').model('settings');
+            
+            // Asegurar que Mongoose está conectado
+            const mongoose = require('mongoose');
+            if (mongoose.connection.readyState !== 1) {
+                console.error('❌ MongoDB not connected. State:', mongoose.connection.readyState);
+                return res.status(500).json({
+                    success: false,
+                    message: 'Database connection not ready. Please try again in a moment.'
+                });
+            }
+            
+            const settings = await Settings.findOne({}).exec();
+            
+            if (!settings) {
+                console.error('❌ Settings document not found in MongoDB');
+                console.error('   Database:', mongoose.connection.db.databaseName);
+                console.error('   Collection exists:', await mongoose.connection.db.listCollections({name: 'settings'}).hasNext());
+                
+                return res.status(500).json({
+                    success: false,
+                    message: 'Settings not found in database. Database may not be initialized properly.'
+                });
+            }
+            
+            console.log('✅ Settings loaded for auth check');
+            
+            // Buscar en la lista de firebase_admins
+            let adminConfig = null;
+            
+            if (settings.firebase_admins && settings.firebase_admins.length > 0) {
+                adminConfig = settings.firebase_admins.find(admin => 
+                    admin.uid === uid && admin.is_active
+                );
+            }
+            
+            // Fallback: verificar el admin_firebase_uid legacy
+            if (!adminConfig && settings.admin_firebase_uid === uid) {
+                // Migrar automáticamente al nuevo sistema
+                adminConfig = {
+                    uid: uid,
+                    email: decodedToken.email,
+                    name: decodedToken.name || 'Admin',
+                    role: 'super_admin',
+                    permissions: {
+                        dashboard: true,
+                        users: true,
+                        providers: true,
+                        trips: true,
+                        settings: true,
+                        reports: true,
+                        payments: true
+                    },
+                    is_active: true
+                };
+                
+                // Agregar a la lista
+                if (!settings.firebase_admins) {
+                    settings.firebase_admins = [];
+                }
+                settings.firebase_admins.push(adminConfig);
+                await settings.save();
+                
+                console.log('✓ Migrated legacy admin to new system');
+            }
+            
+            // Si no se encontró ningún admin configurado
+            if (!adminConfig) {
+                console.log('⚠️  No admin Firebase UID configured!');
+                console.log('📝 To set this user as admin, run:');
+                console.log(`   node scripts/setup-admin-uid.js ${uid}`);
+                
+                return res.status(403).json({
+                    success: false,
+                    message: `Admin UID not configured. Your UID is: ${uid}. Contact system administrator.`,
+                    uid: uid,
+                    email: decodedToken.email,
+                    setup_required: true
+                });
+            }
+            
+            console.log('✅ Admin login successful');
+            
+            // Buscar o crear el admin en la base de datos
+            const Admin = require('mongoose').model('admin');
+            let adminUser = await Admin.findOne({ email: decodedToken.email });
+            
+            if (!adminUser) {
+                // Crear admin si no existe
+                adminUser = new Admin({
+                    name: decodedToken.name || 'Admin',
+                    email: decodedToken.email,
+                    firebase_uid: uid,
+                    type: 1, // Super admin
+                    is_approved: true
+                });
+                await adminUser.save();
+                console.log('✓ New admin user created in database');
+            }
+            
+            // Actualizar última fecha de login
+            const adminIndex = settings.firebase_admins.findIndex(a => a.uid === uid);
+            if (adminIndex !== -1) {
+                settings.firebase_admins[adminIndex].last_login = new Date();
+                await settings.save();
+            }
+            
+            // Crear sesión tradicional para compatibilidad con el dashboard
+            req.session.userid = adminUser._id;
+            req.session.email = adminUser.email;
+            req.session.name = adminUser.name;
+            req.session.type = adminUser.type;
+            req.session.firebase_uid = uid;
+            req.session.role = adminConfig.role;
+            req.session.permissions = adminConfig.permissions;
+            
+            console.log('✓ Session created for admin:', adminUser.email);
+            console.log('✓ Role:', adminConfig.role);
+            
+            // IMPORTANTE: Guardar la sesión antes de enviar la respuesta
+            req.session.save((err) => {
+                if (err) {
+                    console.error('❌ Error saving session:', err);
+                    return res.status(500).json({
+                        success: false,
+                        message: 'Error saving session'
+                    });
+                }
+                
+                console.log('✓ Session saved successfully');
+                
+                // Token válido y es admin
+                res.json({
+                    success: true,
+                    user: {
+                        id: adminUser._id,
+                        uid: uid,
+                        email: decodedToken.email,
+                        name: decodedToken.name,
+                        picture: decodedToken.picture,
+                        role: adminConfig.role,
+                        permissions: adminConfig.permissions
+                    }
+                });
+            });
+            
+        } catch (error) {
+            console.error('❌ Auth verification error:', error.message);
+            console.error('❌ Stack trace:', error.stack);
+            
+            // Si el error es porque no existe el service account key
+            if (error.message.includes('Firebase not configured')) {
+                return res.status(500).json({
+                    success: false,
+                    message: 'Firebase Admin SDK not configured. Please add serviceAccountKey.json',
+                    setup_required: true
+                });
+            }
+            
+            res.status(500).json({
+                success: false,
+                message: 'Auth error: ' + error.message,
+                error: error.toString()
+            });
+        }
+    });
+    
+    // Endpoint de logout con limpieza de sesión
+    app.route('/admin/auth/logout').post(function(req, res) {
+        try {
+            // Destruir sesión del servidor
+            if (req.session) {
+                req.session.destroy(function(err) {
+                    if (err) {
+                        console.error('Error destroying session:', err);
+                    }
+                });
+            }
+            
+            console.log('✓ Admin logged out successfully');
+            
+            res.json({
+                success: true,
+                message: 'Logged out successfully'
+            });
+        } catch (error) {
+            console.error('Logout error:', error);
+            res.status(500).json({
+                success: false,
+                message: 'Error during logout'
+            });
+        }
+    });
+    
+    // Endpoint para verificar permisos
+    app.route('/admin/auth/check-permission').post(function(req, res) {
+        try {
+            const { permission } = req.body;
+            
+            if (!req.session || !req.session.userid) {
+                return res.status(401).json({
+                    success: false,
+                    message: 'Not authenticated'
+                });
+            }
+            
+            const hasPermission = req.session.permissions && 
+                                 req.session.permissions[permission] === true;
+            
+            res.json({
+                success: true,
+                hasPermission: hasPermission,
+                role: req.session.role
+            });
+        } catch (error) {
+            console.error('Permission check error:', error);
+            res.status(500).json({
+                success: false,
+                message: 'Error checking permission'
+            });
+        }
+    });
+};
+
+
+================================================================================
+ARCHIVO: admin_routes/bank_detail.js
+================================================================================
+
+var bankdetail = require('../admin_controllers/bank_detail'); 
+var bank_detail = require('mongoose').model('bank_detail'); 
+
+
+module.exports = function (app) {
+    
+    app.route('/partner_bank_detail').get(bankdetail.partner_bank_detail);
+
+    app.route('/admin_partner_bank_detail').post(bankdetail.admin_partner_bank_detail);
+
+    app.route('/admin_dispatcher_bank_detail').post(bankdetail.admin_dispatcher_bank_detail);
+    
+    app.route('/admin_corporate_bank_detail').post(bankdetail.admin_corporate_bank_detail);
+
+    app.route('/partner_provider_bank_detail').post(bankdetail.partner_provider_bank_detail);
+    
+    app.route('/dispatcher_bank_detail').get(bankdetail.dispatcher_bank_detail);
+
+    app.route('/provider_bank_detail').post(bankdetail.admin_provider_bank_detail);
+
+    app.route('/provider_bank_detail').get(bankdetail.provider_bank_detail);
+    
+    app.route('/add_bank_details').post(bankdetail.add_bank_detail);
+
+    app.route('/update_bank_details').post(bankdetail.update_bank_detail);
+    
+}
+
+
+
+
+
+
+
+================================================================================
+ARCHIVO: admin_routes/blog.js
+================================================================================
+
+const blog = require('../admin_controllers/blog');
+
+module.exports = function (app) {
+    app.route('/admin/blog').get((req, res) => {
+        res.render('blog_management', {
+            constant_json: req.app.locals.constant_json || { app_name: 'JoltCab' },
+            setting_data: req.app.locals.setting_data || {}
+        });
+    });
+
+    app.route('/admin/blog/posts').get(blog.listPosts);
+    app.route('/admin/blog/posts/:id').get(blog.getPost);
+    app.route('/admin/blog/posts').post(blog.createPost);
+    app.route('/admin/blog/posts/:id').put(blog.updatePost);
+    app.route('/admin/blog/posts/:id').delete(blog.deletePost);
+    
+    app.route('/admin/blog/categories').get(blog.listCategories);
+    app.route('/admin/blog/categories').post(blog.createCategory);
+    app.route('/admin/blog/categories/:id').put(blog.updateCategory);
+    app.route('/admin/blog/categories/:id').delete(blog.deleteCategory);
+};
+
+
+================================================================================
+ARCHIVO: admin_routes/city.js
+================================================================================
+
+var admin = require('../admin_controllers/city');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+
+    app.route('/city').get(admin.city);
+    app.route('/city').post(admin.city);
+    app.route('/all_city').get(admin.all_city);
+    app.route('/fetch_all_city').post(admin.fetch_all_city);
+    app.route('/genetare_city_excel').post(admin.genetare_city_excel);
+    app.route('/update_city_zone').post(admin.update_city_zone);
+    app.route('/update_city_red_zone').post(admin.update_city_red_zone);
+    app.route('/update_airport').post(admin.update_airport);
+
+    app.route('/add_city_form').post(admin.add_city_form);
+    app.route('/add_city_detail').post(admin.add_city_detail);
+    app.route('/edit_city_form').post(admin.edit_city_form);
+    app.route('/update_city_detail').post(admin.update_city_detail);
+    app.route('/check_city_available').post(admin.check_city_available);
+
+    app.route('/autocomplete_cityname').post(admin.autocomplete_cityname);
+
+    app.route('/fetch_city_list').post(admin.fetch_city_list);
+
+    app.route('/fetch_destination_city_list').post(admin.fetch_destination_city_list);
+    app.route('/fetch_destination_city_value').post(admin.fetch_destination_city_value);
+    app.route('/fetch_airport_value').post(admin.fetch_airport_value);
+    app.route('/get_city_airport_list').post(admin.get_city_airport_list);
+
+    app.route('/zonevalueajax').post(admin.zonevalueajax);
+    app.route('/deletezonevalueajax').post(admin.deletezonevalueajax);
+    app.route('/updatezonevalueajax').post(admin.updatezonevalueajax);
+
+}
+
+================================================================================
+ARCHIVO: admin_routes/city_service_types.js
+================================================================================
+
+var admin = require('../admin_controllers/city_service_type');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+
+    app.route('/city_type').get(admin.city_type);
+    app.route('/city_type').post(admin.city_type);
+    app.route('/update_surge_time').post(admin.update_surge_time);
+
+    app.route('/genetare_city_type_excel').post(admin.genetare_city_type_excel);
+
+
+    app.route('/add_city_type_form').post(admin.add_city_type_form);
+    app.route('/add_city_type_detail').post(admin.add_city_type_detail);
+    app.route('/edit_city_type_form').post(admin.edit_city_type_form);
+    app.route('/update_city_type_detail').post(admin.update_city_type_detail);
+    app.route('/view_city_type_detail').post(admin.view_city_type_detail);
+
+    app.route('/getcitytype').post(admin.getcitytype);
+    app.route('/add_carrental_data').post(admin.add_carrental_data);
+    app.route('/update_carrental_data').post(admin.update_carrental_data);
+    app.route('/delete_carrental_data').post(admin.delete_carrental_data);
+
+
+}
+
+================================================================================
+ARCHIVO: admin_routes/corporate.js
+================================================================================
+
+var corporate = require('../admin_controllers/corporate');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+
+
+    app.route('/corporate').get(corporate.list);
+    app.route('/corporate').post(corporate.list);
+    app.route('/genetare_corporate_excel').post(corporate.genetare_corporate_excel);
+    app.route('/edit_corporate').post(corporate.edit_corporate);
+    app.route('/update_corporate_detail').post(corporate.update_corporate_detail);
+    app.route('/corporate_is_approved').post(corporate.corporate_is_approved);
+    app.route('/admin_add_corporate_wallet_amount').post(corporate.add_corporate_wallet_amount);
+
+}
+
+
+================================================================================
+ARCHIVO: admin_routes/country.js
+================================================================================
+
+var admin = require('../admin_controllers/country');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+
+    app.route('/country').get(admin.country_type);
+    app.route('/add_country_form').post(admin.add_country_form);
+    app.route('/add_country_detail').post(admin.add_country_detail);
+    app.route('/edit_country_form').post(admin.edit_country_form);
+    app.route('/update_country_detail').post(admin.update_country_detail);
+    app.route('/check_country_available').post(admin.check_country_available);
+    ///// FOR SORTING /////
+    app.route('/countries_sort').post(admin.countries_sort);
+
+    ///// FOR SEARCH /////
+    app.route('/countries_search').post(admin.countries_search);
+    app.route('/fetch_country_detail').post(admin.fetch_country_detail);
+    app.route('/fetch_added_country_detail').post(admin.fetch_added_country_detail);
+
+    app.route('/getcountryphonelength').post(admin.getcountryphonelength);
+
+
+};
+
+================================================================================
+ARCHIVO: admin_routes/daily_earning.js
+================================================================================
+
+var daily_earning = require('../admin_controllers/daily_earning');
+module.exports = function (app) {
+    app.route('/daily_earning').post(daily_earning.daily_earning);
+    app.route('/daily_earning').get(daily_earning.daily_earning);
+    app.route('/statement_provider_daily_earning').post(daily_earning.statement_provider_daily_earning);
+
+//    app.route('/daily_earning_excel').post(daily_earning.daily_earning_excel);
+    app.route('/get_city_list').post(daily_earning.get_city_list);
+
+    app.route('/generate_daily_earning_excel').post(daily_earning.generate_daily_earning_excel);
+
+
+
+};
+
+================================================================================
+ARCHIVO: admin_routes/dashboard.js
+================================================================================
+
+var admin = require('../admin_controllers/dashboard');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+
+    app.route('/dashboard').get(admin.index);
+    app.route('/components-demo').get(admin.components_demo);
+    app.route('/monthly_registration_chart').post(admin.monthly_registration_chart);
+    app.route('/app_version_chart').post(admin.app_version_chart);
+    app.route('/country_total_chart').post(admin.country_total_chart);
+
+};
+
+================================================================================
+ARCHIVO: admin_routes/dispatcher.js
+================================================================================
+
+var dispatcher = require('../admin_controllers/dispatcher');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+
+
+    app.route('/dispatcher').get(dispatcher.list);
+    app.route('/dispatcher').post(dispatcher.list);
+
+    app.route('/add_dispatcher').post(dispatcher.add_dispatcher);
+    app.route('/add_dispatcher_detail').post(dispatcher.add_dispatcher_detail);
+    app.route('/edit_dispatcher').post(dispatcher.edit_dispatcher);
+    app.route('/update_dispatcher_detail').post(dispatcher.update_dispatcher_detail);
+    app.route('/genetare_dispatcher_excel').post(dispatcher.genetare_dispatcher_excel);
+    app.route('/dispatcher_login').get(dispatcher.login);
+    app.route('/dispatcher_login').post(dispatcher.dispatcher_login);
+    app.route('/dispatcher_create_trip').get(dispatcher.dispatcher_create_trip);
+
+    app.route('/dispatcher_header').get(dispatcher.dispatcher_header);
+
+    app.route('/dispatcher_request').get(dispatcher.dispatcher_request);
+    app.route('/dispatcher_request').post(dispatcher.dispatcher_request);
+
+    app.route('/dispatcher_future_request').get(dispatcher.dispatcher_future_request);
+    app.route('/dispatcher_future_request').post(dispatcher.dispatcher_future_request);
+
+    app.route('/dispatcher_trip_map').post(dispatcher.dispatcher_trip_map);
+
+    app.route('/dispatcher_forgot_password').get(dispatcher.dispatcher_forgot_password);
+    app.route('/dispatcher_forgot_password').post(dispatcher.dispatcher_forgot_psw_email);
+    app.route('/dispatcher_update_psw').post(dispatcher.update_psw);
+    app.route('/dispatcher_newpassword').get(dispatcher.edit_psw);
+
+    app.route('/dispatcher_sign_out').get(dispatcher.dispatcher_sign_out);
+    app.route('/checkuser').post(dispatcher.checkuser);
+
+    app.route('/calculate_estimate').post(dispatcher.calculate_estimate);
+
+    app.route('/getsurge_time').post(dispatcher.getsurge_time);
+
+    app.route('/user_detail').post(dispatcher.user_detail);
+    app.route('/provider_detail').post(dispatcher.provider_detail);
+
+    app.route('/get_server_time').post(dispatcher.get_server_time);
+
+    app.route('/dispatcher_new_request').post(dispatcher.dispatcher_new_request);
+
+    app.route('/get_all_provider').post(dispatcher.get_all_provider);
+    app.route('/get_trip_info').post(dispatcher.get_trip_info);
+    
+    app.route('/generate_dispatcher_request_export_excel').post(dispatcher.generate_dispatcher_request_export_excel);
+
+    app.route('/generate_dispatcher_future_request_export_excel').post(dispatcher.generate_dispatcher_future_request_export_excel);
+
+}
+
+
+================================================================================
+ARCHIVO: admin_routes/documents.js
+================================================================================
+
+var documents = require('../admin_controllers/documents');
+var Documents = require('mongoose').model('document');
+
+module.exports = function(app) {
+	
+app.route('/documents').get(documents.list);
+app.route('/documents').post(documents.list);
+/////////////////// FOR ADD DOCUMENT //////////////////////
+
+app.route('/generate_document_excel').post(documents.generate_document_excel);
+
+app.route('/add_document_form').post(documents.add_document_form);
+app.route('/add_document_detail').post(documents.add_document_detail);
+
+///////////////////////////////////////////////////////////
+
+///////////////// FOR DOCUMENT UPDATE ////////////////////
+
+app.route('/edit_document_form').post(documents.edit_document_form);
+app.route('/update_document_detail').post(documents.update_document_detail);
+
+//////////////////////////////////////////////////////////
+}
+
+================================================================================
+ARCHIVO: admin_routes/email_detail.js
+================================================================================
+
+var admin = require('../admin_controllers/email_detail');
+var admins = require('mongoose').model('email_detail');
+var session = require("express-session");
+
+module.exports = function (app) {
+    app.route('/email').get(admin.email);
+    app.route('/get_email_data').post(admin.get_email_data);
+    app.route('/update_email_detail').post(admin.update_email_detail);
+    
+}
+
+================================================================================
+ARCHIVO: admin_routes/hotel.js
+================================================================================
+
+var hotel = require('../admin_controllers/hotel');
+
+
+module.exports = function(app){
+        
+        
+        app.route('/hotel').get(hotel.list);
+        app.route('/hotel').post(hotel.list);
+        
+        app.route('/genetare_hotel_excel').post(hotel.genetare_hotel_excel);
+        app.route('/genetare_hotel_request_excel').post(hotel.genetare_hotel_request_excel);
+        app.route('/genetare_hotel_future_request_excel').post(hotel.genetare_hotel_future_request_excel);
+        
+        app.route('/add_hotel').post(hotel.add_hotel);
+        app.route('/add_hotel_detail').post(hotel.add_hotel_detail);
+        app.route('/edit_hotel').post(hotel.edit_hotel);
+        app.route('/update_hotel_detail').post(hotel.update_hotel_detail);
+
+        app.route('/hotel_login').get(hotel.login);
+        app.route('/hotel_login').post(hotel.hotel_login);
+        
+        app.route('/hotel_register').get(hotel.hotel_register_page);
+        app.route('/hotel_register').post(hotel.hotel_register_post);
+
+        app.route('/hotel_forgot_password').get(hotel.hotel_forgot_password);
+        app.route('/hotel_forgot_password').post(hotel.hotel_forgot_psw_email);
+        app.route('/hotel_update_psw').post(hotel.update_psw);
+        app.route('/hotel_newpassword').get(hotel.edit_psw);
+
+        app.route('/hotel_header').get(hotel.hotel_header);
+        app.route('/hotel_profile').get(hotel.hotel_profile);
+        app.route('/hotel_update_profile').post(hotel.hotel_update_profile);
+        app.route('/hotel_create_trip').get(hotel.hotel_create_trip);
+
+        app.route('/hotel_request').get(hotel.hotel_request);
+        app.route('/hotel_request').post(hotel.hotel_request);
+
+        app.route('/hotel_future_request').get(hotel.hotel_future_request);
+        app.route('/hotel_future_request').post(hotel.hotel_future_request);
+
+        app.route('/hotel_trip_map').post(hotel.hotel_trip_map);
+
+        app.route('/hotel_sign_out').get(hotel.hotel_sign_out);
+        
+}
+
+
+================================================================================
+ARCHIVO: admin_routes/information.js
+================================================================================
+
+var admin = require('../admin_controllers/information');
+var admins = require('mongoose').model('admin');
+ var session = require("express-session");
+
+module.exports = function(app){
+
+	app.route('/information').get(admin.information);
+	app.route('/add_info_form').post(admin.add_info_form);
+	app.route('/add_info_detail').post(admin.add_info_detail);
+	app.route('/add_info_form').get(admin.edit_info_form);
+	app.route('/update_info_detail').post(admin.update_info_detail);
+	app.route('/info_search').post(admin.info_search);
+}
+
+================================================================================
+ARCHIVO: admin_routes/languages.js
+================================================================================
+
+var languages = require('../admin_controllers/languages');
+
+module.exports = function (app) {
+    app.route('/languages').get(languages.languages);
+    app.route('/languages').post(languages.languages);
+    app.route('/add_languages').post(languages.add_languages);
+    app.route('/add_languages_detail').post(languages.add_languages_detail);
+    app.route('/edit_languages').post(languages.edit_languages);
+    app.route('/update_languages_detail').post(languages.update_languages_detail);
+   
+};
+
+================================================================================
+ARCHIVO: admin_routes/map_view.js
+================================================================================
+
+var admin = require('../admin_controllers/map_view');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+
+    app.route('/mapview').get(admin.map);
+    app.route('/provider_track').get(admin.provider_track);
+    app.route('/fetch_provider_list').post(admin.fetch_provider_list);
+    app.route('/fetch_provider_detail').post(admin.fetch_provider_detail);
+    app.route('/fetch_provider_list_of_refresh').post(admin.fetch_provider_list_of_refresh);
+    
+    app.route('/get_all_provider_list').post(admin.get_all_provider_list);
+}
+
+================================================================================
+ARCHIVO: admin_routes/notifications.js
+================================================================================
+
+module.exports = function(app) {
+    const adminNotifications = require('../controllers/admin_notifications');
+    const notificationSettings = require('../admin_controllers/notification_settings');
+    
+    // Obtener notificaciones no leídas
+    app.route('/admin/notifications/unread').get(async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.status(401).json({ success: false, message: 'Not authenticated' });
+        }
+        
+        try {
+            const notifications = await adminNotifications.getUnreadNotifications();
+            const unread_count = await adminNotifications.getUnreadCount();
+            
+            res.json({
+                success: true,
+                notifications: notifications,
+                unread_count: unread_count
+            });
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: 'Error fetching notifications'
+            });
+        }
+    });
+    
+    // Obtener todas las notificaciones (con paginación)
+    app.route('/admin/notifications').get(async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.status(401).json({ success: false, message: 'Not authenticated' });
+        }
+        
+        try {
+            const page = parseInt(req.query.page) || 1;
+            const limit = parseInt(req.query.limit) || 20;
+            
+            const result = await adminNotifications.getAllNotifications(page, limit);
+            
+            res.json({
+                success: true,
+                ...result
+            });
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: 'Error fetching notifications'
+            });
+        }
+    });
+    
+    // Obtener contador de no leídas
+    app.route('/admin/notifications/count').get(async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.status(401).json({ success: false, message: 'Not authenticated' });
+        }
+        
+        try {
+            const count = await adminNotifications.getUnreadCount();
+            
+            res.json({
+                success: true,
+                unread_count: count
+            });
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: 'Error fetching count'
+            });
+        }
+    });
+    
+    // Marcar notificación como leída
+    app.route('/admin/notifications/:id/read').post(async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.status(401).json({ success: false, message: 'Not authenticated' });
+        }
+        
+        try {
+            await adminNotifications.markAsRead(req.params.id);
+            const unread_count = await adminNotifications.getUnreadCount();
+            
+            res.json({
+                success: true,
+                unread_count: unread_count
+            });
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: 'Error marking notification as read'
+            });
+        }
+    });
+    
+    // Marcar todas como leídas
+    app.route('/admin/notifications/read-all').post(async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.status(401).json({ success: false, message: 'Not authenticated' });
+        }
+        
+        try {
+            await adminNotifications.markAllAsRead();
+            
+            res.json({
+                success: true,
+                unread_count: 0
+            });
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: 'Error marking all notifications as read'
+            });
+        }
+    });
+    
+    // Eliminar notificación
+    app.route('/admin/notifications/:id').delete(async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.status(401).json({ success: false, message: 'Not authenticated' });
+        }
+        
+        try {
+            await adminNotifications.deleteNotification(req.params.id);
+            
+            res.json({
+                success: true,
+                message: 'Notification deleted'
+            });
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: 'Error deleting notification'
+            });
+        }
+    });
+    
+    // Página de notificaciones (vista HTML)
+    app.route('/notifications').get(function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.redirect('/admin');
+        }
+        
+        res.render('admin_notifications');
+    });
+    
+    // Configuración de notificaciones
+    app.route('/admin/notifications/settings').get(notificationSettings.getSettings);
+    app.route('/admin/notifications/settings').post(notificationSettings.updateSettings);
+    app.route('/notification-settings').get(notificationSettings.settingsPage);
+};
+
+
+================================================================================
+ARCHIVO: admin_routes/partner.js
+================================================================================
+
+var partner = require('../admin_controllers/partner');
+
+module.exports = function (app) {
+
+    app.route('/partner_header').get(partner.header);
+    app.route('/partner_login').get(partner.login);
+
+
+
+    app.route('/partner_login').post(partner.partner_login);
+    app.route('/partner_register').get(partner.register);
+    app.route('/partner_register').post(partner.partner_create);
+    app.route('/partner_forgot_password').get(partner.partner_forgot_password);
+    app.route('/partner_forgot_password_email').post(partner.partner_forgot_password_email);
+    app.route('/partner_update_psw').post(partner.update_psw);
+    app.route('/partner_newpassword').get(partner.edit_psw);
+    app.route('/profile').get(partner.profile);
+    app.route('/partner_edit_profile').post(partner.edit_profile);
+    app.route('/partner_sign_out').get(partner.sign_out);
+    app.route('/city_list').post(partner.city_list);
+    app.route('/partner_providers').get(partner.list);
+    app.route('/partner_providers').post(partner.list);
+    app.route('/partner_proivder_documents').post(partner.documents);
+    app.route('/partner_provider_history').post(partner.partner_provider_history);
+    app.route('/partner_add_provider').get(partner.add);
+    app.route('/partner_add_provider').post(partner.create_provider);
+    app.route('/partner_provider_edit').post(partner.edit);
+    app.route('/partner_provider_update').post(partner.update);
+    app.route('/partner_trip_map').post(partner.partner_trip_map);
+    app.route('/partners').get(partner.partner_list);
+    app.route('/partners').post(partner.partner_list);
+    app.route('/partner_provider_list').get(partner.partner_provider_list);
+    app.route('/partner_provider_list').post(partner.partner_provider_list);
+    app.route('/partner_is_approved').post(partner.partner_is_approved);
+    app.route('/partner_detail').post(partner.partner_detail);
+    app.route('/partner_requests').get(partner.partner_requests);
+    app.route('/partner_requests').post(partner.partner_requests);
+
+    app.route('/check_provider').post(partner.check_provider);
+    app.route('/admin_add_partner_wallet_amount').post(partner.add_partner_wallet_amount);
+
+
+    app.route('/add_bank_detail_partner').post(partner.add_bank_detail_partner);
+    app.route('/delete_bank_detail_partner').post(partner.delete_bank_detail_partner);
+    app.route('/get_bank_detail_partner').post(partner.get_bank_detail_partner);
+
+    app.route('/partner_provider_documents_update').post(partner.partner_provider_documents_update);
+    app.route('/partner_provider_documents_edit').post(partner.partner_provider_documents_edit);
+
+
+    // PARTNER VEHICLE RELATED ALL API. //
+    app.route('/partner_vehicle').get(partner.partner_vehicle);
+    app.route('/partner_add_vehicle_details').post(partner.partner_add_vehicle_details);
+
+    app.route('/partner_edit_vehicle_detail').post(partner.partner_edit_vehicle_detail);
+    app.route('/partner_add_vehicle').get(partner.partner_add_vehicle);
+    app.route('/partner_add_vehicle').post(partner.partner_add_vehicle);
+
+    app.route('/partner_update_vehicle_details').post(partner.update_vehicle_detail);
+    app.route('/vehicle_document_list_for_partner').post(partner.vehicle_document_list_for_partner);
+
+    app.route('/vehicle_documents_edit_for_partner').post(partner.vehicle_documents_edit_for_partner);
+    app.route('/vehicle_documents_update_for_partner').post(partner.vehicle_documents_update_for_partner);
+
+
+    // 29 May //
+    app.route('/genetare_partner_excel').post(partner.genetare_partner_excel);
+    app.route('/genetare_partner_request_excel').post(partner.genetare_partner_request_excel);
+    
+    app.route('/genetare_partner_provider_excel').post(partner.genetare_partner_provider_excel);
+    app.route('/partner_providers_excel').post(partner.partner_providers_excel);
+   
+    app.route('/generate_partner_provider_history_excel').post(partner.generate_partner_provider_history_excel);
+    
+    
+    
+    //    // 
+
+    //FOR admin panel //
+    app.route('/partner_vehicle_list').post(partner.partner_vehicle_list);
+    app.route('/edit_partner_vehicle_detail').post(partner.edit_partner_vehicle_detail);
+    app.route('/update_partner_vehicle_detail').post(partner.update_partner_vehicle_detail);
+
+    app.route('/vehicle_document_list_partner').post(partner.vehicle_document_list_partner);
+    app.route('/vehicle_documents_edit_partner').post(partner.vehicle_documents_edit_partner);
+    app.route('/vehicle_documents_update_partner').post(partner.vehicle_documents_update_partner);
+    app.route('/get_available_vehicle_list').post(partner.get_available_vehicle_list);
+
+    app.route('/assign_vehicle_to_provider').post(partner.assign_vehicle_to_provider);
+    app.route('/remove_vehicle_from_provider').post(partner.remove_vehicle_from_provider);
+
+
+    app.route('/partner_wallet_history').get(partner.partner_wallet_history);
+    app.route('/partner_wallet_history').post(partner.partner_wallet_history);
+
+
+};
+
+
+================================================================================
+ARCHIVO: admin_routes/partner_earning.js
+================================================================================
+
+var partner_earning = require('../admin_controllers/partner_earning');
+
+module.exports = function (app) {
+    app.route('/partner_earning').get(partner_earning.partner_earning);
+    app.route('/partner_earning').post(partner_earning.partner_earning);
+    
+    app.route('/statement_partner_weekly_earning').post(partner_earning.statement_partner_weekly_earning);
+   
+};
+
+================================================================================
+ARCHIVO: admin_routes/partner_payments.js
+================================================================================
+
+var partner_payments = require('../admin_controllers/partner_payments');
+module.exports = function (app) {
+    app.route('/partner_payments').get(partner_payments.partner_payments);
+    app.route('/partner_card_type').post(partner_payments.card_type);
+    app.route('/partner_add_card').post(partner_payments.add_card);
+    app.route('/delete_partner_card').post(partner_payments.delete_card);
+    app.route('/partner_card_selection').post(partner_payments.card_selection);
+    app.route('/check_card').post(partner_payments.check_card);
+    app.route('/partner_add_wallet_amount').post(partner_payments.partner_add_wallet_amount);
+   	 
+};
+
+================================================================================
+ARCHIVO: admin_routes/payment_transaction.js
+================================================================================
+
+var payment_transaction = require('../admin_controllers/payment_transaction');
+var utils = require('../controllers/utils');
+module.exports = function (app) {
+
+    app.route('/admin_add_card').post(payment_transaction.add_card);
+    app.route('/admin_delete_card').post(payment_transaction.delete_card);
+    app.route('/payment_pending').get(payment_transaction.payment_pending);
+    app.route('/payment_transaction').get(utils.payment_transaction);
+};
+
+================================================================================
+ARCHIVO: admin_routes/pending_payments.js
+================================================================================
+
+var pending_payments = require('../admin_controllers/pending_payments');
+module.exports = function(app){
+    app.route('/pending_payment').get(pending_payments.pending_payment);
+    app.route('/pending_payment').post(pending_payments.pending_payment);
+    app.route('/is_paid').post(pending_payments.is_paid);
+    app.route('/pending_payment_excel').post(pending_payments.pending_payment_excel);
+}
+
+================================================================================
+ARCHIVO: admin_routes/profile.js
+================================================================================
+
+module.exports = function(app) {
+    const Admin = require('mongoose').model('admin');
+    const multer = require('multer');
+    const path = require('path');
+    const bcrypt = require('bcryptjs');
+    
+    // Configure multer for avatar upload
+    const storage = multer.diskStorage({
+        destination: function (req, file, cb) {
+            cb(null, './public/images/admin_avatars')
+        },
+        filename: function (req, file, cb) {
+            const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+            cb(null, 'avatar-' + uniqueSuffix + path.extname(file.originalname));
+        }
+    });
+    
+    const upload = multer({ 
+        storage: storage,
+        limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
+        fileFilter: function (req, file, cb) {
+            const filetypes = /jpeg|jpg|png|gif/;
+            const mimetype = filetypes.test(file.mimetype);
+            const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
+            
+            if (mimetype && extname) {
+                return cb(null, true);
+            }
+            cb(new Error('Only image files are allowed!'));
+        }
+    });
+    
+    // Show profile page
+    app.route('/admin/profile').get(async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.redirect('/admin');
+        }
+        
+        try {
+            const admin = await Admin.findById(req.session.userid);
+            
+            if (!admin) {
+                return res.redirect('/admin');
+            }
+            
+            res.render('admin_profile', { 
+                admin: admin
+            });
+        } catch (error) {
+            console.error('Error loading admin profile:', error);
+            res.redirect('/dashboard');
+        }
+    });
+    
+    // Update profile
+    app.route('/admin/profile/update').post(upload.single('avatar'), async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.status(401).json({ success: false, message: 'Not authenticated' });
+        }
+        
+        try {
+            const admin = await Admin.findById(req.session.userid);
+            
+            if (!admin) {
+                return res.status(404).json({ success: false, message: 'Admin not found' });
+            }
+            
+            // Update fields
+            if (req.body.first_name) admin.first_name = req.body.first_name;
+            if (req.body.last_name) admin.last_name = req.body.last_name;
+            if (req.body.phone) admin.phone = req.body.phone;
+            if (req.body.department) admin.department = req.body.department;
+            if (req.body.language) admin.language = req.body.language;
+            
+            // Update avatar if uploaded
+            if (req.file) {
+                admin.avatar = '/images/admin_avatars/' + req.file.filename;
+            }
+            
+            await admin.save();
+            
+            res.json({ 
+                success: true, 
+                message: 'Profile updated successfully',
+                admin: {
+                    first_name: admin.first_name,
+                    last_name: admin.last_name,
+                    phone: admin.phone,
+                    department: admin.department,
+                    language: admin.language,
+                    avatar: admin.avatar
+                }
+            });
+        } catch (error) {
+            console.error('Error updating admin profile:', error);
+            res.status(500).json({ 
+                success: false, 
+                message: 'Error updating profile' 
+            });
+        }
+    });
+    
+    // Change password
+    app.route('/admin/profile/change-password').post(async function(req, res) {
+        if (typeof req.session.userid == 'undefined') {
+            return res.status(401).json({ success: false, message: 'Not authenticated' });
+        }
+        
+        try {
+            const admin = await Admin.findById(req.session.userid);
+            
+            if (!admin) {
+                return res.status(404).json({ success: false, message: 'Admin not found' });
+            }
+            
+            // Verify current password
+            const isMatch = await admin.comparePassword(req.body.current_password);
+            
+            if (!isMatch) {
+                return res.json({ 
+                    success: false, 
+                    message: 'Current password is incorrect' 
+                });
+            }
+            
+            // Hash and save new password
+            const salt = await bcrypt.genSalt(10);
+            admin.password = await bcrypt.hash(req.body.new_password, salt);
+            
+            await admin.save();
+            
+            res.json({ 
+                success: true, 
+                message: 'Password changed successfully' 
+            });
+        } catch (error) {
+            console.error('Error changing password:', error);
+            res.status(500).json({ 
+                success: false, 
+                message: 'Error changing password' 
+            });
+        }
+    });
+};
+
+
+================================================================================
+ARCHIVO: admin_routes/promo_code.js
+================================================================================
+
+var promocode = require('../admin_controllers/promo_code');
+module.exports = function (app) {
+
+    app.route('/promotions').get(promocode.promotions);
+    app.route('/promotions').post(promocode.promotions);
+    
+    app.route('/generate_promo_code_excel').post(promocode.generate_promo_code_excel);
+    
+    app.route('/promocodeedit').post(promocode.edit);
+    app.route('/promocodeupdate').post(promocode.update);
+    app.route('/add_promo_form').post(promocode.add_promo_form);
+    app.route('/add_promocode').post(promocode.add_promocode);
+    app.route('/promocodetoggelact').post(promocode.act);
+    app.route('/check_valid_promocode').post(promocode.check_valid_promocode);
+
+    app.route('/promo_used_info').post(promocode.promo_used_info);
+    
+
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: admin_routes/provider.js
+================================================================================
+
+var providers = require('../admin_controllers/provider'); // include Provider 
+var Provider = require('mongoose').model('provider'); // include Provider model
+var trip = require('../admin_controllers/request'); // include trip controller ////
+
+
+
+
+module.exports = function (app) {
+
+    app.route('/provider_referral_history').get(providers.referral_history);
+    app.route('/provider_referral_history').post(providers.referral_history);
+    
+    app.route('/provider_referral_report').get(providers.referral_report);
+    app.route('/provider_referral_report').post(providers.referral_report);
+
+    app.route('/generate_provider_excel').post(providers.generate_provider_excel);
+  
+    app.route('/online_providers').get(providers.list);
+    app.route('/approved_providers').get(providers.list);
+    app.route('/pending_for_approvel').get(providers.list);
+    
+    app.route('/generate_provider_history_excel').post(providers.generate_provider_history_excel);
+        app.route('/delete_vehicle_detail').post(providers.delete_vehicle_detail);
+    app.route('/add_provider_vehicle').post(providers.add_provider_vehicle);
+    app.route('/add_provider_vehicle_data').post(providers.add_provider_vehicle_data);
+    
+    app.route('/online_providers').post(providers.list);
+    app.route('/approved_providers').post(providers.list);
+    app.route('/pending_for_approvel').post(providers.list);
+    
+
+    ///// provider detail update in admin panel /////
+    app.route('/profile_detail_edit').post(providers.edit);
+    app.route('/providerupdate/').post(providers.update);
+    /////////////////////////////////////////////////
+
+    ///// provider approved/disapproved //////
+    app.route('/profile_is_approved').post(providers.profile_is_approved);
+    app.route('/available_type').post(providers.available_type);
+
+     ///// History /////
+    app.route('/history_pr').post(providers.history);
+    app.route('/provider_vehicle_list').post(providers.provider_vehicle_list);
+    app.route('/edit_vehicle_detail').post(providers.edit_vehicle_detail);
+    app.route('/update_vehicle_detail').post(providers.update_vehicle_detail);
+    app.route('/vehicle_document_list').post(providers.vehicle_document_list);
+
+    app.route('/provider_vehicle_documents_edit').post(providers.provider_vehicle_documents_edit);
+    app.route('/provider_vehicle_documents_update').post(providers.provider_vehicle_documents_update);
+    
+    /////////////////////////////////////////
+
+    ///// Documents /////
+    app.route('/proivder_documents').post(providers.documents);
+    app.route('/provider_documents_edit').post(providers.provider_documents_edit);
+    app.route('/provider_documents_delete').post(providers.provider_documents_delete);
+    app.route('/provider_documents_update').post(providers.provider_documents_update);
+    
+    app.route('/provider_doc_sort').post(providers.documents_sort);
+    app.route('/provider_doc_search').post(providers.documents_search);
+    
+    
+    app.route('/admin_add_provider_wallet').post(providers.admin_add_provider_wallet);
+    /////////////////////////////////////////
+};
+
+================================================================================
+ARCHIVO: admin_routes/provider_daily_earning.js
+================================================================================
+
+var provider_daily_earning = require('../admin_controllers/provider_daily_earning');
+module.exports = function(app){
+    app.route('/provider_daily_earning').post(provider_daily_earning.provider_daily_earning);
+    app.route('/provider_daily_earning').get(provider_daily_earning.provider_daily_earning);
+    app.route('/get_city_list').post(provider_daily_earning.get_city_list);
+    app.route('/provider_daily_earning_export_excel').post(provider_daily_earning.provider_daily_earning_export_excel);
+}
+
+================================================================================
+ARCHIVO: admin_routes/provider_earning.js
+================================================================================
+
+var provider_earning = require('../admin_controllers/provider_earning');
+ ///// Provider Earning /////
+ module.exports = function(app){
+    app.route('/provider_earning').get(provider_earning.provider_earning);
+    app.route('/provider_earning').post(provider_earning.provider_earning);
+    app.route('/statement_provider_earning').post(provider_earning.statement_provider_earning);
+    app.route('/provider_earning_export_excel').post(provider_earning.provider_earning_export_excel);
+
+}
+
+
+================================================================================
+ARCHIVO: admin_routes/provider_weekly_earning.js
+================================================================================
+
+var provider_weekly_earning = require('../admin_controllers/provider_weekly_earning');
+module.exports = function (app) {
+    app.route('/provider_weekly_earning').get(provider_weekly_earning.provider_weekly_earning);
+    app.route('/provider_weekly_earning').post(provider_weekly_earning.provider_weekly_earning);
+    //app.route('/statement_provider_weeklyearning').post(provider_weekly_earning.statement_provider_weeklyearning);
+    //app.route('/admin_paidtoprovider').post(provider_weekly_earning.admin_paidtoprovider);
+
+    app.route('/provider_weekly_earning_export_excel').post(provider_weekly_earning.provider_weekly_earning_export_excel);
+}
+
+================================================================================
+ARCHIVO: admin_routes/request.js
+================================================================================
+
+var requests = require('../admin_controllers/request');
+var providers = require('../admin_controllers/provider');
+var provider_earning = require('../admin_controllers/provider_earning');
+
+
+module.exports = function (app) {
+
+    app.route('/today_requests').get(requests.list);
+    app.route('/requests').get(requests.list);
+
+    app.route('/trip_refund_amount').post(requests.trip_refund_amount);
+    app.route('/genetare_request_excel').post(requests.genetare_request_excel);
+
+    app.route('/today_requests').post(requests.list);
+    app.route('/requests').post(requests.list);
+
+    app.route('/trip_map').post(requests.trip_map);
+    app.route('/request_sort').post(requests.list);
+    app.route('/request_search').post(requests.list);
+    app.route('/trip_invoice').post(provider_earning.statement_provider_earning);
+
+    app.route('/requsest_status_ajax').post(requests.requsest_status_ajax);
+    app.route('/chat_history').post(requests.chat_history);
+
+
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: admin_routes/reviews.js
+================================================================================
+
+var admin = require('../admin_controllers/review');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+    app.route('/reviews').get(admin.review);
+    app.route('/reviews').post(admin.review);
+
+    app.route('/generate_review_excel').post(admin.generate_review_excel);
+    app.route('/review_detail').post(admin.review_detail);
+    app.route('/cancelation_reasons').get(admin.cancellation_reason);
+    app.route('/cancelation_reasons').post(admin.cancellation_reason);
+    
+    app.route('/generate_cancelation_reason_excel').post(admin.generate_cancelation_reason_excel);
+    
+    app.route('/deletereview?*').get(admin.delete_review);
+};
+
+================================================================================
+ARCHIVO: admin_routes/schedule.js
+================================================================================
+
+var admin = require('../admin_controllers/schedule');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+    app.route('/schedules').get(admin.Schedules_list);
+    app.route('/schedules').post(admin.Schedules_list);
+    app.route('/genetare_schedules_request_excel').post(admin.genetare_schedules_request_excel);
+
+};
+
+================================================================================
+ARCHIVO: admin_routes/send_mass_notification.js
+================================================================================
+
+var admin = require('../admin_controllers/send_mass_notifications');
+
+module.exports = function (app) {
+    app.route('/send_mass_notification').get(admin.sms_notification);
+
+    app.route('/send_mass_notification').post(admin.send_mass_notification);
+
+     app.route('/fetch_users_list').post(admin.fetch_user_list);
+     app.route('/fetch_providers_list').post(admin.fetch_providers_list);
+    
+}
+
+================================================================================
+ARCHIVO: admin_routes/send_mass_sms.js
+================================================================================
+
+var admin = require('../admin_controllers/send_mass_sms');
+
+module.exports = function (app) {
+    app.route('/send_mass_sms').get(admin.sms_notification);
+    app.route('/send_mass_sms').post(admin.send_mass_sms);
+    app.route('/fetch_users_list').post(admin.fetch_user_list);
+    app.route('/fetch_providers_list').post(admin.fetch_providers_list);
+    
+}
+
+================================================================================
+ARCHIVO: admin_routes/service_type.js
+================================================================================
+
+var admin = require('../admin_controllers/service_type');
+var admins = require('mongoose').model('admin');
+ var session = require("express-session");
+
+module.exports = function(app){
+
+	app.route('/service_types').get(admin.service_types);
+	app.route('/add_service_form').post(admin.add_service_form);
+	app.route('/add_service_detail').post(admin.add_service_detail);
+	app.route('/edit_service_form').post(admin.edit_service_form);
+	app.route('/update_service_detail').post(admin.update_service_detail);
+	app.route('/service_type_search').post(admin.service_type_search);
+	app.route('/service_type_sort').post(admin.service_type_sort);
+	app.route('/check_type_available').post(admin.check_type_available);
+	app.route('/fetch_servicetype_list').post(admin.fetch_servicetype_list);
+	app.route('/check_type_priority_available').post(admin.check_type_priority_available);
+}
+
+================================================================================
+ARCHIVO: admin_routes/settings.js
+================================================================================
+
+var admin = require('../admin_controllers/settings');
+var admins = require('mongoose').model('admin');
+var session = require("express-session");
+
+module.exports = function (app) {
+
+    app.route('/installation_settings').get(admin.installation_settings);
+    app.route('/terms_and_privacy_setting').get(admin.terms_and_privacy_setting);
+    app.route('/admin_twilio_settings_update').post(admin.twilio_settings_update);
+    app.route('/admin_email_settings_update').post(admin.email_settings_update);
+    app.route('/admin_google_api_key_settings_update').post(admin.google_api_key_settings_update);
+    app.route('/admin_gcm_api_key_settings_update').post(admin.gcm_api_key_settings_update);
+    app.route('/admin_payment_gate_way_settings_update').post(admin.payment_gate_way_settings_update);
+
+    app.route('/update_firebase_key').post(admin.update_firebase_key);
+    app.route('/update_user_terms_and_condition').post(admin.update_user_terms_and_condition);
+    app.route('/update_provider_terms_and_condition').post(admin.update_provider_terms_and_condition);
+    app.route('/update_user_privacy_policy').post(admin.update_user_privacy_policy);
+    app.route('/update_provider_privacy_policy').post(admin.update_provider_privacy_policy);
+
+
+
+    app.route('/update_app_name').post(admin.update_app_name);
+    app.route('/update_app_version').post(admin.update_app_version);
+
+    app.route('/upload_ios_push_certificate').post(admin.upload_ios_push_certificate);
+    app.route('/upload_logo_images').post(admin.upload_logo_images);
+    app.route('/settings').get(admin.settings);
+    app.route('/admin_settings_update').post(admin.admin_settings_update);
+
+    app.route('/update_notification_setting').post(admin.update_notification_setting);
+    app.route('/update_app_key').post(admin.update_app_key);
+
+    app.route('/admin_android_app_url_settings_update').post(admin.android_app_url_settings_update);
+
+    app.route('/admin_ios_app_url_settings_update').post(admin.ios_app_url_settings_update);
+}
+
+================================================================================
+ARCHIVO: admin_routes/sms_detail.js
+================================================================================
+
+var admin = require('../admin_controllers/sms_detail');
+var admins = require('mongoose').model('sms_detail');
+var session = require("express-session");
+
+module.exports = function (app) {
+    app.route('/sms').get(admin.sms);
+    app.route('/get_sms_data').post(admin.get_sms_data);
+    app.route('/update_sms_detail').post(admin.update_sms_detail);
+    
+}
+
+================================================================================
+ARCHIVO: admin_routes/transaction_history.js
+================================================================================
+
+var transaction_history = require('../admin_controllers/transaction_history');
+
+module.exports = function (app) {
+    app.route('/transaction_history').get(transaction_history.admin_transaction_history);
+    app.route('/transaction_history').post(transaction_history.admin_transaction_history);
+    app.route('/generate_transaction_history_excel').post(transaction_history.generate_transaction_history_excel);
+    
+};
+
+================================================================================
+ARCHIVO: admin_routes/trip_earning.js
+================================================================================
+
+var trip_earning = require('../admin_controllers/trip_earning');
+ ///// Provider Earning /////
+ module.exports = function(app){
+    app.route('/trip_earning').get(trip_earning.trip_earning);
+    app.route('/trip_earning').post(trip_earning.trip_earning);
+    
+   // app.route('/trip_earning_excel').post(trip_earning.trip_earning_excel);
+    
+    app.route('/generate_trip_earning_excel').post(trip_earning.generate_trip_earning_excel);
+}
+
+
+================================================================================
+ARCHIVO: admin_routes/user.js
+================================================================================
+
+var users = require('../admin_controllers/user');
+module.exports = function (app) {
+
+    app.route('/users').post(users.list);
+    app.route('/declined_users').post(users.list);
+
+    app.route('/referral_history').get(users.referral_history);
+    app.route('/referral_history').post(users.referral_history);
+
+    app.route('/referral_report').get(users.referral_report);
+    app.route('/referral_report').post(users.referral_report);
+
+    app.route('/generate_user_excel').post(users.generate_user_excel);
+    app.route('/generate_user_history_excel').post(users.generate_user_history_excel);
+  
+
+    app.route('/users').get(users.list);
+    app.route('/declined_users').get(users.list);
+    app.route('/customer_detail_edit').post(users.edit);
+    app.route('/customerupdate').post(users.update);
+    app.route('/history_u').post(users.history);
+    app.route('/user_profile_is_approved').post(users.profile_is_approved);
+    app.route('/declined_users').get(users.list);
+    app.route('/user_documents').post(users.user_documents);
+
+    app.route('/admin_add_wallet_amount').post(users.add_wallet_amount);
+
+};
+
+================================================================================
+ARCHIVO: admin_routes/wallet_history.js
+================================================================================
+
+var wallet_history = require('../admin_controllers/wallet_history');
+
+module.exports = function (app) {
+    app.route('/wallet_history').get(wallet_history.admin_wallet_history);
+    app.route('/wallet_history').post(wallet_history.admin_wallet_history);
+    app.route('/generate_wallet_history_excel').post(wallet_history.generate_wallet_history_excel);
+    
+    
+};
+
+================================================================================
+ARCHIVO: admin_routes/weekly_earning.js
+================================================================================
+
+var weekly_earning = require('../admin_controllers/weekly_earning');
+
+module.exports = function (app) {
+    app.route('/weekly_earning').get(weekly_earning.weekly_earning);
+    app.route('/weekly_earning').post(weekly_earning.weekly_earning);
+    app.route('/statement_provider_weekly_earning').post(weekly_earning.statement_provider_weekly_earning);
+    app.route('/admin_paidtoprovider').post(weekly_earning.admin_paidtoprovider);
+    app.route('/generate_weekly_earning_excel').post(weekly_earning.generate_weekly_earning_excel);
+ 
+};
+

@@ -1,0 +1,61 @@
+================================================================================
+ARCHIVO: corporate_routes/corporate.js
+================================================================================
+
+var corporate = require('../corporate_controllers/corporate');
+
+module.exports = function (app) {
+
+    app.route('/corporate_header').get(corporate.corporate_header);
+    app.route('/corporate_login').get(corporate.login);
+    app.route('/corporate_login').post(corporate.corporate_login);
+    app.route('/corporate_register').get(corporate.register);
+    app.route('/corporate_register').post(corporate.corporate_create);
+    app.route('/corporate_forgot_password').get(corporate.corporate_forgot_password);
+    app.route('/corporate_forgot_password_email').post(corporate.corporate_forgot_password_email);
+    app.route('/corporate_update_psw').post(corporate.update_psw);
+    app.route('/corporate_newpassword').get(corporate.edit_psw);
+    app.route('/corporate_profile').get(corporate.corporate_profile);
+    app.route('/corporate_edit_profile').post(corporate.corporate_edit_profile);
+    app.route('/corporate_sign_out').get(corporate.corporate_sign_out);
+
+    app.route('/corporate_users').get(corporate.corporate_users);
+    app.route('/corporate_users').post(corporate.corporate_users);
+    app.route('/corporate_send_request').post(corporate.corporate_send_request);
+    app.route('/corporate_remove_user').post(corporate.corporate_remove_user);
+    
+    app.route('/corporate_create_trip').get(corporate.corporate_create_trip);
+    app.route('/corporate_request').get(corporate.corporate_request);
+    app.route('/corporate_request').post(corporate.corporate_request);
+
+    app.route('/corporate_future_request').get(corporate.corporate_future_request);
+    app.route('/corporate_future_request').post(corporate.corporate_future_request);
+
+    app.route('/corporate_trip_map').post(corporate.corporate_trip_map);
+
+
+}
+
+================================================================================
+ARCHIVO: corporate_routes/corporate_payments.js
+================================================================================
+
+var corporate_payments = require('../corporate_controllers/corporate_payments');
+module.exports = function (app) {
+    app.route('/corporate_payments').get(corporate_payments.corporate_payments);
+    app.route('/corporate_card_type').post(corporate_payments.card_type);
+    app.route('/corporate_add_card').post(corporate_payments.add_card);
+    app.route('/delete_corporate_card').post(corporate_payments.delete_card);
+    app.route('/corporate_card_selection').post(corporate_payments.card_selection);
+    app.route('/check_card').post(corporate_payments.check_card);
+    app.route('/corporate_add_wallet_amount').post(corporate_payments.corporate_add_wallet_amount);
+
+    app.route('/add_bank_detail_corporate').post(corporate_payments.add_bank_detail_corporate);
+    app.route('/delete_bank_detail_corporate').post(corporate_payments.delete_bank_detail_corporate);
+    app.route('/get_bank_detail_corporate').post(corporate_payments.get_bank_detail_corporate);
+
+    app.route('/corporate_wallet_history').get(corporate_payments.corporate_wallet_history);
+    app.route('/corporate_wallet_history').post(corporate_payments.corporate_wallet_history);
+   	 
+};
+

@@ -1,0 +1,814 @@
+================================================================================
+ARCHIVO: config/config.js
+================================================================================
+
+module.exports = require('./env/' + process.env.NODE_ENV + '.js');
+
+
+
+================================================================================
+ARCHIVO: config/env-loader.js
+================================================================================
+
+/**
+ * Environment Configuration Loader
+ * Loads and validates environment variables
+ */
+
+require('dotenv').config();
+
+const requiredEnvVars = [
+    'MONGODB_URI',
+    'JWT_SECRET',
+    'SESSION_SECRET'
+];
+
+const optionalEnvVars = {
+    NODE_ENV: 'development',
+    PORT: '5000',
+    APP_NAME: 'JoltCab',
+    LOG_LEVEL: 'info',
+    BCRYPT_ROUNDS: '10'
+};
+
+class EnvConfig {
+    constructor() {
+        this.validateRequiredVars();
+        this.setDefaults();
+    }
+
+    validateRequiredVars() {
+        const missing = requiredEnvVars.filter(varName => !process.env[varName]);
+        
+        if (missing.length > 0) {
+            console.error('❌ Missing required environment variables:');
+            missing.forEach(varName => console.error(`   - ${varName}`));
+            console.error('\n💡 Please check your .env file or set these variables.');
+            process.exit(1);
+        }
+    }
+
+    setDefaults() {
+        Object.entries(optionalEnvVars).forEach(([key, defaultValue]) => {
+            if (!process.env[key]) {
+                process.env[key] = defaultValue;
+            }
+        });
+    }
+
+    get(key, defaultValue = null) {
+        return process.env[key] || defaultValue;
+    }
+
+    getBoolean(key, defaultValue = false) {
+        const value = process.env[key];
+        if (value === undefined) return defaultValue;
+        return value === 'true' || value === '1' || value === 'yes';
+    }
+
+    getNumber(key, defaultValue = 0) {
+        const value = process.env[key];
+        if (value === undefined) return defaultValue;
+        const parsed = parseInt(value, 10);
+        return isNaN(parsed) ? defaultValue : parsed;
+    }
+
+    // Database
+    get database() {
+        return {
+            mongodb: this.get('MONGODB_URI'),
+            redis: this.get('REDIS_URL', 'redis://localhost:6379')
+        };
+    }
+
+    // API Keys
+    get apiKeys() {
+        return {
+            googleMaps: this.get('GOOGLE_MAPS_API_KEY', ''),
+            googleMapsRoad: this.get('GOOGLE_MAPS_ROAD_API_KEY', ''),
+            stripeSecret: this.get('STRIPE_SECRET_KEY', ''),
+            stripePublishable: this.get('STRIPE_PUBLISHABLE_KEY', ''),
+            twilioSid: this.get('TWILIO_ACCOUNT_SID', ''),
+            twilioToken: this.get('TWILIO_AUTH_TOKEN', ''),
+            twilioPhone: this.get('TWILIO_PHONE_NUMBER', '')
+        };
+    }
+
+    // Security
+    get security() {
+        return {
+            jwtSecret: this.get('JWT_SECRET'),
+            sessionSecret: this.get('SESSION_SECRET'),
+            bcryptRounds: this.getNumber('BCRYPT_ROUNDS', 10)
+        };
+    }
+
+    // Email
+    get email() {
+        return {
+            host: this.get('SMTP_HOST', ''),
+            port: this.getNumber('SMTP_PORT', 587),
+            user: this.get('SMTP_USER', ''),
+            password: this.get('SMTP_PASSWORD', ''),
+            from: this.get('EMAIL_FROM', 'noreply@joltcab.com')
+        };
+    }
+
+    // AWS
+    get aws() {
+        return {
+            accessKeyId: this.get('AWS_ACCESS_KEY_ID', ''),
+            secretAccessKey: this.get('AWS_SECRET_ACCESS_KEY', ''),
+            bucketName: this.get('AWS_BUCKET_NAME', ''),
+            region: this.get('AWS_REGION', 'us-east-1'),
+            enabled: this.getBoolean('USE_AWS_S3', false)
+        };
+    }
+
+    // Firebase
+    get firebase() {
+        return {
+            apiKey: this.get('FIREBASE_API_KEY', ''),
+            authDomain: this.get('FIREBASE_AUTH_DOMAIN', ''),
+            databaseURL: this.get('FIREBASE_DATABASE_URL', ''),
+            projectId: this.get('FIREBASE_PROJECT_ID', ''),
+            storageBucket: this.get('FIREBASE_STORAGE_BUCKET', ''),
+            messagingSenderId: this.get('FIREBASE_MESSAGING_SENDER_ID', ''),
+            serviceAccountPath: this.get('FIREBASE_SERVICE_ACCOUNT_PATH', './config/firebase/serviceAccountKey.json')
+        };
+    }
+
+    // Features
+    get features() {
+        return {
+            referral: this.getBoolean('ENABLE_REFERRAL', true),
+            promoCodes: this.getBoolean('ENABLE_PROMO_CODES', true),
+            wallet: this.getBoolean('ENABLE_WALLET', true),
+            scheduledRides: this.getBoolean('ENABLE_SCHEDULED_RIDES', true),
+            tips: this.getBoolean('ENABLE_TIPS', true),
+            tolls: this.getBoolean('ENABLE_TOLLS', true)
+        };
+    }
+
+    // App Settings
+    get app() {
+        return {
+            name: this.get('APP_NAME', 'JoltCab'),
+            port: this.getNumber('PORT', 5000),
+            env: this.get('NODE_ENV', 'development'),
+            currency: this.get('DEFAULT_CURRENCY', 'USD'),
+            currencySymbol: this.get('DEFAULT_CURRENCY_SYMBOL', '$'),
+            timezone: this.get('DEFAULT_TIMEZONE', 'America/New_York'),
+            distanceUnit: this.get('DEFAULT_DISTANCE_UNIT', 'miles'),
+            searchRadius: this.getNumber('DEFAULT_SEARCH_RADIUS', 10),
+            phoneMinLength: this.getNumber('PHONE_NUMBER_MIN_LENGTH', 8),
+            phoneMaxLength: this.getNumber('PHONE_NUMBER_MAX_LENGTH', 15)
+        };
+    }
+
+    // Logging
+    get logging() {
+        return {
+            level: this.get('LOG_LEVEL', 'info'),
+            debug: this.getBoolean('ENABLE_DEBUG_LOGS', false)
+        };
+    }
+}
+
+const envConfig = new EnvConfig();
+
+module.exports = envConfig;
+
+
+================================================================================
+ARCHIVO: config/express.js
+================================================================================
+
+var config = require('./config');
+var express = require('express');
+var bodyParser = require('body-parser');
+var multer = require('multer');
+var cons = require('consolidate');
+var session = require("express-session");
+var moment = require('moment');
+var twilio = require('twilio');
+var nodemailer = require('nodemailer');
+var dotenv = require('dotenv');
+var path = require("path");
+var compression = require('compression');
+var async = require("async");
+var cookieParser = require('cookie-parser')
+var app = express();
+
+function parallel(middlewares) {
+    return function (req, res, next) {
+        async.each(middlewares, function (mw, cb) {
+            mw(req, res, cb);
+        }, next);
+    };
+}
+
+module.exports = function () {
+
+    // CORS Configuration - FIRST
+    app.use(function(req, res, next) {
+        res.header("Access-Control-Allow-Origin", "*");
+        res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+        
+        // Handle preflight requests
+        if (req.method === 'OPTIONS') {
+            return res.sendStatus(200);
+        }
+        next();
+    });
+
+    // Trust proxy - CRITICAL for Twilio signature validation in Replit
+    app.set('trust proxy', true);
+
+    // Cookie parser - BEFORE session
+    app.use(cookieParser());
+
+    // Session configuration - SYNCHRONOUS (moved async Redis init to server.js)
+    const SESSION_SECRET = process.env.SESSION_SECRET || 'SOMERANDOMSECRETHERE';
+    
+    // Always use memory sessions for now - Express config is synchronous
+    // Redis sessions will be configured in server.js if needed
+    app.use(session({
+        secret: SESSION_SECRET,
+        resave: true,
+        saveUninitialized: true,
+        cookie: { 
+            maxAge: 1000 * 60 * 60,
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production'
+        }
+    }));
+    
+    console.log('📝 Session middleware configured');
+
+    // Body parsers and static files
+    // For Twilio webhooks, we need the raw body for signature validation
+    app.use(bodyParser.json({limit: '50mb'}));
+    app.use(bodyParser.urlencoded({limit: "50mb", extended: true, parameterLimit: 1000000}));
+    app.use(compression());
+    app.use(express.static('./public', {maxAge: '1y'}));
+    app.use(express.static('./data', {maxAge: '1d'}));
+    
+    // Multer - skip for wallet routes
+    app.use(function(req, res, next) {
+        if (req.path === '/user_add_wallet_amount') {
+            return next();
+        }
+        multer({dest: './data/'}).any()(req, res, next);
+    });
+    // app.use(i18n.init);
+    ///////////////////////////
+
+    ///// FOR E-mail ANd SMS purpose //////
+    //dotenv.config({path: 'installation_settings_config.env', silent: true});
+    // dotenv.config({path: 'admin_panel_string.env', silent: true});
+    // dotenv.config({path: 'tooltip.env', silent: true});
+    //dotenv.config({path: 'settings.env', silent: true});
+    // dotenv.config({path: 'partner_panel_string.env', silent: true});
+    // dotenv.config({path: 'constants.env', silent: true});
+    // dotenv.config({path: 'pushMessages.env', silent: true});
+    // dotenv.config({path: 'errorMessages.env', silent: true});
+    // dotenv.config({path: 'successMessages.env', silent: true});
+    // dotenv.config({path: 'admin_panel_message.env', silent: true});
+    //////////////////////////////
+    
+    
+    app.set('views', ['./app/views', './app/views/new_design_user', './app/views/new_design_user/blog', './app/views/user', './app/views/provider','./app/views/partner','./app/views/new_design_dispatcher','./app/views/dispatcher', './app/views/corporate']);///This line defines where our HTML files are placed so that Server can locate and render them ! Easy enough.
+    app.engine('html', require('ejs').renderFile, cons.swig);
+    app.set('view engine', 'html');//This line set the view engine or simply presentation factor to EJS which is responsible for HTML rendering.
+
+    require('../app/routes/admin')(app);
+    require('../app/routes/country')(app);
+    require('../app/routes/city')(app);
+    require('../app/routes/citytype')(app);
+    require('../app/routes/users')(app);
+    require('../app/routes/providers')(app);
+    require('../app/routes/trip')(app);
+    require('../app/routes/card')(app);
+    require('../app/routes/scheduledtrip')(app);
+    require('../app/routes/providerdocument')(app);
+    require('../app/routes/userdocument')(app);
+    require('../app/routes/emergency_contact_detail')(app);
+    require('../app/routes/cron')(app);
+    require('../app/routes/provider_earning')(app);
+    require('../app/routes/bank_detail')(app);
+    require('../app/routes/wallet_history')(app);
+
+    // WhatsApp Integration
+    require('../app/routes/whatsapp')(app);
+    
+    // AI Integration (Precios dinámicos, asignación inteligente, soporte)
+    require('../app/routes/ai')(app);
+
+    // Start 14 March
+    require('../app/routes/provider_analytics')(app);
+    // End 14 March
+
+
+    //////////////// ADMIN ROUTES ///////////////////
+    require('../app/admin_routes/sms_detail')(app);
+    require('../app/admin_routes/email_detail')(app);
+    require('../app/admin_routes/admin')(app);
+    require('../app/admin_routes/city')(app);
+    require('../app/admin_routes/city_service_types')(app);
+    require('../app/admin_routes/country')(app);
+    require('../app/admin_routes/dashboard')(app);
+    require('../app/admin_routes/corporate')(app);
+    require('../app/admin_routes/dispatcher')(app);
+    require('../app/admin_routes/documents')(app);
+    require('../app/admin_routes/information')(app);
+    require('../app/admin_routes/map_view')(app);
+    require('../app/admin_routes/partner')(app);
+    require('../app/admin_routes/promo_code')(app);
+    require('../app/admin_routes/provider')(app);
+    require('../app/admin_routes/request')(app);
+    require('../app/admin_routes/reviews')(app);
+    require('../app/admin_routes/schedule')(app);
+    require('../app/admin_routes/service_type')(app);
+    require('../app/admin_routes/settings')(app);
+    require('../app/admin_routes/user')(app);
+    require('../app/admin_routes/payment_transaction')(app);
+
+    // Start 14 March
+    require('../app/admin_routes/trip_earning')(app);
+    require('../app/admin_routes/daily_earning')(app);
+    // End 14 March
+
+    // Start 16 March
+    require('../app/admin_routes/weekly_earning')(app);
+    // End 16 March
+
+    // Start 20 March
+    require('../app/admin_routes/admin_partner_weekly_earning')(app);
+    
+    // partner panel //
+    require('../app/admin_routes/partner_earning')(app);
+    // End 20 March
+
+    require('../app/admin_routes/provider_earning')(app);
+    require('../app/admin_routes/provider_daily_earning')(app);
+    require('../app/admin_routes/provider_weekly_earning')(app);
+   
+    require('../app/admin_routes/pending_payments')(app);
+    require('../app/admin_routes/bank_detail')(app);
+    require('../app/admin_routes/send_mass_notification')(app);
+    require('../app/admin_routes/hotel')(app);
+    require('../app/admin_routes/send_mass_sms')(app);
+
+    // Start 6 March
+    require('../app/admin_routes/wallet_history')(app);
+    require('../app/admin_routes/languages')(app);
+    require('../app/admin_routes/transaction_history')(app);
+    require('../app/admin_routes/auth')(app);
+    require('../app/admin_routes/partner_payments')(app);
+    require('../app/admin_routes/notifications')(app);
+    // End 6 March
+
+    // PostgreSQL Migration Routes - October 2025
+    require('../app/routes/reports')(app);
+    require('../app/routes/referrals')(app);
+    require('../app/routes/support')(app);
+    require('../app/routes/notifications')(app);
+    require('../app/routes/settings-pg')(app);
+    // End PostgreSQL Migration Routes
+
+    require('../app/user_routes/user')(app);
+    require('../app/user_routes/trip')(app);
+    require('../app/user_routes/payments')(app);
+    require('../app/user_routes/new_design')(app);
+
+    require('../app/provider_routes/provider')(app);
+    require('../app/provider_routes/trip')(app);
+    require('../app/provider_routes/payments')(app);
+
+
+    require('../app/corporate_routes/corporate')(app);
+    require('../app/corporate_routes/corporate_payments')(app);
+    
+    require('../app/admin_routes/blog')(app);
+    require('../app/admin_routes/profile')(app);
+    require('../app/user_routes/blog')(app);
+    
+    return app;
+};
+
+================================================================================
+ARCHIVO: config/mongoose.js
+================================================================================
+
+var config = require('./config'),
+        mongoose = require('mongoose');
+mongoose.Promise = global.Promise;
+var AutoIncrementFactory = require('mongoose-sequence');
+
+module.exports = function () {
+    // Configuración moderna de Mongoose 8
+    var db = mongoose.connect(config.db, {
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 30000,
+        socketTimeoutMS: 45000,
+        family: 4
+    });
+    
+    // Inicializar mongoose-sequence (reemplaza mongoose-auto-increment)
+    // Nota: mongoose-sequence requiere un ID único por modelo
+    // Los modelos que necesiten autoincrement deben aplicar el plugin individualmente
+    global.AutoIncrement = AutoIncrementFactory(mongoose);
+
+    require('../app/models/user');
+    require('../app/models/provider');
+    require('../app/models/country');
+    require('../app/models/city');
+    require('../app/models/type');
+    require('../app/models/citytype');
+    require('../app/models/trip');
+    require('../app/models/card');
+    require('../app/models/trip_service');
+    require('../app/models/reviews');
+    require('../app/models/trip_location');
+    require('../app/models/promo_code');
+    require('../app/models/user_promo_used');
+    require('../app/models/documents');
+    require('../app/models/provider_document');
+    require('../app/models/provider_vehicle_document');
+    require('../app/models/user_document');
+    require('../app/models/admin');
+    require('../app/models/admin_settings');
+    require('../app/models/information');
+    require('../app/models/payment_transaction');
+    //require('../app/models/provider_earning');
+    require('../app/models/sms_detail');
+    require('../app/models/email_detail');
+    require('../app/models/emergency_contact_detail');
+    require('../app/models/provider_daily_earning');
+    require('../app/models/provider_weekly_earning');
+    //require('../app/models/provider_trip_detail');
+    require('../app/models/partner_weekly_earning');
+    require('../app/models/partner');
+    require('../app/models/dispatcher');
+    require('../app/models/bank_detail');
+    require('../app/models/hotel');
+    require('../app/models/citytocity');
+    require('../app/models/airport');
+    require('../app/models/airporttocity');
+    require('../app/models/cityzone');
+    require('../app/models/redzone_area');
+    require('../app/models/zonevalue');
+    require('../app/models/wallet_history');
+    require('../app/models/provider_daily_analytic');
+    require('../app/models/languages');
+    require('../app/models/corporate');
+
+    // 28 May //
+    
+    require('../app/models/partner_vehicle_document');
+     require('../app/models/transfer_history');
+    
+    // Notification system models
+    require('../app/models/admin_notification');
+    require('../app/models/admin_notification_settings');
+    
+    // New Modern System Models
+    require('../app/models/role');
+    require('../app/models/task');
+    require('../app/models/support_ticket');
+    require('../app/models/activity_log');
+
+    return db;
+};
+
+================================================================================
+ARCHIVO: config/firebase.js
+================================================================================
+
+const admin = require('firebase-admin');
+
+try {
+    let serviceAccount;
+    const path = require('path');
+    const fs = require('fs');
+    
+    // Intentar primero el archivo local (desarrollo)
+    const serviceAccountPath = path.join(__dirname, 'firebase', 'serviceAccountKey.json');
+    
+    if (fs.existsSync(serviceAccountPath)) {
+        serviceAccount = require('./firebase/serviceAccountKey.json');
+        console.log('✓ Using Firebase credentials from local file (development)');
+    }
+    // Opción 1: Base64 encoded service account (más confiable para Railway)
+    else if (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
+        try {
+            const decoded = Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8');
+            serviceAccount = JSON.parse(decoded);
+            console.log('✓ Using Firebase credentials from Base64 (production)');
+        } catch (parseError) {
+            console.error('✗ Error parsing FIREBASE_SERVICE_ACCOUNT_BASE64:', parseError.message);
+            throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT_BASE64 format');
+        }
+    }
+    // Opción 2: Variables individuales (recomendado para Railway)
+    else if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PRIVATE_KEY && process.env.FIREBASE_CLIENT_EMAIL) {
+        serviceAccount = {
+            type: "service_account",
+            project_id: process.env.FIREBASE_PROJECT_ID,
+            private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+            client_email: process.env.FIREBASE_CLIENT_EMAIL
+        };
+        console.log('✓ Using Firebase credentials from individual environment variables (production)');
+    }
+    // Opción 3: JSON completo (fallback)
+    else if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+        try {
+            // Limpiar el string por si tiene espacios extra o saltos de línea
+            const cleanSecret = process.env.FIREBASE_SERVICE_ACCOUNT.trim();
+            serviceAccount = JSON.parse(cleanSecret);
+            console.log('✓ Using Firebase credentials from FIREBASE_SERVICE_ACCOUNT (production)');
+        } catch (parseError) {
+            console.error('✗ Error parsing FIREBASE_SERVICE_ACCOUNT:', parseError.message);
+            console.error('✗ Secret value starts with:', process.env.FIREBASE_SERVICE_ACCOUNT.substring(0, 50));
+            throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT format. Use individual variables instead: FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL');
+        }
+    } 
+    else {
+        throw new Error('Firebase credentials not found. Add serviceAccountKey.json or set FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, and FIREBASE_CLIENT_EMAIL.');
+    }
+
+    // Initialize Firebase Admin SDK
+    admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+        databaseURL: "https://joltcab-9cdde-default-rtdb.firebaseio.com"
+    });
+
+    console.log('✓ Firebase Admin SDK initialized successfully');
+    
+    module.exports = admin;
+    
+} catch (error) {
+    console.error('✗ Error initializing Firebase Admin SDK:', error.message);
+    
+    // Export a dummy object to prevent crashes
+    module.exports = {
+        auth: () => ({
+            verifyIdToken: () => Promise.reject(new Error('Firebase initialization failed: ' + error.message))
+        })
+    };
+}
+
+
+================================================================================
+ARCHIVO: config/stripe.js
+================================================================================
+
+// Stripe Payment Gateway Configuration
+// https://stripe.com/docs/api
+
+const stripe = require('stripe');
+
+// Initialize Stripe
+const initStripe = () => {
+    const apiKey = process.env.STRIPE_SECRET_KEY;
+    
+    if (!apiKey) {
+        console.warn('⚠️  Stripe API key not configured');
+        console.warn('   Set STRIPE_SECRET_KEY environment variable');
+        return null;
+    }
+
+    try {
+        const stripeClient = stripe(apiKey, {
+            apiVersion: '2024-12-18.acacia',
+        });
+        
+        console.log('✓ Stripe initialized for payment processing');
+        return stripeClient;
+    } catch (error) {
+        console.error('✗ Error initializing Stripe:', error.message);
+        return null;
+    }
+};
+
+module.exports = initStripe();
+
+
+================================================================================
+ARCHIVO: config/i18next.js
+================================================================================
+
+// i18next Multi-language Configuration
+const i18next = require('i18next');
+const Backend = require('i18next-fs-backend');
+const middleware = require('i18next-http-middleware');
+const path = require('path');
+
+const initI18next = () => {
+    i18next
+        .use(Backend)
+        .use(middleware.LanguageDetector)
+        .init({
+            fallbackLng: 'es',
+            supportedLngs: ['es', 'en'],
+            preload: ['es', 'en'],
+            
+            backend: {
+                loadPath: path.join(__dirname, '../locales/{{lng}}/{{ns}}.json'),
+                addPath: path.join(__dirname, '../locales/{{lng}}/{{ns}}.missing.json')
+            },
+            
+            detection: {
+                order: ['querystring', 'cookie', 'header'],
+                caches: ['cookie'],
+                lookupQuerystring: 'lng',
+                lookupCookie: 'i18next',
+                cookieMinutes: 10080, // 7 days
+            },
+            
+            saveMissing: true,
+            debug: process.env.NODE_ENV === 'development',
+            
+            interpolation: {
+                escapeValue: false
+            },
+            
+            ns: ['common', 'auth', 'trip', 'payment', 'admin'],
+            defaultNS: 'common'
+        });
+
+    console.log('✓ i18next initialized - Multi-language support ready');
+    return { i18next, middleware };
+};
+
+module.exports = initI18next;
+
+
+================================================================================
+ARCHIVO: config/env/development.js
+================================================================================
+
+module.exports = {
+    db: process.env.MONGODB_URI || 'mongodb://localhost:27017/joltcab' //taxi // JOLTCAB_LOCAL
+};
+
+================================================================================
+ARCHIVO: config/env/production.js
+================================================================================
+
+
+module.exports = {
+    db: process.env.MONGODB_URI || 'mongodb://localhost:27017/joltcab'  //taxi
+        
+};
+
+================================================================================
+ARCHIVO: config/env/test.js
+================================================================================
+
+module.exports = {
+    db: 'mongodb://localhost:27017/joltcab_test'
+};
+
+
+================================================================================
+ARCHIVO: config/firebase/README.md
+================================================================================
+
+# Firebase Admin SDK Setup
+
+## Required: Service Account Key
+
+To enable Google Login for the admin panel, you need to download the Firebase service account key and place it in this directory.
+
+### Steps:
+
+1. Go to [Firebase Console](https://console.firebase.google.com/)
+2. Select your project: **joltcab-9cdde**
+3. Click on the gear icon (⚙️) next to "Project Overview" → **Project settings**
+4. Go to the **Service accounts** tab
+5. Click **Generate new private key**
+6. Save the downloaded JSON file as `serviceAccountKey.json` in this directory
+
+### File Location:
+```
+/Users/odgmusic/Project_JoltCab/backend/config/firebase/serviceAccountKey.json
+```
+
+### Security Note:
+- **NEVER commit this file to git**
+- The `.gitignore` should already exclude this file
+- Keep this file secure as it provides admin access to your Firebase project
+
+### Verification:
+After placing the file, restart your backend server. You should see:
+```
+✓ Firebase Admin SDK initialized successfully
+```
+
+If you see an error, check:
+1. The file is named exactly `serviceAccountKey.json`
+2. The file is valid JSON
+3. The file is in the correct directory
+
+
+================================================================================
+ARCHIVO: config/firebase/INSTRUCCIONES_SUBIR_KEY.md
+================================================================================
+
+# 📤 Cómo Subir el Service Account Key a Replit
+
+## 📋 Instrucciones Paso a Paso
+
+### 1️⃣ Descargar el archivo desde Firebase Console
+
+1. Ve a: https://console.firebase.google.com/
+2. Selecciona: **joltcab-9cdde**
+3. Click en ⚙️ → **Project Settings** → **Service accounts**
+4. Click en **"Generate new private key"**
+5. Confirma y descarga el archivo JSON
+6. Se descargará como: `joltcab-9cdde-firebase-adminsdk-xxxxx.json`
+
+---
+
+### 2️⃣ Subir a Replit (Elige UNA opción)
+
+#### **OPCIÓN A: Subir con el explorador de archivos** (Recomendado)
+
+1. En Replit, mira el panel izquierdo (Files)
+2. Navega a la carpeta: `config/firebase/`
+3. Click derecho en la carpeta → **Upload file**
+4. Selecciona el archivo JSON que descargaste
+5. Una vez subido, **RENÓMBRALO** a: `serviceAccountKey.json`
+
+   **Ruta final debe ser:**
+   ```
+   config/firebase/serviceAccountKey.json
+   ```
+
+#### **OPCIÓN B: Crear archivo manualmente**
+
+1. En Replit, crea un nuevo archivo en: `config/firebase/serviceAccountKey.json`
+2. Abre el archivo JSON descargado en tu computadora con un editor de texto
+3. Copia **TODO** el contenido (debe empezar con `{` y terminar con `}`)
+4. Pégalo en el archivo de Replit
+5. Guarda (Ctrl+S o Cmd+S)
+
+---
+
+### 3️⃣ Verificar que esté en el lugar correcto
+
+El archivo debe verse así en el árbol de archivos de Replit:
+
+```
+📁 config/
+   📁 firebase/
+      📄 README.md
+      📄 serviceAccountKey.json  ← Aquí debe estar
+      📄 INSTRUCCIONES_SUBIR_KEY.md (este archivo)
+```
+
+---
+
+### 4️⃣ El servidor se reiniciará automáticamente
+
+Una vez que guardes el archivo, Replit reiniciará el servidor automáticamente.
+
+**Verifica en la consola que aparezca:**
+```
+✓ Firebase Admin SDK initialized successfully
+```
+
+---
+
+## ⚠️ MUY IMPORTANTE
+
+Este archivo contiene credenciales sensibles. Por tu seguridad:
+
+- ✅ Ya está en `.gitignore` (no se subirá a Git)
+- ❌ **NUNCA** lo compartas públicamente
+- ❌ **NUNCA** lo commits a un repositorio
+- ✅ Solo existe en tu Repl privado
+
+---
+
+## 🆘 ¿Problemas?
+
+### "No puedo subir el archivo"
+- Asegúrate de estar en la carpeta correcta: `config/firebase/`
+- Intenta la OPCIÓN B (crear manualmente)
+
+### "El archivo está pero no funciona"
+- Verifica que el nombre sea exactamente: `serviceAccountKey.json`
+- Verifica que sea un JSON válido (empieza con `{` y termina con `}`)
+- Verifica que esté en la ruta: `config/firebase/serviceAccountKey.json`
+
+---
+
+## ✅ Cuando termines
+
+**Avísame** y yo verificaré que todo esté configurado correctamente antes de continuar.
+
+

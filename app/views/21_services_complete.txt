@@ -1,0 +1,1475 @@
+================================================================================
+ARCHIVO: services/ai-client.js
+================================================================================
+
+/**
+ * Cliente base de IA para JoltCab
+ * Usa Replit AI Integrations (sin API key propia)
+ */
+
+const OpenAI = require('openai');
+
+// This is using Replit's AI Integrations service, which provides OpenAI-compatible API access without requiring your own OpenAI API key.
+// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+
+// Make OpenAI optional - only initialize if API key is provided
+let openai = null;
+if (process.env.AI_INTEGRATIONS_OPENAI_API_KEY || process.env.OPENAI_API_KEY) {
+  openai = new OpenAI({
+    baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY || process.env.OPENAI_API_KEY
+  });
+  console.log('✅ OpenAI client initialized');
+} else {
+  console.log('⚠️  OpenAI API key not found - AI features will be disabled');
+}
+
+// Modelos disponibles
+const MODELS = {
+  GPT_5: 'gpt-5', // Mejor modelo - razonamiento complejo
+  GPT_5_MINI: 'gpt-5-mini', // Más rápido y económico
+  GPT_4O: 'gpt-4o', // Modelo anterior robusto
+  GPT_4O_MINI: 'gpt-4o-mini' // Más económico para tareas simples
+};
+
+/**
+ * Llamada simple al modelo de IA
+ */
+async function chatCompletion(messages, options = {}) {
+  if (!openai) {
+    return {
+      success: false,
+      error: 'OpenAI client not initialized - API key missing'
+    };
+  }
+
+  try {
+    const {
+      model = MODELS.GPT_5_MINI,
+      max_completion_tokens = 8192,
+      response_format = null
+    } = options;
+
+    const params = {
+      model,
+      messages,
+      max_completion_tokens
+    };
+
+    // Replit AI Integration solo soporta temperature=1 (default)
+    // No especificamos temperature para usar el valor predeterminado
+
+    // Agregar formato JSON si se especifica
+    if (response_format) {
+      params.response_format = response_format;
+    }
+
+    const response = await openai.chat.completions.create(params);
+    
+    return {
+      success: true,
+      content: response.choices[0].message.content,
+      usage: response.usage,
+      model: response.model
+    };
+  } catch (error) {
+    console.error('Error en AI chatCompletion:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+}
+
+/**
+ * Llamada con respuesta JSON estructurada
+ */
+async function chatCompletionJSON(messages, options = {}) {
+  const result = await chatCompletion(messages, {
+    ...options,
+    response_format: { type: 'json_object' }
+  });
+
+  if (result.success) {
+    try {
+      result.data = JSON.parse(result.content);
+    } catch (e) {
+      result.success = false;
+      result.error = 'Failed to parse JSON response';
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Generar respuesta con streaming (para chatbots)
+ */
+async function chatCompletionStream(messages, onChunk, options = {}) {
+  try {
+    const {
+      model = MODELS.GPT_5_MINI,
+      temperature = 0.7
+    } = options;
+
+    const stream = await openai.chat.completions.create({
+      model,
+      messages,
+      temperature,
+      stream: true
+    });
+
+    let fullContent = '';
+
+    for await (const chunk of stream) {
+      const content = chunk.choices[0]?.delta?.content || '';
+      if (content) {
+        fullContent += content;
+        if (onChunk) {
+          onChunk(content);
+        }
+      }
+    }
+
+    return {
+      success: true,
+      content: fullContent
+    };
+  } catch (error) {
+    console.error('Error en AI streaming:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+}
+
+/**
+ * Obtener estadísticas de uso
+ */
+function getUsageStats(usage) {
+  return {
+    promptTokens: usage.prompt_tokens,
+    completionTokens: usage.completion_tokens,
+    totalTokens: usage.total_tokens,
+    estimatedCost: calculateCost(usage)
+  };
+}
+
+/**
+ * Calcular costo estimado (basado en precios de GPT-4o-mini)
+ */
+function calculateCost(usage) {
+  const INPUT_COST_PER_1M = 0.15; // $0.15 per 1M tokens
+  const OUTPUT_COST_PER_1M = 0.60; // $0.60 per 1M tokens
+  
+  const inputCost = (usage.prompt_tokens / 1000000) * INPUT_COST_PER_1M;
+  const outputCost = (usage.completion_tokens / 1000000) * OUTPUT_COST_PER_1M;
+  
+  return (inputCost + outputCost).toFixed(6);
+}
+
+module.exports = {
+  openai,
+  MODELS,
+  chatCompletion,
+  chatCompletionJSON,
+  chatCompletionStream,
+  getUsageStats,
+  calculateCost
+};
+
+
+================================================================================
+ARCHIVO: services/ai-driver-matching.js
+================================================================================
+
+/**
+ * Asignación Inteligente de Conductores con IA
+ * Optimiza matching conductor-pasajero usando múltiples factores
+ */
+
+const aiClient = require('./ai-client');
+const geolib = require('geolib');
+
+/**
+ * Encontrar el mejor conductor para un viaje
+ */
+async function findBestDriver(tripRequest, availableDrivers) {
+  try {
+    const {
+      pickupLatitude,
+      pickupLongitude,
+      destinationLatitude,
+      destinationLongitude,
+      userRating = 0,
+      priority = 'normal' // normal, urgent, premium
+    } = tripRequest;
+
+    if (!availableDrivers || availableDrivers.length === 0) {
+      return {
+        success: false,
+        error: 'No hay conductores disponibles'
+      };
+    }
+
+    // 1. Normalizar formato de conductores (soportar formato de BD y formato simplificado)
+    const normalizedDrivers = availableDrivers.map(driver => {
+      // Extraer lat/lng del formato de BD o formato simplificado
+      let lat = driver.latitude || driver.lat;
+      let lng = driver.longitude || driver.lng;
+      
+      if (!lat && driver.location) {
+        lat = driver.location.lat || driver.location.latitude;
+        lng = driver.location.lng || driver.location.longitude;
+      }
+
+      return {
+        ...driver,
+        latitude: lat,
+        longitude: lng,
+        is_available: driver.is_available !== undefined ? driver.is_available : true,
+        in_trip: driver.in_trip !== undefined ? driver.in_trip : false,
+        overall_rating: driver.overall_rating || driver.rating || 0,
+        completed_trip_count: driver.completed_trip_count || driver.completedTrips || 0,
+        vehicle_type: driver.vehicle_type || driver.vehicleType || 'standard'
+      };
+    });
+
+    // 2. Filtrar conductores elegibles y calcular datos básicos
+    const eligibleDrivers = normalizedDrivers
+      .filter(d => d.is_available && !d.in_trip && d.latitude && d.longitude)
+      .map(driver => {
+        const distance = geolib.getDistance(
+          { latitude: pickupLatitude, longitude: pickupLongitude },
+          { latitude: driver.latitude, longitude: driver.longitude }
+        );
+
+        return {
+          ...driver,
+          distance: distance, // metros
+          distanceKm: (distance / 1000).toFixed(2),
+          eta: calculateETA(distance)
+        };
+      })
+      .filter(d => d.distance < 10000); // Máximo 10km de distancia
+
+    if (eligibleDrivers.length === 0) {
+      return {
+        success: false,
+        error: 'No hay conductores cerca (radio 10km)'
+      };
+    }
+
+    // 2. Si solo hay 1 conductor, asignarlo directamente
+    if (eligibleDrivers.length === 1) {
+      return {
+        success: true,
+        driver: eligibleDrivers[0],
+        reason: 'Único conductor disponible',
+        confidence: 1.0,
+        aiGenerated: false
+      };
+    }
+
+    // 3. Si hay muchos conductores (>5), usar IA para decisión inteligente
+    if (eligibleDrivers.length > 2) {
+      const aiMatch = await aiIntelligentMatch(tripRequest, eligibleDrivers);
+      if (aiMatch.success) {
+        return aiMatch;
+      }
+    }
+
+    // 4. Fallback: usar algoritmo simple basado en score
+    return simpleMatchingAlgorithm(tripRequest, eligibleDrivers);
+
+  } catch (error) {
+    console.error('Error en findBestDriver:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+}
+
+/**
+ * Matching inteligente con IA
+ */
+async function aiIntelligentMatch(tripRequest, drivers) {
+  try {
+    // Seleccionar top 5 conductores por distancia para análisis IA
+    const topDrivers = drivers
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 5)
+      .map((d, index) => ({
+        id: index + 1, // ID temporal para la IA
+        realId: d._id || d.id,
+        distance: d.distanceKm + ' km',
+        eta: d.eta + ' min',
+        rating: (d.overall_rating || 0).toFixed(1),
+        completedTrips: d.completed_trip_count || 0,
+        acceptanceRate: ((d.acceptance_rate || 80)).toFixed(0) + '%',
+        vehicleType: d.vehicle_type || 'standard'
+      }));
+
+    const context = `
+SOLICITUD DE VIAJE:
+- Prioridad: ${tripRequest.priority || 'normal'}
+- Rating usuario: ${(tripRequest.userRating || 0).toFixed(1)}/5.0
+
+CONDUCTORES DISPONIBLES:
+${topDrivers.map(d => `
+Conductor ${d.id}:
+- Distancia: ${d.distance}
+- ETA: ${d.eta}
+- Rating: ${d.rating}/5.0
+- Viajes completados: ${d.completedTrips}
+- Tasa aceptación: ${d.acceptanceRate}
+- Tipo vehículo: ${d.vehicleType}
+`).join('\n')}
+
+Selecciona el MEJOR conductor considerando:
+1. Distancia al usuario (importante)
+2. Rating del conductor (muy importante)
+3. Experiencia (viajes completados)
+4. Tasa de aceptación
+5. Prioridad del viaje
+
+Responde en JSON:
+{
+  "selectedDriverId": 1,
+  "reason": "Explicación breve de por qué es el mejor",
+  "confidence": 0.85,
+  "alternatives": [2, 3]
+}`;
+
+    const response = await aiClient.chatCompletionJSON([
+      { role: 'system', content: 'Eres un experto en optimización de asignación de conductores para ride-sharing.' },
+      { role: 'user', content: context }
+    ], {
+      model: aiClient.MODELS.GPT_5_MINI,
+      temperature: 0.3
+    });
+
+    if (!response.success || !response.data) {
+      return { success: false };
+    }
+
+    const selection = response.data;
+    const selectedIndex = selection.selectedDriverId - 1;
+    
+    if (selectedIndex < 0 || selectedIndex >= topDrivers.length) {
+      return { success: false };
+    }
+
+    const selectedDriver = drivers.find(d => 
+      (d._id && d._id.toString() === topDrivers[selectedIndex].realId.toString()) ||
+      (d.id && d.id.toString() === topDrivers[selectedIndex].realId.toString())
+    );
+
+    if (!selectedDriver) {
+      return { success: false };
+    }
+
+    return {
+      success: true,
+      driver: selectedDriver,
+      reason: selection.reason,
+      confidence: selection.confidence || 0.75,
+      alternatives: selection.alternatives || [],
+      aiGenerated: true,
+      usage: aiClient.getUsageStats(response.usage)
+    };
+
+  } catch (error) {
+    console.error('Error en aiIntelligentMatch:', error);
+    return { success: false };
+  }
+}
+
+/**
+ * Algoritmo simple basado en scoring
+ */
+function simpleMatchingAlgorithm(tripRequest, drivers) {
+  const scoredDrivers = drivers.map(driver => {
+    let score = 0;
+
+    // Factor 1: Distancia (50% del score)
+    const maxDistance = 10000; // 10km
+    const distanceScore = (1 - (driver.distance / maxDistance)) * 50;
+    score += distanceScore;
+
+    // Factor 2: Rating (30% del score)
+    const ratingScore = ((driver.overall_rating || 3) / 5) * 30;
+    score += ratingScore;
+
+    // Factor 3: Experiencia (10% del score)
+    const experienceScore = Math.min((driver.completed_trip_count || 0) / 100, 1) * 10;
+    score += experienceScore;
+
+    // Factor 4: Tasa de aceptación (10% del score)
+    const acceptanceScore = ((driver.acceptance_rate || 80) / 100) * 10;
+    score += acceptanceScore;
+
+    return {
+      ...driver,
+      score: score.toFixed(2)
+    };
+  });
+
+  // Ordenar por score y seleccionar el mejor
+  scoredDrivers.sort((a, b) => parseFloat(b.score) - parseFloat(a.score));
+  const bestDriver = scoredDrivers[0];
+
+  return {
+    success: true,
+    driver: bestDriver,
+    reason: `Score: ${bestDriver.score}/100 (distancia ${bestDriver.distanceKm}km, rating ${(bestDriver.overall_rating || 0).toFixed(1)})`,
+    confidence: 0.7,
+    aiGenerated: false
+  };
+}
+
+/**
+ * Calcular ETA aproximado
+ */
+function calculateETA(distanceMeters) {
+  // Asume velocidad promedio de 30 km/h en ciudad
+  const speedKmh = 30;
+  const distanceKm = distanceMeters / 1000;
+  const hours = distanceKm / speedKmh;
+  const minutes = Math.ceil(hours * 60);
+  return Math.max(1, minutes); // Mínimo 1 minuto
+}
+
+/**
+ * Optimizar ruta con IA
+ */
+async function optimizeRoute(waypoints) {
+  try {
+    if (waypoints.length < 3) {
+      return {
+        success: true,
+        optimizedOrder: waypoints.map((_, i) => i),
+        reason: 'Ruta simple, no requiere optimización'
+      };
+    }
+
+    const context = `
+Tengo que visitar estos ${waypoints.length} puntos:
+${waypoints.map((w, i) => `${i + 1}. ${w.address || w.name} (${w.latitude}, ${w.longitude})`).join('\n')}
+
+¿Cuál es el orden óptimo para minimizar distancia y tiempo?
+
+Responde en JSON:
+{
+  "optimizedOrder": [1, 3, 2, 4],
+  "reason": "Explicación breve",
+  "estimatedSavings": "15 minutos ahorrados"
+}`;
+
+    const response = await aiClient.chatCompletionJSON([
+      { role: 'system', content: 'Eres un experto en optimización de rutas logísticas.' },
+      { role: 'user', content: context }
+    ], {
+      model: aiClient.MODELS.GPT_5_MINI
+    });
+
+    if (response.success && response.data) {
+      return {
+        success: true,
+        ...response.data
+      };
+    }
+
+    return {
+      success: true,
+      optimizedOrder: waypoints.map((_, i) => i),
+      reason: 'Orden original'
+    };
+
+  } catch (error) {
+    console.error('Error optimizando ruta:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+}
+
+module.exports = {
+  findBestDriver,
+  optimizeRoute,
+  calculateETA
+};
+
+
+================================================================================
+ARCHIVO: services/ai-dynamic-pricing.js
+================================================================================
+
+/**
+ * Precios Dinámicos con IA para JoltCab
+ * Analiza demanda, tráfico, eventos y clima para optimizar precios
+ */
+
+const aiClient = require('./ai-client');
+const moment = require('moment-timezone');
+
+/**
+ * Prompt del sistema para análisis de precios
+ */
+const PRICING_SYSTEM_PROMPT = `Eres un experto en precios dinámicos para servicios de transporte.
+Analiza los siguientes factores y recomienda un multiplicador de precio (surge pricing):
+
+REGLAS:
+- Multiplicador mínimo: 1.0x (precio normal)
+- Multiplicador máximo: 3.0x (demanda extrema)
+- Considera: demanda actual, tráfico, eventos, clima, hora del día
+- Explica tu razonamiento de forma clara
+
+RESPONDE EN JSON con esta estructura exacta:
+{
+  "multiplier": 1.5,
+  "reason": "Explicación breve",
+  "confidence": 0.85,
+  "factors": {
+    "demand": "high/medium/low",
+    "traffic": "heavy/moderate/light",
+    "events": "yes/no",
+    "weather": "bad/good",
+    "timeOfDay": "peak/normal/offPeak"
+  },
+  "userMessage": "Mensaje amigable para el usuario explicando el precio"
+}`;
+
+/**
+ * Analizar y calcular precio dinámico
+ */
+async function calculateDynamicPrice(params) {
+  try {
+    const {
+      basePrice,
+      pickupLocation,
+      destinationLocation,
+      currentTime = new Date(),
+      availableDrivers = 10,
+      activeTrips = 5,
+      weatherCondition = 'good',
+      trafficLevel = 'moderate',
+      nearbyEvents = []
+    } = params;
+
+    // Preparar contexto para la IA
+    const context = buildPricingContext({
+      currentTime,
+      availableDrivers,
+      activeTrips,
+      weatherCondition,
+      trafficLevel,
+      nearbyEvents,
+      pickupLocation,
+      destinationLocation
+    });
+
+    // Consultar IA
+    const aiResponse = await aiClient.chatCompletionJSON([
+      { role: 'system', content: PRICING_SYSTEM_PROMPT },
+      { role: 'user', content: context }
+    ], {
+      model: aiClient.MODELS.GPT_5_MINI,
+      temperature: 0.3 // Baja temperatura para respuestas consistentes
+    });
+
+    if (!aiResponse.success || !aiResponse.data) {
+      // Fallback a cálculo simple
+      return calculateSimplePricing(params);
+    }
+
+    const pricing = aiResponse.data;
+    
+    // Validar y ajustar multiplicador
+    let multiplier = Math.max(1.0, Math.min(3.0, pricing.multiplier));
+    
+    const finalPrice = (basePrice * multiplier).toFixed(2);
+
+    return {
+      success: true,
+      basePrice: parseFloat(basePrice),
+      multiplier: multiplier,
+      finalPrice: parseFloat(finalPrice),
+      reason: pricing.reason,
+      userMessage: pricing.userMessage || `El precio es ${multiplier}x debido a la demanda actual.`,
+      confidence: pricing.confidence || 0.7,
+      factors: pricing.factors || {},
+      aiGenerated: true,
+      timestamp: new Date(),
+      usage: aiClient.getUsageStats(aiResponse.usage)
+    };
+
+  } catch (error) {
+    console.error('Error en calculateDynamicPrice:', error);
+    return calculateSimplePricing(params);
+  }
+}
+
+/**
+ * Construir contexto detallado para la IA
+ */
+function buildPricingContext(data) {
+  const {
+    currentTime,
+    availableDrivers,
+    activeTrips,
+    weatherCondition,
+    trafficLevel,
+    nearbyEvents,
+    pickupLocation,
+    destinationLocation
+  } = data;
+
+  const timeStr = moment(currentTime).format('dddd, MMMM Do YYYY, h:mm a');
+  const dayOfWeek = moment(currentTime).format('dddd');
+  const hour = moment(currentTime).hour();
+  
+  let timeCategory = 'normal';
+  if (hour >= 7 && hour <= 9) timeCategory = 'morning_peak';
+  else if (hour >= 17 && hour <= 19) timeCategory = 'evening_peak';
+  else if (hour >= 22 || hour <= 5) timeCategory = 'late_night';
+
+  const demandRatio = activeTrips / Math.max(availableDrivers, 1);
+  let demandLevel = 'low';
+  if (demandRatio > 0.8) demandLevel = 'high';
+  else if (demandRatio > 0.5) demandLevel = 'medium';
+
+  const context = `
+SITUACIÓN ACTUAL:
+- Fecha/Hora: ${timeStr}
+- Día de la semana: ${dayOfWeek}
+- Categoría de hora: ${timeCategory}
+
+DEMANDA:
+- Conductores disponibles: ${availableDrivers}
+- Viajes activos: ${activeTrips}
+- Ratio demanda: ${demandRatio.toFixed(2)} (${demandLevel})
+
+CONDICIONES:
+- Clima: ${weatherCondition}
+- Tráfico: ${trafficLevel}
+- Eventos cercanos: ${nearbyEvents.length > 0 ? nearbyEvents.join(', ') : 'ninguno'}
+
+UBICACIONES:
+- Origen: ${pickupLocation || 'desconocido'}
+- Destino: ${destinationLocation || 'desconocido'}
+
+¿Qué multiplicador de precio recomiendas y por qué?
+`;
+
+  return context;
+}
+
+/**
+ * Cálculo simple como fallback
+ */
+function calculateSimplePricing(params) {
+  const {
+    basePrice,
+    availableDrivers = 10,
+    activeTrips = 5
+  } = params;
+
+  // Cálculo simple basado en ratio demanda/oferta
+  const demandRatio = activeTrips / Math.max(availableDrivers, 1);
+  let multiplier = 1.0;
+  
+  if (demandRatio > 0.9) multiplier = 2.0;
+  else if (demandRatio > 0.7) multiplier = 1.5;
+  else if (demandRatio > 0.5) multiplier = 1.2;
+
+  const finalPrice = (basePrice * multiplier).toFixed(2);
+
+  return {
+    success: true,
+    basePrice: parseFloat(basePrice),
+    multiplier: multiplier,
+    finalPrice: parseFloat(finalPrice),
+    reason: 'Cálculo basado en demanda vs disponibilidad',
+    userMessage: multiplier > 1.0 
+      ? `Precio ${multiplier}x debido a alta demanda. Espera 15 min para precio normal.`
+      : 'Precio normal',
+    confidence: 0.6,
+    factors: { demand: demandRatio > 0.7 ? 'high' : 'medium' },
+    aiGenerated: false,
+    timestamp: new Date()
+  };
+}
+
+/**
+ * Explicar precio al usuario de forma amigable
+ */
+async function explainPriceToUser(pricingResult, language = 'es') {
+  try {
+    const prompt = `
+Explica este precio de forma amigable y breve (máx 2 líneas):
+- Precio base: $${pricingResult.basePrice}
+- Multiplicador: ${pricingResult.multiplier}x
+- Precio final: $${pricingResult.finalPrice}
+- Razón: ${pricingResult.reason}
+
+Idioma: ${language === 'es' ? 'español' : 'english'}
+`;
+
+    const response = await aiClient.chatCompletion([
+      { role: 'system', content: 'Eres un asistente amigable que explica precios de taxi.' },
+      { role: 'user', content: prompt }
+    ], {
+      model: aiClient.MODELS.GPT_5_MINI,
+      temperature: 0.7
+    });
+
+    if (response.success) {
+      return response.content;
+    }
+
+    return pricingResult.userMessage;
+
+  } catch (error) {
+    console.error('Error explicando precio:', error);
+    return pricingResult.userMessage;
+  }
+}
+
+/**
+ * Predecir demanda futura (próxima hora)
+ */
+async function predictDemand(historicalData) {
+  try {
+    const context = `
+Basándote en estos datos históricos de viajes, predice la demanda para la próxima hora:
+
+${historicalData.slice(0, 10).map((d, i) => 
+  `- Hace ${i+1}h: ${d.trips} viajes, ${d.drivers} conductores`
+).join('\n')}
+
+Responde en JSON:
+{
+  "predictedTrips": 15,
+  "confidence": 0.8,
+  "trend": "increasing/stable/decreasing",
+  "recommendation": "Tu recomendación"
+}
+`;
+
+    const response = await aiClient.chatCompletionJSON([
+      { role: 'system', content: 'Eres un experto en análisis de demanda de transporte.' },
+      { role: 'user', content: context }
+    ], {
+      model: aiClient.MODELS.GPT_5_MINI
+    });
+
+    if (response.success && response.data) {
+      return {
+        success: true,
+        ...response.data,
+        timestamp: new Date()
+      };
+    }
+
+    return { success: false, error: 'No se pudo predecir demanda' };
+
+  } catch (error) {
+    console.error('Error prediciendo demanda:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+module.exports = {
+  calculateDynamicPrice,
+  explainPriceToUser,
+  predictDemand,
+  buildPricingContext
+};
+
+
+================================================================================
+ARCHIVO: services/ai-support-chatbot.js
+================================================================================
+
+/**
+ * Chatbot de Soporte Técnico con IA
+ * Conoce todo el sistema JoltCab - roles, funciones, flujos
+ * Multilingüe (Español e Inglés)
+ */
+
+const aiClient = require('./ai-client');
+
+/**
+ * Conocimiento base del sistema JoltCab
+ */
+const JOLTCAB_KNOWLEDGE = `
+# JOLTCAB - PLATAFORMA DE RIDE-SHARING
+
+## ROLES EN EL SISTEMA:
+
+1. **USUARIOS (Pasajeros)**
+   - Pueden solicitar viajes desde app móvil o WhatsApp
+   - Ver historial de viajes
+   - Calificar conductores
+   - Agregar métodos de pago (tarjeta, efectivo, wallet)
+   - Aplicar códigos de referidos
+   - Soporte 24/7 vía chat
+
+2. **CONDUCTORES (Providers)**
+   - Aceptar/rechazar solicitudes de viaje
+   - Ver earnings y estadísticas
+   - Recibir pagos semanales
+   - Sistema de rating
+   - Disponibilidad on/off
+   - Notificaciones en tiempo real
+
+3. **ADMIN**
+   - Dashboard completo de analytics
+   - Gestión de usuarios y conductores
+   - Configuración de precios y zonas
+   - Reportes y estadísticas
+   - Gestión de pagos y comisiones
+   - Sistema de soporte tickets
+
+4. **DISPATCHERS**
+   - Asignar viajes manualmente
+   - Monitor en tiempo real
+   - Comunicación con conductores
+
+5. **PARTNERS (Hoteles)**
+   - Solicitar taxis para huéspedes
+   - Cuenta corporativa
+   - Facturación especial
+
+6. **CORPORATE**
+   - Múltiples usuarios bajo una empresa
+   - Reportes de gastos
+   - Centro de costos
+
+## FUNCIONALIDADES PRINCIPALES:
+
+### SISTEMA DE VIAJES:
+- Solicitud desde app o WhatsApp
+- Asignación automática de conductores
+- Tracking GPS en tiempo real
+- Múltiples tipos de servicio (Economy, Premium, SUV)
+- Viajes programados
+- Viajes compartidos
+
+### PAGOS:
+- Stripe para tarjetas (135+ monedas)
+- Efectivo
+- Wallet digital
+- Pagos divididos
+- Reembolsos automáticos
+
+### PRECIOS DINÁMICOS (CON IA):
+- Análisis de demanda en tiempo real
+- Surge pricing inteligente
+- Predicción de demanda
+- Explicaciones personalizadas
+
+### SISTEMA DE REFERIDOS:
+- Códigos únicos por usuario
+- Bonos por referir amigos
+- Tracking de conversiones
+
+### NOTIFICACIONES:
+- Push notifications (app)
+- SMS (Twilio)
+- WhatsApp (Twilio)
+- Email
+- In-app notifications
+
+### SOPORTE:
+- Chat en vivo
+- Sistema de tickets
+- Base de conocimientos
+- WhatsApp support bot
+- Chatbot IA 24/7 (multilingüe)
+
+## FLUJOS COMUNES:
+
+### USUARIO SOLICITA VIAJE:
+1. Abre app o envía mensaje WhatsApp
+2. Ingresa origen y destino
+3. Ve precio estimado
+4. Confirma viaje
+5. Espera asignación de conductor
+6. Conductor llega y completa viaje
+7. Usuario califica y paga
+
+### CONDUCTOR ACEPTA VIAJE:
+1. Recibe notificación de nuevo viaje
+2. Ve detalles (distancia, destino, rating usuario)
+3. Acepta o rechaza (15 segundos)
+4. Navega al punto de recogida
+5. Recoge pasajero
+6. Completa viaje
+7. Recibe pago
+
+### PROBLEMAS COMUNES:
+
+**"No encuentro conductores"**
+- Verifica tu ubicación GPS
+- Intenta en 5-10 minutos (hora pico)
+- Revisa que tu método de pago esté activo
+
+**"Mi viaje fue cancelado"**
+- Conductor puede cancelar si no te encuentra
+- No hay penalización para ti
+- Solicita otro viaje
+
+**"¿Cómo me registro como conductor?"**
+- Ve a www.joltcab.com/driver
+- Completa formulario
+- Sube documentos (licencia, seguro, registro)
+- Espera aprobación (24-48h)
+- Descarga app de conductor
+
+**"¿Cómo funciona el wallet?"**
+- Carga saldo desde la app
+- Usa para pagar viajes
+- Sin comisiones adicionales
+- Reembolsos instantáneos
+
+**"Problema con pago"**
+- Verifica que tu tarjeta esté activa
+- Intenta otro método de pago
+- Contacta soporte si persiste
+
+## INTEGRACIONES:
+
+- **Stripe**: Pagos globales
+- **Twilio**: SMS y WhatsApp
+- **Google Maps**: Rutas y geocoding
+- **Firebase**: Autenticación Google
+- **Socket.IO**: Tiempo real
+- **Redis**: Caché y sesiones
+- **PostgreSQL**: Base de datos principal
+- **OpenAI**: IA para precios y soporte
+
+## CONTACTO SOPORTE:
+
+- Chat en app: 24/7
+- WhatsApp: +1 415 523 8886
+- Email: support@joltcab.com
+- Teléfono: +1-800-JOLTCAB
+`;
+
+/**
+ * Responder pregunta de soporte
+ */
+async function answerSupportQuestion(question, context = {}) {
+  try {
+    const {
+      userRole = 'user', // user, driver, admin, partner
+      language = 'es', // es, en
+      conversationHistory = []
+    } = context;
+
+    const systemPrompt = `Eres un asistente de soporte técnico experto de JoltCab.
+
+CONOCIMIENTO DEL SISTEMA:
+${JOLTCAB_KNOWLEDGE}
+
+INSTRUCCIONES:
+- Responde en ${language === 'es' ? 'ESPAÑOL' : 'ENGLISH'}
+- Sé amigable, claro y conciso
+- Si no sabes algo, admítelo y sugiere contactar soporte humano
+- Proporciona pasos específicos cuando sea posible
+- El usuario es un: ${getRoleDescription(userRole)}
+
+IMPORTANTE:
+- Para problemas de pago: sugiere verificar método y contactar soporte
+- Para problemas técnicos graves: escala a soporte humano
+- Para dudas simples: responde directamente
+- Siempre incluye links relevantes si aplica`;
+
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory.slice(-6), // Últimos 3 intercambios
+      { role: 'user', content: question }
+    ];
+
+    const response = await aiClient.chatCompletion(messages, {
+      model: aiClient.MODELS.GPT_5_MINI,
+      temperature: 0.7,
+      max_completion_tokens: 1024
+    });
+
+    if (!response.success) {
+      return {
+        success: false,
+        error: 'No pude procesar tu pregunta. Por favor contacta soporte.'
+      };
+    }
+
+    return {
+      success: true,
+      answer: response.content,
+      needsHumanSupport: checkIfNeedsHuman(question, response.content),
+      usage: aiClient.getUsageStats(response.usage),
+      timestamp: new Date()
+    };
+
+  } catch (error) {
+    console.error('Error en answerSupportQuestion:', error);
+    return {
+      success: false,
+      error: 'Error al procesar tu pregunta'
+    };
+  }
+}
+
+/**
+ * Chat conversacional con contexto
+ */
+async function chatSupport(message, sessionId, context = {}) {
+  try {
+    // En producción, cargar historial desde Redis/DB usando sessionId
+    // Por ahora usamos el contexto pasado
+    const conversationHistory = context.history || [];
+
+    const result = await answerSupportQuestion(message, {
+      ...context,
+      conversationHistory
+    });
+
+    if (result.success) {
+      // Guardar en historial
+      conversationHistory.push(
+        { role: 'user', content: message },
+        { role: 'assistant', content: result.answer }
+      );
+
+      return {
+        ...result,
+        sessionId,
+        conversationHistory
+      };
+    }
+
+    return result;
+
+  } catch (error) {
+    console.error('Error en chatSupport:', error);
+    return {
+      success: false,
+      error: 'Error en el chat'
+    };
+  }
+}
+
+/**
+ * Analizar sentimiento del usuario
+ */
+async function analyzeSentiment(message) {
+  try {
+    const prompt = `Analiza el sentimiento de este mensaje de un usuario:
+
+"${message}"
+
+Responde en JSON:
+{
+  "sentiment": "positive/neutral/negative/angry",
+  "urgency": "low/medium/high",
+  "requiresImmediate": true/false,
+  "suggestedAction": "Acción recomendada"
+}`;
+
+    const response = await aiClient.chatCompletionJSON([
+      { role: 'system', content: 'Eres un experto en análisis de sentimientos de atención al cliente.' },
+      { role: 'user', content: prompt }
+    ], {
+      model: aiClient.MODELS.GPT_5_MINI,
+      temperature: 0.3
+    });
+
+    if (response.success && response.data) {
+      return {
+        success: true,
+        ...response.data
+      };
+    }
+
+    return { success: false };
+
+  } catch (error) {
+    console.error('Error analizando sentimiento:', error);
+    return { success: false };
+  }
+}
+
+/**
+ * Clasificar tipo de consulta
+ */
+async function classifyQuery(question) {
+  try {
+    const categories = [
+      'pago',
+      'viaje',
+      'conductor',
+      'registro',
+      'app_tecnico',
+      'reembolso',
+      'referidos',
+      'otro'
+    ];
+
+    const prompt = `Clasifica esta consulta de usuario en UNA de estas categorías:
+${categories.join(', ')}
+
+Consulta: "${question}"
+
+Responde solo con la categoría.`;
+
+    const response = await aiClient.chatCompletion([
+      { role: 'system', content: 'Clasifica consultas de soporte.' },
+      { role: 'user', content: prompt }
+    ], {
+      model: aiClient.MODELS.GPT_5_MINI,
+      temperature: 0.1
+    });
+
+    if (response.success) {
+      const category = response.content.toLowerCase().trim();
+      return {
+        success: true,
+        category: categories.includes(category) ? category : 'otro',
+        confidence: 0.8
+      };
+    }
+
+    return { success: false };
+
+  } catch (error) {
+    console.error('Error clasificando consulta:', error);
+    return { success: false };
+  }
+}
+
+/**
+ * Generar respuesta automática
+ */
+async function generateAutoResponse(category, userMessage, language = 'es') {
+  const templates = {
+    es: {
+      pago: 'Entiendo que tienes una consulta sobre pagos. Voy a ayudarte...',
+      viaje: 'Veo que tienes una pregunta sobre tu viaje. Déjame verificar...',
+      conductor: 'Respecto a tu consulta sobre conductores...',
+      registro: 'Te ayudaré con el proceso de registro...'
+    },
+    en: {
+      pago: 'I understand you have a payment inquiry. Let me help you...',
+      viaje: 'I see you have a question about your trip. Let me check...',
+      conductor: 'Regarding your driver inquiry...',
+      registro: 'I\'ll help you with the registration process...'
+    }
+  };
+
+  const template = templates[language][category] || templates[language].viaje;
+  
+  return answerSupportQuestion(userMessage, { language });
+}
+
+/**
+ * Helpers
+ */
+
+function getRoleDescription(role) {
+  const descriptions = {
+    user: 'pasajero que usa JoltCab',
+    driver: 'conductor partner de JoltCab',
+    admin: 'administrador del sistema',
+    partner: 'partner (hotel/corporativo)',
+    dispatcher: 'dispatcher que asigna viajes'
+  };
+  return descriptions[role] || 'usuario';
+}
+
+function checkIfNeedsHuman(question, answer) {
+  const keywords = [
+    'no puedo',
+    'contacta soporte',
+    'llama a',
+    'escala',
+    'urgente',
+    'grave',
+    'legal',
+    'accidente'
+  ];
+
+  const text = (question + ' ' + answer).toLowerCase();
+  return keywords.some(kw => text.includes(kw));
+}
+
+module.exports = {
+  answerSupportQuestion,
+  chatSupport,
+  analyzeSentiment,
+  classifyQuery,
+  generateAutoResponse,
+  JOLTCAB_KNOWLEDGE
+};
+
+
+================================================================================
+ARCHIVO: services/stripe-service.js
+================================================================================
+
+// Modern Stripe Payment Service
+const stripe = require('../../config/stripe');
+
+class StripeService {
+    /**
+     * Create a Payment Intent
+     * @param {Object} options - Payment options
+     * @param {number} options.amount - Amount in cents
+     * @param {string} options.currency - Currency (default: USD)
+     * @param {Object} options.customer - Customer information
+     * @param {Object} options.metadata - Additional metadata
+     */
+    async createPaymentIntent({ amount, currency = 'USD', customer = {}, metadata = {} }) {
+        if (!stripe) {
+            throw new Error('Stripe not initialized. Set STRIPE_SECRET_KEY');
+        }
+
+        try {
+            const paymentIntentData = {
+                amount: amount,
+                currency: currency.toLowerCase(),
+                description: metadata.description || 'Ride payment',
+                metadata: {
+                    ...(customer.name && { customer_name: customer.name }),
+                    ...(customer.email && { customer_email: customer.email }),
+                    ...metadata
+                },
+                automatic_payment_methods: {
+                    enabled: true,
+                },
+            };
+
+            const paymentIntent = await stripe.paymentIntents.create(paymentIntentData);
+
+            return {
+                success: true,
+                payment_intent_id: paymentIntent.id,
+                client_secret: paymentIntent.client_secret,
+                status: paymentIntent.status,
+                amount: paymentIntent.amount,
+                currency: paymentIntent.currency
+            };
+        } catch (error) {
+            console.error('Stripe create payment intent error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Create a Customer
+     */
+    async createCustomer({ name, email, phone, metadata = {} }) {
+        if (!stripe) {
+            throw new Error('Stripe not initialized');
+        }
+
+        try {
+            const customer = await stripe.customers.create({
+                name: name,
+                email: email,
+                phone: phone,
+                metadata: metadata
+            });
+
+            return {
+                success: true,
+                customer_id: customer.id,
+                customer: customer
+            };
+        } catch (error) {
+            console.error('Stripe create customer error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Attach Payment Method to Customer
+     */
+    async attachPaymentMethod({ payment_method_id, customer_id }) {
+        if (!stripe) {
+            throw new Error('Stripe not initialized');
+        }
+
+        try {
+            const paymentMethod = await stripe.paymentMethods.attach(
+                payment_method_id,
+                { customer: customer_id }
+            );
+
+            return {
+                success: true,
+                payment_method: paymentMethod
+            };
+        } catch (error) {
+            console.error('Stripe attach payment method error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Create a Charge (one-time payment)
+     */
+    async createCharge({ amount, currency = 'USD', source, customer, metadata = {} }) {
+        if (!stripe) {
+            throw new Error('Stripe not initialized');
+        }
+
+        try {
+            const charge = await stripe.charges.create({
+                amount: amount,
+                currency: currency.toLowerCase(),
+                source: source,
+                description: metadata.description || 'Ride payment',
+                metadata: metadata
+            });
+
+            return {
+                success: true,
+                charge_id: charge.id,
+                status: charge.status,
+                amount: charge.amount,
+                receipt_url: charge.receipt_url
+            };
+        } catch (error) {
+            console.error('Stripe create charge error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Create a Refund
+     */
+    async createRefund({ payment_intent_id, amount, reason = 'requested_by_customer' }) {
+        if (!stripe) {
+            throw new Error('Stripe not initialized');
+        }
+
+        try {
+            const refund = await stripe.refunds.create({
+                payment_intent: payment_intent_id,
+                amount: amount,
+                reason: reason
+            });
+
+            return {
+                success: true,
+                refund_id: refund.id,
+                status: refund.status,
+                amount: refund.amount
+            };
+        } catch (error) {
+            console.error('Stripe create refund error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Verify payment status
+     */
+    async verifyPayment(payment_intent_id) {
+        if (!stripe) {
+            throw new Error('Stripe not initialized');
+        }
+
+        try {
+            const paymentIntent = await stripe.paymentIntents.retrieve(payment_intent_id);
+            
+            return {
+                success: true,
+                status: paymentIntent.status,
+                amount: paymentIntent.amount,
+                payment_intent: paymentIntent
+            };
+        } catch (error) {
+            console.error('Stripe verify payment error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Create Checkout Session (for hosted checkout)
+     */
+    async createCheckoutSession({ amount, currency = 'USD', customer = {}, success_url, cancel_url, metadata = {} }) {
+        if (!stripe) {
+            throw new Error('Stripe not initialized');
+        }
+
+        try {
+            const sessionData = {
+                payment_method_types: ['card'],
+                line_items: [
+                    {
+                        price_data: {
+                            currency: currency.toLowerCase(),
+                            product_data: {
+                                name: metadata.description || 'Ride Payment',
+                            },
+                            unit_amount: amount,
+                        },
+                        quantity: 1,
+                    },
+                ],
+                mode: 'payment',
+                success_url: success_url,
+                cancel_url: cancel_url,
+                metadata: metadata
+            };
+
+            // Only add customer_email if provided
+            if (customer.email) {
+                sessionData.customer_email = customer.email;
+            }
+
+            const session = await stripe.checkout.sessions.create(sessionData);
+
+            return {
+                success: true,
+                session_id: session.id,
+                url: session.url
+            };
+        } catch (error) {
+            console.error('Stripe create checkout session error:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+}
+
+module.exports = new StripeService();
+
+

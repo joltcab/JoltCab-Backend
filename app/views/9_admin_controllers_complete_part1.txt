@@ -1,0 +1,2500 @@
+================================================================================
+ARCHIVO: admin_controllers/admin.js
+================================================================================
+
+var utils = require('../controllers/utils');
+var admin = require('mongoose').model('admin');
+var randomstring = require("randomstring");
+var Settings = require('mongoose').model('settings');
+var array = [];
+var crypto = require('crypto');
+var console = require('../controllers/console');
+
+var URL_ARRAY = [
+    {value: 'today_requests', label: 'Today Request'},
+    {value: 'requests', label: 'Request'},
+    {value: 'trip_map', label: 'Trip Map'},
+    {value: 'trip_invoice', label: 'Trip Invoice'},
+    {value: 'chat_history', label: 'Chat History'},
+    {value: 'schedules', label: 'Schedule Request'},
+    {value: 'reviews', label: 'Review'},
+    {value: 'review_detail', label: 'Review Detail'},
+    {value: 'cancelation_reasons', label: 'Cancellation Reason'},
+    {value: 'mapview', label: 'Map View'},
+    {value: 'provider_track', label: 'Track Provider'},
+    {value: 'all_city', label: 'All City Map'},
+    {value: 'online_providers', label: 'Online Providers'},
+    {value: 'approved_providers', label: 'Approved Providers'},
+    {value: 'pending_for_approvel', label: 'Declined Providers'},
+    {value: 'profile_detail_edit', label: 'Provider Edit Profile'},
+    {value: 'provider_vehicle_list', label: 'Provider Vehicle List'},
+    {value: 'edit_vehicle_detail', label: 'Provider Edit Vehicle Detail'},
+    {value: 'vehicle_document_list', label: 'Provider Vehicle Document List'},
+    {value: 'provider_vehicle_documents_edit', label: 'Provider Vehicle Document Edit'},
+    {value: 'provider_documents_edit', label: 'Provider Document Edit'},
+    {value: 'provider_bank_detail', label: 'Provider Bank Detail'},
+    {value: 'history_pr', label: 'Provider History'},
+    {value: 'proivder_documents', label: 'Provider Document'},
+    {value: 'users', label: 'Users'},
+    {value: 'declined_users', label: 'Block Users'},
+    {value: 'customer_detail_edit', label: 'User Edit Profile'},
+    {value: 'history_u', label: 'User History'},
+    {value: 'referral_history', label: 'Referral History'},
+    {value: 'user_documents', label: 'User Document'},
+    {value: 'corporate', label: 'Corporate'},
+    {value: 'edit_corporate', label: 'Edit Corporate'},
+    {value: 'dispatcher', label: 'Dispatcher'},
+    {value: 'edit_dispatcher', label: 'Edit Dispatcher'},
+    {value: 'admin_dispatcher_bank_detail', label: 'Dispatcher Bank Detail'},
+    {value: 'hotel', label: 'Hotel'},
+    {value: 'edit_hotel', label: 'Edit Hotel'},
+    {value: 'partner', label: 'Partner'},
+    {value: 'partner_detail', label: 'Partner Detail'},
+    {value: 'partner_vehicle_list', label: 'Partner Vehicle List'},
+    {value: 'partner_provider_list', label: 'Partner Provider List'},
+    {value: 'admin_partner_bank_detail', label: 'Partner Bank Detail'},
+    {value: 'service_types', label: 'Service Type'},
+     {value: 'edit_service_form', label: 'Edit Type'},
+    {value: 'add_service_form', label: 'Add type'},
+    {value: 'country', label: 'Country'},
+    {value: 'edit_country_form', label: 'Edit Country'},
+    {value: 'add_country_form', label: 'Add Country'},
+    {value: 'city', label: 'City'},
+    {value: 'add_city_form', label: 'Add City'},
+    {value: 'edit_city_form', label: 'Edit City'},
+    {value: 'city_type', label: 'City Type'},
+    {value: 'edit_city_type_form', label: 'Edit City Type'},
+    {value: 'add_city_type_form', label: 'Add City Type'},
+    {value: 'trip_earning', label: 'Trip Earning'},
+    {value: 'statement_provider_earning', label: 'Statement Provider Earning'},
+    {value: 'daily_earning', label: 'Daily Earning'},
+    {value: 'statement_provider_daily_earning', label: 'Statement Provider Daily Earning'},
+    {value: 'weekly_earning', label: 'Weekly Earning'},
+    {value: 'statement_provider_weekly_earning', label: 'Statement Provider Weekly Earning'},
+    {value: 'admin_partner_earning', label: 'Admin Partner Earning'},
+    {value: 'wallet_history', label: 'Wallet History'},
+    {value: 'referral_report', label: 'Referral Report'},
+    {value: 'referral_history', label: 'Referral History'},
+    {value: 'languages', label: 'Language'},
+    {value: 'promotions', label: 'Promocode'},
+    {value: 'add_promo_form', label: 'Add Promocode'},
+    {value: 'promocodeedit', label: 'Edit Promocode'},
+    {value: 'promo_used_info', label: 'Promocode Used List'},
+    {value: 'documents', label: 'Document'},
+    {value: 'edit_document_form', label: 'Edit Document'},
+    {value: 'add_document_form', label: 'Add Document'},
+    {value: 'email', label: 'Email'},
+    {value: 'sms', label: 'Sms'},
+    {value: 'admin_list', label: 'Admin List'},
+    {value: 'add_admin', label: 'Add Admin'},
+    {value: 'edit_admin', label: 'Edit Document'},
+    {value: 'settings', label: 'Settings'},
+    {value: 'installation_settings', label: 'Installation Setting'},
+    {value: 'send_mass_notification', label: 'Sms Mass Notification'}
+];
+
+exports.support = function (req, res) {
+        res.render('user/support_new' , {
+            setting_data: setting_detail,
+            constant_json: constant_json
+        })
+}
+
+exports.login = function (req, res) {
+
+    if (typeof req.session.userid != "undefined") {
+        res.redirect('/today_requests');
+    } else {
+
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                ///// for first time create default admin credantiale /////
+                admin.find({}).then((admins) => { 
+                    if (admins.length == 0) {
+                        var hash = crypto.createHash('md5').update("developertest123abcxyz@").digest('hex');
+                        var admin1 = new admin({
+                            username: "eber",
+                            email: "info@eber.com",
+                            password: hash,
+                        });
+                        admin1.save();
+                    }
+                }, (err) => {
+                    utils.error_response(err, res) 
+                });
+
+                // console.log(res.io)
+                // res.io.emit('trip_detail_notify',{is_trip_updated: true});
+                res.render("admin_login_modern");
+                delete message;
+            } else {
+                res.json(response);
+            }
+        });
+
+    }
+}
+////////////////////////
+
+///// check admin credentiale /////
+exports.check_auth = function (req, res, next) {
+    if (typeof req.session.userid != "undefined") {
+        res.redirect('/today_requests');
+    } else {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                console.log('🚀🚀🚀 [LOGIN] CÓDIGO ACTUALIZADO - TIMESTAMP:', new Date().toISOString(), '🚀🚀🚀');
+                console.log('[LOGIN] Username:', req.body.Username);
+                var is_google_map_lic_key_expired = setting_detail ? setting_detail.is_google_map_lic_key_expired : 0;
+                var countryname = setting_detail ? setting_detail.countryname : 'United States';
+               
+                var u_name = req.body.Username
+                if (is_google_map_lic_key_expired == 1) {
+
+                    res.render("development_company");
+
+                } else {
+
+                    var hash = crypto.createHash('md5').update(req.body.Password).digest('hex');
+                    var username = {};
+                    username['username'] = u_name;
+                    var email = {};
+                    email['email'] = u_name;
+                    var password = {};
+                    password['password'] = hash;
+
+                    admin.findOne({$and: [{$or: [username, email]}]}).then((admin) => {
+
+                        if (!admin) {
+                            message = admin_messages.error_message_email_or_username_not_registered;
+                            res.redirect("/admin");
+                        } else {
+
+                            if (admin.password != hash) {
+                                message = admin_messages.error_message_password_wrong;
+                                res.redirect('/admin');
+                            } else
+                            {
+                                req.session.userid = admin.id;
+                                id = req.session.userid;
+                                req.session.username = admin.username;
+                                req.session.admin = admin
+
+                                if (countryname == "") {
+                                    res.redirect('/settings');
+                                } else {
+                                    message = admin_messages.success_message_login;
+                                    res.redirect('/dashboard');
+                                }
+                            }
+                        }
+                    }, (err) => {
+                        utils.error_response(err, res)
+                    });
+                }
+            } else {
+                res.json(response);
+            }
+        });
+
+    }
+};
+///////////////////////////////////
+
+///// admin list /////
+exports.admin_list = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                admin.count({}).then((admincount) => {
+                    if (admincount == 0) {
+                        res.render('admin_list', {'detail': "", 'id': req.session.userid});
+                    } else {
+                        var is_public_demo = setting_detail.is_public_demo;
+                        admin.find({}).then((adminlist) => {
+                            res.render('admin_list', {
+                                'detail': adminlist, 
+                                'is_public_demo': is_public_demo,
+                                'id': req.session.userid
+                            });
+                            delete message;
+                        });
+                    }
+                });
+            } else {
+                res.json(response);
+            }
+         });
+    } else {
+        res.redirect('/admin');
+    }
+};
+//////////////////////
+
+///// add admin form ///// 
+exports.add = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        var url_array_list = URL_ARRAY
+        res.render("add_admin", {url_array_list: url_array_list});
+        delete message;
+    } else {
+        res.redirect('/admin');
+    }
+};
+//////////////////////////
+
+///// add admin /////
+exports.add_admin_detail = function (req, res, next) {
+    if (typeof req.session.userid != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                var password = req.body.password;
+                ///// password encrypt /////
+                var hash = crypto.createHash('md5').update(password).digest('hex');
+
+                admin.findOne({'email': req.body.email}).then((admindata) => {
+                    if (admindata) {
+                        message = admin_messages.error_message_email_already_used;
+                        res.redirect("/admin_list");
+                    } else {
+                        var admin1 = new admin({
+                            username: (req.body.username).trim(),
+                            email: req.body.email,
+                            password: hash,
+                            url_array: req.body.url_array,
+                            type: Number(req.body.type)
+                        });
+
+                        admin1.save().then((admindata) => {
+                            message = admin_messages.success_message_add_admin;
+                            res.redirect('/admin_list');
+                        }, (err) => {
+                            utils.error_response(err, res)
+                        });
+                    }
+                });
+            } else {
+                res.json(response);
+            }
+         });
+    } else {
+        res.redirect('/admin');
+    }
+};
+/////////////////////
+
+///// edit admin detail form /////
+exports.edit = function (req, res, next) {
+    if (typeof req.session.userid != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                admin.findById(req.body.id).then((admindata) => {
+                    // Settings.findOne({}, function (err, setting_detail) {
+                    var is_public_demo = setting_detail.is_public_demo;
+                    var url_array_list = URL_ARRAY
+                    res.render('add_admin', {'data': admindata, url_array_list: url_array_list, is_public_demo: is_public_demo});
+                    delete message;
+                    // });
+                }, (err) => {
+                    utils.error_response(err, res)
+                });
+            } else {
+                res.json(response);
+            }
+         });
+    } else {
+        res.redirect('/admin');
+    }
+};
+/////////////////////////////////
+
+///// update admin detail /////
+exports.update_admin = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        var data = req.body;
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                if (data.password != "") {
+                    var password = req.body.password;
+                    var hash = crypto.createHash('md5').update(password).digest('hex');
+                    data.password = hash;
+                } else {
+                    delete data.password;
+                }
+
+                admin.findByIdAndUpdate(req.body.id, data).then((admindata) => {
+                    message = admin_messages.success_message_update;
+                    res.redirect("/admin_list");
+                }, (err) => {
+                    utils.error_response(err, res)
+                });
+            } else {
+                res.json(response);
+            }
+
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+///////////////////////////////
+
+///// delete admin /////
+exports.delete = function (req, res, next) {
+    if (typeof req.session.userid != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                admin.findByIdAndRemove(req.body.id).then((admindata) => {
+                    message = admin_messages.success_message_delete;
+                    res.redirect('/admin_list');
+                }, (err) => {
+                    utils.error_response(err, res)
+                });
+            } else {
+                res.json(response);
+            }
+
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+////////////////////////
+
+///// admin forget login password form /////
+exports.forgot_psw = function (req, res, next) {
+    res.render('forgot_psw');
+    delete message;
+};
+/////////////////////////////////////
+
+///// mail notification for forget login password /////
+exports.forgot_psw_email = function (req, res) {
+    utils.check_request_params_for_web(req.body, [], function (response) {
+        if (response.success) {
+                admin.findOne({email: req.body.email}).then((response) => {
+                    if (response) {
+                        var token = randomstring.generate(32);
+                        var id = response.id;
+                        var query = {};
+                        query['_id'] = id;
+                        var update = {};
+                        update['token'] = token;
+                        var link = req.protocol + '://' + req.get('host') + '/newpassword?id=' + id + '&&link=' + token;
+                        utils.mail_notification(response.email, constant_json.APP_NAME, link, "");
+                        admin.findOneAndUpdate(query, update).then((response) => {
+                            message = admin_messages.success_message_for_password_change;
+                            res.redirect("/admin");
+                        }, (err) => {
+                            utils.error_response(err, res)
+                        });
+                    } else {
+                        message = admin_messages.error_message_email_not_registered;
+                        res.redirect('/forgot_psw');
+                    }
+                }, (err) => {
+                        utils.error_response(err, res)
+                });
+        } else {
+            res.json(response);
+        }
+    });
+};
+///////////////////////////////////////////////////////
+
+///// check auth with new login password ///// 
+exports.edit_psw = function (req, res) {
+    var id = req.query.id;
+    var link = req.query.link;
+    res.render('new_password', {'id': id, 'link': link});
+    delete message;
+};
+//////////////////////////////////////////////
+
+///// update new password /////
+exports.update_psw = function (req, res) {
+    var query = {};
+    query['_id'] = req.body.id;
+    query['token'] = req.body.token;
+    req.body.token = "";
+    req.body.password = crypto.createHash('md5').update(req.body.password).digest('hex');
+    utils.check_request_params_for_web(req.body, [], function (response) {
+        if (response.success) {
+            admin.findOneAndUpdate(query, req.body).then((response) => {
+                if (!response) {
+                    message = admin_messages.error_message_token_expired;
+                    res.redirect('/newpassword');
+                } else {
+                    message = admin_messages.success_message_password_update;
+                    res.redirect('/admin');
+                }
+            }, (err) => {
+                utils.error_response(err, res)
+            });
+        } else {
+            res.json(response);
+        }
+    });
+};
+///////////////////////////////////
+
+///// destroy login admin session /////
+exports.sign_out = function (req, res) {
+    
+    req.session.destroy(function(){
+        res.redirect('/admin');   
+    });
+};
+////////////////////////////////////
+
+///// landing page /////
+exports.landing = function (req, res, next) {
+
+    var Settings = require('mongoose').model('settings');
+    var moment = require('moment-timezone');
+    var countryList = require('country-data').callingCountries;
+    utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+            Settings.count({}, function (err, set) {
+                if (set == 0) {
+                    res.render('landing_page', {detail: array, country: countryList.all});
+                    delete message;
+                } else {
+                    res.render('landing_page', {detail: setting_detail, country: countryList.all});
+                    delete message;
+                }
+            });
+        } else {
+            res.json(response);
+        }
+    });
+};
+////////////////////////////
+
+///// error page /////
+exports.errorPage = function (req, res, next) {
+    res.render('errorPage');
+};
+//////////////////////////
+var Payment_Transaction = require('mongoose').model('payment_transaction');
+
+exports.session_data = function (req, res, next) {
+    var type = req.body.type;
+    if(type == "user")
+    {
+        res.json({session_data: req.session.user})
+    }
+    else if(type == "dispatcher")
+    {
+        res.json({session_data: req.session.dispatcher})
+    }
+    else if(type == "partner")
+    {
+        res.json({session_data: req.session.partner})
+    }   
+    else if(type == "hotel")
+    {
+        res.json({session_data: req.session.hotel})
+    }
+    else if(type == "provider")
+    {
+         res.json({session_data: req.session.provider})
+    }  
+    else if(type == "admin")
+    {
+        Payment_Transaction.findOne({}, function(error, payment_transaction_detail){
+            if(payment_transaction_detail && payment_transaction_detail.is_stop_system){
+                res.json({success: false})
+            } else {
+                res.json({success: true, session_data: req.session.admin, cookies: req.cookies.language})
+            }
+        })
+    }   
+}
+
+/**
+ * Admin Social Login (Google, Apple, Facebook)
+ * Auto-completes profile with social account data
+ */
+exports.admin_social_login = async function (req, res, next) {
+    try {
+        // Verify token based on provider
+        if (req.body.id_token && req.body.login_by === 'google') {
+            const firebaseAdmin = require('firebase-admin');
+            
+            try {
+                const decodedToken = await firebaseAdmin.auth().verifyIdToken(req.body.id_token);
+                
+                req.body.social_unique_id = decodedToken.sub || decodedToken.uid;
+                req.body.email = decodedToken.email;
+                req.body.first_name = decodedToken.given_name || decodedToken.name?.split(' ')[0] || '';
+                req.body.last_name = decodedToken.family_name || decodedToken.name?.split(' ').slice(1).join(' ') || '';
+                req.body.avatar = decodedToken.picture || req.body.avatar || '';
+                
+            } catch (error) {
+                console.error('Error verificando token de Google:', error);
+                return res.json({ 
+                    success: false, 
+                    error_message: 'Invalid Google token. Please try again.'
+                });
+            }
+        }
+        
+        if (req.body.id_token && req.body.login_by === 'apple') {
+            const jwt = require('jsonwebtoken');
+            const jwksClient = require('jwks-rsa');
+            
+            const client = jwksClient({
+                jwksUri: 'https://appleid.apple.com/auth/keys'
+            });
+            
+            function getKey(header, callback) {
+                client.getSigningKey(header.kid, function(err, key) {
+                    if (err) {
+                        callback(err);
+                    } else {
+                        const signingKey = key.publicKey || key.rsaPublicKey;
+                        callback(null, signingKey);
+                    }
+                });
+            }
+            
+            try {
+                const decoded = await new Promise((resolve, reject) => {
+                    jwt.verify(req.body.id_token, getKey, {
+                        issuer: 'https://appleid.apple.com',
+                        audience: process.env.APPLE_ADMIN_CLIENT_ID || constant_json.apple_admin_client_id
+                    }, (err, decoded) => {
+                        if (err) reject(err);
+                        else resolve(decoded);
+                    });
+                });
+                
+                req.body.social_unique_id = decoded.sub;
+                req.body.email = decoded.email || req.body.email || '';
+                
+            } catch (error) {
+                console.error('Error verificando token de Apple:', error);
+                return res.json({ 
+                    success: false, 
+                    error_message: 'Invalid Apple token. Please try again.'
+                });
+            }
+        }
+        
+        // Find or create admin
+        let adminUser = await admin.findOne({ 
+            $or: [
+                { social_unique_id: req.body.social_unique_id },
+                { email: req.body.email }
+            ]
+        });
+        
+        if (adminUser) {
+            // Update existing admin with social login info
+            adminUser.login_by = req.body.login_by;
+            adminUser.social_unique_id = req.body.social_unique_id;
+            
+            // Update profile if empty
+            if (!adminUser.first_name && req.body.first_name) {
+                adminUser.first_name = req.body.first_name;
+            }
+            if (!adminUser.last_name && req.body.last_name) {
+                adminUser.last_name = req.body.last_name;
+            }
+            if (!adminUser.avatar && req.body.avatar) {
+                adminUser.avatar = req.body.avatar;
+            }
+            
+            adminUser.last_login = new Date();
+            adminUser.is_email_verified = true;
+            
+            await adminUser.save();
+            
+        } else {
+            // Create new admin with social login
+            adminUser = new admin({
+                email: req.body.email,
+                first_name: req.body.first_name || '',
+                last_name: req.body.last_name || '',
+                avatar: req.body.avatar || '',
+                login_by: req.body.login_by,
+                social_unique_id: req.body.social_unique_id,
+                password: crypto.createHash('md5').update(randomstring.generate(16)).digest("hex"), // Random password
+                type: 1, // Regular admin (not super admin)
+                is_active: true,
+                is_email_verified: true,
+                last_login: new Date()
+            });
+            
+            await adminUser.save();
+        }
+        
+        // Create session
+        req.session.admin = adminUser;
+        req.session.userid = adminUser._id;
+        req.session.type = "admin";
+        
+        await new Promise((resolve, reject) => {
+            req.session.save((err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+        
+        res.json({ 
+            success: true, 
+            url: '/dashboard',
+            message: 'Login successful'
+        });
+        
+    } catch (error) {
+        console.error('Admin social login error:', error);
+        res.json({ 
+            success: false, 
+            error_message: 'Login failed. Please try again.'
+        });
+    }
+}
+
+
+================================================================================
+ARCHIVO: admin_controllers/admin_partner_weekly_earning.js
+================================================================================
+
+var utils = require('../controllers/utils');
+var Partner = require('mongoose').model('partner');
+var Trip = require('mongoose').model('trip');
+var utils = require('../controllers/utils');
+var moment = require('moment');
+var City = require('mongoose').model('city');
+var Country = require('mongoose').model('country');
+var excelbuilder = require('msexcel-builder');
+var fs = require("fs");
+var Provider_daily_analytic = require('mongoose').model('provider_daily_analytic');
+var console = require('../controllers/console');
+
+// admin_partner_weekly_earning
+exports.admin_partner_weekly_earning = function (req, res) {
+
+    utils.check_request_params_for_web(req.body, [], function (response) {
+        if (response.success) {
+            var array = [];
+            var i = 0;
+            if (req.body.page == undefined)
+            {
+                page = 0;
+                next = 1;
+                pre = 0;
+            } else
+            {
+                page = req.body.page;
+                next = parseInt(req.body.page) + 1;
+                pre = req.body.page - 1;
+            }
+
+            if (req.body.search_item == undefined) {
+                search_item = 'provider_detail.first_name';
+                search_value = '';
+
+                selected_country = null;
+                selected_city = 'all'
+
+            } else {
+                search_item = req.body.search_item;
+                search_value = req.body.search_value;
+                selected_country = req.body.selected_country;
+                selected_city = req.body.selected_city;
+            }
+
+            var week_start_date_view = "";
+            var week_end_date_view = "";
+            
+            if (req.body.weekly_filter != undefined) {
+
+                var weekDuration = req.body.weekly_filter;
+                weekDuration = weekDuration.split('-');
+                
+                week_start_date_view = weekDuration[0];
+                week_end_date_view = weekDuration[1];
+                
+                start_date = new Date(week_start_date_view);
+                end_date = new Date(week_end_date_view);
+                        
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            
+            } else {
+                
+                var today = new Date();
+                end_date = new Date(today.setDate(today.getDate() + 6 - today.getDay()));
+                today = new Date(end_date);
+                start_date = new Date(today.setDate(today.getDate() - 6));
+                
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+                
+                var monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                week_start_date_view = start_date.getDate() + ' ' + monthNames[start_date.getMonth()] + ' ' + start_date.getFullYear();
+                week_end_date_view = end_date.getDate() + ' ' + monthNames[end_date.getMonth()] + ' ' + end_date.getFullYear();
+            }
+
+            var number_of_rec = 10;
+
+            var lookup = {
+                $lookup:
+                    {
+                        from: "partners",
+                        localField: "_id",
+                        foreignField: "_id",
+                        as: "provider_detail"
+                    }
+            };
+
+            var country_filter = {"$match": {}};
+            var city_filter = {"$match": {}};
+            var city_list = [];
+            var mongoose = require("mongoose");
+            if (selected_country != 'all') {
+                country_filter["$match"]['country_id'] = {$eq: mongoose.Types.ObjectId(selected_country)};
+
+                City.find({countryid: mongoose.Types.ObjectId(selected_country)}, function (error, city) {
+                    city_list = city;
+
+                })
+                if (selected_city != 'all') {
+                    city_filter["$match"]['city_id'] = {$eq: mongoose.Types.ObjectId(selected_city)};
+                }
+            }
+
+            value = search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+            if (search_item == "provider_detail.first_name")
+            {
+                var query1 = {};
+                var query2 = {};
+                var query3 = {};
+                var query4 = {};
+                var query5 = {};
+                var query6 = {};
+
+                var full_name = value.split(' ');
+                if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                    query1[search_item] = {$regex: new RegExp(value, 'i')};
+                    query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                    var search = {"$match": {$or: [query1, query2]}};
+                } else {
+
+                    query1[search_item] = {$regex: new RegExp(value, 'i')};
+                    query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                    query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                    query4['provider_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                    query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                    query6['provider_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                    var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+                }
+            } else
+            {
+                var search = {"$match": {}};
+                search["$match"][search_item] = {$regex: value};
+            }
+
+            ////////////////////////////
+            var trip_filter = {"$match": {}};
+            trip_filter["$match"]['complete_date_in_city_timezone'] = {$gte: start_date, $lt: end_date};
+                
+            var sort = {"$sort": {}};
+            sort["$sort"]['provider_trip_end_time'] = parseInt(-1);
+
+            ///// For Count number of result /////
+            var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+            /////////////////////////////////////
+
+            //// For skip number of result /////
+            var skip = {};
+            skip["$skip"] = page * 10;
+            ///////////////////////////////////
+
+            ///// For limitation on result /////
+            var limit = {};
+            limit["$limit"] = 10;
+            ////////////////////////////////////
+
+            var trip_condition = {'is_trip_completed': 1};
+            var trip_condition_new = {$and: [{'is_trip_cancelled_by_user': 1}, {'pay_to_provider': {$gt: 0}}]};
+            trip_condition = {$match: {$or: [trip_condition, trip_condition_new]}};
+
+            var provider_type_condition = {$match: {'provider_type': Number(constant_json.PROVIDER_TYPE_PARTNER)}};
+
+            var provider_weekly_analytic_data = {};
+
+            if (typeof req.session.userid != 'undefined') {
+                Country.find({}).then((country_list) => {
+
+                    if (selected_country == null)
+                    {
+                        if (country_list.length > 0) {
+                            selected_country = country_list[0]._id;
+                        }
+                    }
+
+                    var trip_group_condition = {
+                        $group: {
+                            _id: '$provider_type_id',
+                            total_trip: {$sum: 1},
+                            completed_trip: {$sum: {$cond: [{$eq: ["$is_trip_completed", 1]}, 1, 0]}},
+
+                            total: {$sum: '$total'},
+                            provider_have_cash: {$sum: '$provider_have_cash'},
+                            provider_service_fees: {$sum: '$provider_service_fees'},
+                            pay_to_provider: {$sum: {'$cond': [{$and: [{'$eq': ['$is_provider_earning_set_in_wallet', false]}, {'$eq': ['$is_transfered', false]}]}, '$pay_to_provider', 0]}},
+
+                        }
+
+                    }
+                    Trip.aggregate([trip_condition, provider_type_condition, trip_filter, country_filter, city_filter, trip_group_condition, lookup, search, count]).then((array) => {
+
+                        if (array.length == 0) {
+                            array = [];
+                            res.render('admin_partner_weekly_earning', {detail: array, 'current_page': 1, provider_weekly_analytic: provider_weekly_analytic_data, country_list: country_list, city_list: city_list, type: req.body.type, 'pages': 0, 'next': 1, 'pre': 0, moment: moment , week_start_date_view : week_start_date_view , week_end_date_view : week_end_date_view});
+
+                        } else {
+                            var pages = Math.ceil(array[0].total / number_of_rec);
+
+                            Trip.aggregate([trip_condition, provider_type_condition, trip_filter, country_filter, city_filter, trip_group_condition, lookup, search, sort, skip, limit]).then((array) => {
+
+                                if (array.length == 0) {
+                                    array = [];
+                                    res.render('admin_partner_weekly_earning', {detail: array, 'current_page': 1, provider_weekly_analytic: provider_weekly_analytic_data, country_list: country_list, city_list: city_list, type: req.body.type, 'pages': 0, 'next': 1, 'pre': 0, moment: moment , week_start_date_view : week_start_date_view , week_end_date_view : week_end_date_view});
+                                } else {
+
+                                    var trip_group_condition_total = {
+                                        $group: {
+                                            _id: null,
+                                            total_trip: {$sum: 1},
+                                            completed_trip: {$sum: {$cond: [{$eq: ["$is_trip_completed", 1]}, 1, 0]}},
+
+                                            total: {$sum: '$total'},
+                                            promo_payment: {$sum: '$promo_payment'},
+                                            card_payment: {$sum: '$card_payment'},
+                                            cash_payment: {$sum: '$cash_payment'},
+                                            wallet_payment: {$sum: '$wallet_payment'},
+                                            admin_earning: {$sum: {$subtract: ['$total', '$provider_service_fees']}},
+                                            admin_earning_in_currency: {$sum: {$subtract: ['$total_in_admin_currency', '$provider_service_fees_in_admin_currency']}},
+                                            provider_earning: {$sum: '$provider_service_fees_in_admin_currency'},
+                                            provider_have_cash: {$sum: '$provider_have_cash'},
+                                            pay_to_provider: {$sum: '$pay_to_provider'}
+                                        }
+                                    }
+
+                                    Trip.aggregate([trip_condition, provider_type_condition, trip_filter, country_filter, city_filter, trip_group_condition_total]).then((trip_total) => {
+
+                                        if (trip_total.length == 0) {
+                                            array = [];
+                                            res.render('admin_partner_weekly_earning', {detail: array, 'current_page': 1, provider_weekly_analytic: provider_weekly_analytic_data, country_list: country_list, city_list: city_list, type: req.body.type, 'pages': 0, 'next': 1, 'pre': 0, moment: moment , week_start_date_view : week_start_date_view , week_end_date_view : week_end_date_view });
+                                        } else {
+                                            res.render('admin_partner_weekly_earning', {detail: array, 'current_page': page, provider_weekly_analytic: provider_weekly_analytic_data, trip_total: trip_total, country_list: country_list, city_list: city_list, type: req.body.type, 'pages': pages, 'next': next, 'pre': pre, moment: moment , week_start_date_view : week_start_date_view , week_end_date_view : week_end_date_view});
+                                        }
+                                    }, (err) => {
+                                        console.log(err);
+                                    });
+                                }
+                            }, (err) => {
+                                console.log(err);
+                            });
+                        }
+                    }, (err) => {
+                        console.log(err);
+                    })
+                });
+            } else
+            {
+                res.redirect('/admin');
+            }
+        } else {
+            res.json(response);
+        }
+    });
+
+};
+
+// admin_partner_weekly_earning_statement
+exports.admin_partner_weekly_earning_statement = function (req, res) {
+
+    utils.check_request_params_for_web(req.body, [], function (response) {
+        if (response.success) {
+            var array = [];
+            var page = req.path.split('/');
+            var query = {};
+            query['_id'] = req.body.id;
+            start_date = new Date(req.body.week_start_date_view);
+            end_date = new Date(req.body.week_end_date_view);
+
+            start_date = start_date.setHours(0, 0, 0, 0);
+            start_date = new Date(start_date);
+            end_date = end_date.setHours(23, 59, 59, 999);
+            end_date = new Date(end_date);
+            
+            Partner.findOne(query).then((partner) => {
+
+                var provider_match_condition = {$match: {'partner_id': {$eq: partner._id}}};
+                var provider_daily_analytic_data = [];
+
+                var date_for_tag = new Date(start_date);
+                for (var i = 0; i < 7; i++) {
+                    provider_daily_analytic_data.push(moment(date_for_tag).format(constant_json.DATE_FORMAT_MMM_D_YYYY));
+                    date_for_tag = moment(date_for_tag).add(1, 'days');
+                }
+                
+                var provider_daily_analytic_query = {$match: {date_tag: {$in: provider_daily_analytic_data}}}
+                var group_analytic_data_condition = {
+                    $group: {
+                        _id: null,
+                        received: {$sum: '$received'},
+                        accepted: {$sum: '$accepted'},
+                        rejected: {$sum: '$rejected'},
+                        not_answered: {$sum: '$not_answered'},
+                        cancelled: {$sum: '$cancelled'},
+                        completed: {$sum: '$completed'},
+                        acception_ratio: {$sum: '$acception_ratio'},
+                        rejection_ratio: {$sum: '$rejection_ratio'},
+                        cancellation_ratio: {$sum: '$cancellation_ratio'},
+                        completed_ratio: {$sum: '$completed_ratio'},
+                        total_online_time: {$sum: '$total_online_time'}
+                    }
+                }
+
+
+
+                Provider_daily_analytic.aggregate([provider_match_condition, provider_daily_analytic_query, group_analytic_data_condition]).then((provider_daily_analytic) => {
+
+                    var provider_daily_analytic_data = {};
+                    if (provider_daily_analytic.length > 0) {
+                        provider_daily_analytic_data = provider_daily_analytic[0];
+                        if ((Number(provider_daily_analytic_data.received)) > 0) {
+                            received = provider_daily_analytic_data.received;
+                            provider_daily_analytic_data.acception_ratio = utils.precisionRoundTwo(Number((provider_daily_analytic_data.accepted * 100) / received));
+                            provider_daily_analytic_data.cancellation_ratio = utils.precisionRoundTwo(Number((provider_daily_analytic_data.cancelled * 100) / received));
+                            provider_daily_analytic_data.completed_ratio = utils.precisionRoundTwo(Number((provider_daily_analytic_data.completed * 100) / received));
+                            provider_daily_analytic_data.rejection_ratio = utils.precisionRoundTwo(Number((provider_daily_analytic_data.rejected * 100) / received));
+                        }
+                    }
+
+                    var provider_condition = {$match: {'provider_type_id': partner._id}};
+
+                    var filter = {"$match": {}};
+                    filter["$match"]['complete_date_in_city_timezone'] = {$gte: start_date, $lt: end_date};
+
+                    var trip_condition = {'is_trip_completed': 1};
+                    var trip_condition_new = {$and: [{'is_trip_cancelled_by_user': 1}, {'pay_to_provider': {$gt: 0}}]};
+                    trip_condition = {$match: {$or: [trip_condition, trip_condition_new]}};
+                    
+                    var trip_group_condition = {
+                        $group: {
+                            _id: '$provider._id',
+                            total_distance: {$sum: '$total_distance'},
+                            total_time: {$sum: '$total_time'},
+                            total_waiting_time: {$sum: '$total_waiting_time'},
+                            total_service_surge_fees: {$sum: '$surge_fee'},
+                            service_total: {$sum: '$total_after_surge_fees'},
+                            total_cancellation_fees: {$sum: {'$cond': [{$and: [{'$eq': ['$is_trip_cancelled_by_user', 1]}, {'$gt': ['$pay_to_provider', 0]}]}, '$total_service_fees', 0]}},
+
+                            total_provider_tax_fees: {$sum: '$provider_tax_fee'},
+                            total_provider_miscellaneous_fees: {$sum: '$provider_miscellaneous_fee'},
+                            total_toll_amount: {$sum: '$toll_amount'},
+                            total_tip_amount: {$sum: '$tip_amount'},
+                            total_provider_service_fees: {$sum: '$provider_service_fees'},
+
+                            total_provider_have_cash: {$sum: {'$cond': [{'$eq': ['$payment_mode', 1]}, '$cash_payment', 0]}},
+                            total_deduct_wallet_amount: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', true], '$eq': ['$payment_mode', 1]}, '$provider_income_set_in_wallet', 0]}},
+                            total_added_wallet_amount: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', true], '$eq': ['$payment_mode', 0]}, '$provider_income_set_in_wallet', 0]}},
+                            total_paid_in_wallet_payment: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', true]}, '$provider_income_set_in_wallet', 0]}},
+                            total_transferred_amount: {$sum: {'$cond': [{$and: [{'$eq': ['$is_provider_earning_set_in_wallet', false]}, {'$eq': ['$is_transfered', true]} ]}, '$pay_to_provider', 0]}},
+                            total_pay_to_provider: {$sum: {'$cond': [{$and: [{'$eq': ['$is_provider_earning_set_in_wallet', false]},{'$eq': ['$is_transfered', false]}]}, '$pay_to_provider', 0]}},
+
+                            currency: {$first: '$currency'},
+                            unit: {$first: '$unit'},
+                            statement_number: {$first: '$invoice_number'},
+                        }
+                    }
+                    Trip.aggregate([provider_condition, trip_condition, filter, trip_group_condition]).then((array) => {
+
+                        if (array.length == 0) {
+                            array = {};
+                            res.render('admin_partner_weekly_earning_statement', {detail: array, type: req.body.type, provider_daily_analytic_data: provider_daily_analytic_data, moment: moment});
+                        } else {
+                            res.render('admin_partner_weekly_earning_statement', {detail: array[0], type: req.body.type, provider_daily_analytic_data: provider_daily_analytic_data, moment: moment});
+                        }
+                    }, (err) => {
+                        console.log(err);
+                    });
+
+                });
+
+            });
+        } else {
+            res.json(response);
+        }
+    });
+};
+
+// generate_partner_weekly_earning_excel
+exports.generate_partner_weekly_earning_excel = function (req, res, next) {
+
+    utils.check_request_params_for_web(req.body, [], function (response) {
+        if (response.success) {
+            var array = [];
+            var i = 0;
+            if (req.body.page == undefined)
+            {
+                page = 0;
+                next = 1;
+                pre = 0;
+            } else
+            {
+                page = req.body.page;
+                next = parseInt(req.body.page) + 1;
+                pre = req.body.page - 1;
+            }
+
+            if (req.body.search_item == undefined) {
+                search_item = 'provider_detail.first_name';
+                search_value = '';
+                selected_country = null;
+                selected_city = 'all';
+            } else {
+                search_item = req.body.search_item;
+                search_value = req.body.search_value;
+                selected_country = req.body.selected_country;
+                selected_city = req.body.selected_city;
+            }
+
+            if (req.body.weekly_filter != undefined) {
+                var weekDuration = req.body.weekly_filter;
+                weekDuration = weekDuration.split('-');
+                var array = [];
+                start_date = new Date(weekDuration[0]);
+                endDateofweek = new Date(weekDuration[1]);
+                endDate = endDateofweek.getDate() + 1
+                end_date = new Date(endDateofweek.setDate(endDate));
+                //}
+            } else {
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            }
+
+            var number_of_rec = 10;
+
+            var lookup = {
+                $lookup:
+                    {
+                        from: "providers",
+                        localField: "_id",
+                        foreignField: "_id",
+                        as: "provider_detail"
+                    }
+            };
+
+            var unwind = {$unwind: "$provider_detail"};
+            var country_filter = {"$match": {}};
+            var city_filter = {"$match": {}};
+            var city_list = [];
+            var timezone = "";
+            var mongoose = require("mongoose");
+            if (selected_country != 'all') {
+                country_filter["$match"]['country_id'] = {$eq: mongoose.Types.ObjectId(selected_country)};
+
+                City.find({countryid: mongoose.Types.ObjectId(selected_country)}, function (error, city) {
+                    city_list = city;
+
+                })
+                if (selected_city != 'all') {
+                    city_filter["$match"]['city_id'] = {$eq: mongoose.Types.ObjectId(selected_city)};
+                }
+            }
+
+            value = search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+            if (search_item == "provider_detail.first_name")
+            {
+                var query1 = {};
+                var query2 = {};
+                var query3 = {};
+                var query4 = {};
+                var query5 = {};
+                var query6 = {};
+
+                var full_name = value.split(' ');
+                if (typeof full_name[0] == 'undefined' || typeof full_name[1] == 'undefined') {
+
+                    query1[search_item] = {$regex: new RegExp(value, 'i')};
+                    query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+
+                    var search = {"$match": {$or: [query1, query2]}};
+                } else {
+
+                    query1[search_item] = {$regex: new RegExp(value, 'i')};
+                    query2['provider_detail.last_name'] = {$regex: new RegExp(value, 'i')};
+                    query3[search_item] = {$regex: new RegExp(full_name[0], 'i')};
+                    query4['provider_detail.last_name'] = {$regex: new RegExp(full_name[0], 'i')};
+                    query5[search_item] = {$regex: new RegExp(full_name[1], 'i')};
+                    query6['provider_detail.last_name'] = {$regex: new RegExp(full_name[1], 'i')};
+
+                    var search = {"$match": {$or: [query1, query2, query3, query4, query5, query6]}};
+                }
+            } else
+            {
+                var search = {"$match": {}};
+                search["$match"][search_item] = {$regex: value};
+            }
+
+            ////////////////////////////
+
+            ///// For date filter /////
+            var filter = {"$match": {}};
+            filter["$match"]['date_server_timezone'] = {$gte: start_date, $lt: end_date};
+
+            var sort = {"$sort": {}};
+            sort["$sort"]['provider_trip_end_time'] = parseInt(-1);
+
+
+            var trip_filter = {"$match": {}};
+
+            ///// For Count number of result /////
+            var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+            /////////////////////////////////////
+
+            //// For skip number of result /////
+            var skip = {};
+            skip["$skip"] = page * 10;
+            ///////////////////////////////////
+
+            ///// For limitation on result /////
+            var limit = {};
+            limit["$limit"] = 10;
+            ////////////////////////////////////
+
+            var trip_condition = {$match: {'is_trip_completed': 1}};
+            var provider_type_condition = {$match: {'provider_type': Number(constant_json.PROVIDER_TYPE_PARTNER)}};
+
+
+
+            var provider_weekly_analytic_data = {};
+
+            Country.find({}).then((country_list) => {
+                if (typeof req.session.userid != 'undefined') {
+
+                    if (selected_country == null)
+                    {
+                        selected_country = country_list[0]._id;
+                    }
+                    Country.findOne({_id: mongoose.Types.ObjectId(selected_country)}).then((country) => {
+                        if (country)
+                        {
+                            timezone = country.country_all_timezone[0];
+                        }
+
+                        if(selected_city == 'all'){
+                            selected_city = null
+                        }
+                        City.findOne({_id: selected_city}).then((city) => {
+                            if (city)
+                            {
+                                timezone = city.timezone;
+
+                            }
+                            var today_start_date_time = utils.get_date_in_city_timezone(start_date, timezone);
+                            var today_end_date_time = utils.get_date_in_city_timezone(end_date, timezone);
+                            trip_filter["$match"]['provider_trip_end_time'] = {$gte: today_start_date_time, $lt: today_end_date_time};
+
+                            var trip_group_condition = {
+                                $group: {
+                                    _id: '$provider_id',
+                                    total_trip: {$sum: 1},
+                                    completed_trip: {$sum: {$cond: [{$eq: ["$is_trip_completed", 1]}, 1, 0]}},
+
+                                    total: {$sum: '$total'},
+                                    provider_have_cash: {$sum: '$provider_have_cash'},
+                                    provider_service_fees: {$sum: '$provider_service_fees'},
+                                    pay_to_provider: {$sum: '$pay_to_provider'}
+
+                                }
+
+                            }
+                            Trip.aggregate([trip_condition, provider_type_condition, trip_filter, country_filter, city_filter, trip_group_condition, lookup, search, sort]).then((array) => {
+
+                                if (array.length == 0) {
+                                    array = [];
+                                    res.render('admin_partner_weekly_earning', {detail: array, 'current_page': 1, provider_weekly_analytic: provider_weekly_analytic_data, country_list: country_list, city_list: city_list, type: req.body.type, 'pages': 0, 'next': 1, 'pre': 0, moment: moment});
+
+                                } else {
+                                    var pages = Math.ceil(array[0].total / number_of_rec);
+
+                                    Trip.aggregate([trip_condition, provider_type_condition, trip_filter, country_filter, city_filter, trip_group_condition, lookup, search, sort]).then((array) => {
+
+                                        if (array.length == 0) {
+                                            array = [];
+                                            res.render('admin_partner_weekly_earning', {detail: array, 'current_page': 1, provider_weekly_analytic: provider_weekly_analytic_data, country_list: country_list, city_list: city_list, type: req.body.type, 'pages': 0, 'next': 1, 'pre': 0, moment: moment});
+
+                                        } else {
+
+                                            var trip_group_condition_total = {
+                                                $group: {
+                                                    _id: null,
+                                                    total_trip: {$sum: 1},
+                                                    completed_trip: {$sum: {$cond: [{$eq: ["$is_trip_completed", 1]}, 1, 0]}},
+
+                                                    total: {$sum: '$total'},
+                                                    promo_payment: {$sum: '$promo_payment'},
+                                                    card_payment: {$sum: '$card_payment'},
+                                                    cash_payment: {$sum: '$cash_payment'},
+                                                    wallet_payment: {$sum: '$wallet_payment'},
+                                                    admin_earning: {$sum: {$subtract: ['$total', '$provider_service_fees']}},
+                                                    admin_earning_in_currency: {$sum: {$subtract: ['$total_in_admin_currency', '$provider_service_fees_in_admin_currency']}},
+                                                    provider_earning: {$sum: '$provider_service_fees_in_admin_currency'},
+                                                    provider_have_cash: {$sum: '$provider_have_cash'},
+                                                    pay_to_provider: {$sum: '$pay_to_provider'}
+                                                }
+                                            }
+
+                                            Trip.aggregate([trip_condition, provider_type_condition, trip_filter, country_filter, city_filter, trip_group_condition_total]).then((trip_total) => {
+
+                                                var date = new Date()
+                                                var time = date.getTime()
+                                                var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_partner_weekly_earning.xlsx');
+
+                                                var sheet1 = workbook.createSheet('sheet1', 8, array.length + 1);
+
+                                                sheet1.set(1, 1, config_json.title_partner_id);
+                                                sheet1.set(2, 1, config_json.title_name);
+                                                sheet1.set(3, 1, config_json.title_phone);
+                                                sheet1.set(4, 1, config_json.title_total);
+                                                sheet1.set(5, 1, config_json.title_cash);
+                                                sheet1.set(6, 1, config_json.title_partner_profit);
+                                                sheet1.set(7, 1, config_json.title_pay_to_partner);
+
+
+
+                                                array.forEach(function (data, index) {
+
+                                                    if (data.provider_detail.length > 0) {
+                                                        sheet1.set(1, index + 2, data.provider_detail[0].unique_id);
+                                                        sheet1.set(2, index + 2, data.provider_detail[0].first_name + ' ' + data.provider_detail[0].last_name);
+                                                        sheet1.set(3, index + 2, data.provider_detail[0].country_phone_code + data.provider_detail[0].phone);
+                                                    }
+
+                                                    sheet1.set(4, index + 2, data.total);
+                                                    sheet1.set(5, index + 2, data.provider_have_cash);
+                                                    sheet1.set(6, index + 2, data.provider_service_fees);
+                                                    sheet1.set(7, index + 2, data.pay_to_provider);
+
+                                                    if (index == array.length - 1) {
+                                                        workbook.save(function (err) {
+                                                            if (err)
+                                                            {
+                                                                workbook.cancel();
+                                                            } else {
+                                                                var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_partner_weekly_earning.xlsx"
+                                                                res.json(url);
+                                                                setTimeout(function () {
+                                                                    fs.unlink('data/xlsheet/' + time + '_partner_weekly_earning.xlsx', function (err, file) {
+                                                                    });
+                                                                }, 10000)
+                                                            }
+                                                        });
+                                                    }
+
+                                                })
+
+
+                                            });
+                                        }
+                                    });
+                                }
+                            })
+
+                        });
+                    });
+                } else
+                {
+                    res.redirect('/admin');
+                }
+            });
+        } else {
+            res.json(response);
+        }
+    });
+};
+
+
+
+================================================================================
+ARCHIVO: admin_controllers/bank_detail.js
+================================================================================
+
+var bank_detail = require('mongoose').model('bank_detail');
+var Provider = require('mongoose').model('provider');
+var Partner = require('mongoose').model('partner');
+//// ADD BANK DETAIL USING POST SERVICE ///// 
+var console = require('../controllers/console');
+var utils = require('../controllers/utils');
+exports.partner_bank_detail = function (req, res, next) {
+
+    if (typeof req.session.partner != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                bank_detail.findOne({bank_holder_type: 4, bank_holder_id: req.session.partner._id}).then((bank_details) => {
+                    if (!bank_details)
+                    {
+                        res.render('partner_add_bank_detail', {partners: req.session.partner});
+                        delete message;
+                    } else
+                    {
+                        res.render('partner_bank_detail', {detail: bank_details, partners: req.session.partner});
+                        delete message;
+                    }
+                });
+            } else {
+            res.json(response);
+            }
+        });
+    } else
+    {
+        res.redirect('/partner_login');
+    }
+
+};
+
+exports.partner_provider_bank_detail = function (req, res, next) {
+
+
+    var id = req.body.id;
+    if (typeof req.session.partner != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                bank_detail.findOne({bank_holder_type: 11, bank_holder_id: id}).then((bank_details) => {
+
+                    if (!bank_details)
+                    {
+                        res.render('partner_provider_bank_detail', {id: id, detail: ''});
+                        delete message;
+                    } else
+                    {
+                        res.render('partner_provider_bank_detail', {detail: bank_details, id: id});
+                        delete message;
+                    }
+
+                });
+            } else {
+            res.json(response);
+            }
+        });
+    } else
+    {
+        res.redirect('/partner_login');
+    }
+
+};
+
+
+
+exports.admin_provider_bank_detail = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                var id = req.body.id;
+                Provider.findOne({_id: id}).then((provider) => {
+                    if (!provider)
+                    {
+                        res.render('provider_bank_detail', {id: id, detail: ''});
+                        delete message;
+                    } else
+                    {
+                        res.render('provider_bank_detail', {detail: provider, id: id});
+                        delete message;
+                    }
+                });
+            } else {
+                res.json(response);
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.admin_partner_bank_detail = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                var id = req.body.id;
+                Partner.findOne({_id: id}).then((partner) => {
+                    if (!partner)
+                    {
+                        res.render('admin_partner_bank_detail', {id: id, detail: ''});
+                        delete message;
+                    } else
+                    {
+                        res.render('admin_partner_bank_detail', {detail: partner, id: id});
+                        delete message;
+                    }
+                });
+            } else {
+                res.json(response);
+            }
+        });
+        
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.admin_dispatcher_bank_detail = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                var id = req.body.id;
+                bank_detail.findOne({bank_holder_type: 2, bank_holder_id: id}).then((bank_details) => {
+                    if (!bank_details)
+                    {
+                        res.render('admin_dispatcher_bank_detail', {id: id, detail: ''});
+                        delete message;
+                    } else
+                    {
+                        res.render('admin_dispatcher_bank_detail', {detail: bank_details, id: id});
+                        delete message;
+                    }
+                });
+            } else {
+                res.json(response);
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+exports.admin_corporate_bank_detail = function (req, res, next) {
+
+    if (typeof req.session.userid != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                var id = req.body.id;
+                bank_detail.findOne({bank_holder_type: 2, bank_holder_id: id}).then((bank_details) => {
+                    if (!bank_details)
+                    {
+                        res.render('admin_corporate_bank_detail', {id: id, detail: ''});
+                        delete message;
+                    } else
+                    {
+                        res.render('admin_corporate_bank_detail', {detail: bank_details, id: id});
+                        delete message;
+                    }
+                });
+            } else {
+                res.json(response);
+            }
+        });
+    } else {
+        res.redirect('/admin');
+    }
+};
+
+
+exports.dispatcher_bank_detail = function (req, res, next) {
+
+    if (typeof req.session.dispatcher != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                bank_detail.findOne({bank_holder_type: 2, bank_holder_id: req.session.dispatcher._id}).then((bank_details) => {
+
+                    if (!bank_details)
+                    {
+                        res.render('dispatcher_add_bank_detail', {dispatchers: req.session.dispatcher});
+                        delete message;
+                    } else
+                    {
+                        res.render('dispatcher_bank_detail', {detail: bank_details,dispatchers: req.session.dispatcher});
+                        delete message;
+                    }
+
+                });
+            } else {
+                res.json(response);
+            }
+        });
+    } else
+    {
+        res.redirect('/dispatcher_login');
+    }
+
+};
+
+exports.provider_bank_detail = function (req, res, next) {
+
+    if (typeof req.session.provider != 'undefined') {
+        utils.check_request_params_for_web(req.body, [], function (response) {
+            if (response.success) {
+                if(req.session.provider.is_document_uploaded == 1){
+
+                    bank_detail.findOne({bank_holder_type: 11, bank_holder_id: req.session.provider._id}).then((bank_details) => {
+                        if (!bank_details)
+                        {
+                            res.render('provider_add_bank_detail', {provider: req.session.provider});
+                            delete message;
+                        } else
+                        {
+                            res.render('provider_add_bank_detail', {detail: bank_details ,provider: req.session.provider});
+                            delete message;
+                        }
+                    });
+                }
+                else
+                {
+                    res.redirect('/provider_document_panel');
+                }
+            } else {
+                res.json(response);
+            }
+        });
+    } else
+    {
+        res.redirect('/provider_login');
+    }
+
+};
+
+
+
+exports.add_bank_detail = function (req, res, next) {
+    utils.check_request_params_for_web(req.body, [], function (response) {
+        if (response.success) {
+            var bank_detail_count = 1;
+            bank_detail.findOne({}, function(error, detail_count){
+
+                if (detail_count) {
+                    bank_detail_count = detail_count.unique_id + 1;
+                }
+
+                var bankdetail = new bank_detail({
+                    bank_holder_type: req.body.bank_holder_type,
+                    bank_holder_id: req.body.bank_holder_id,
+                    unique_id: bank_detail_count,
+                    bank_name: req.body.bank_name,
+                    bank_branch: req.body.bank_branch,
+                    bank_beneficiary_address: req.body.bank_beneficiary_address,
+                    bank_account_number: req.body.bank_account_number,
+                    bank_account_holder_name: (req.body.bank_account_holder_name).trim(),
+                    bank_swift_code: req.body.bank_swift_code,
+                    bank_unique_code: req.body.bank_unique_code,
+                    is_updated: 0
+                });
+
+                bankdetail.save().then((bank_detail) => {
+                    message = admin_messages.success_message_bank_detail_add;
+                    res.redirect(req.body.type);
+                }, (err) => {
+                    console.log(err);
+                });
+
+            }).sort({created_at: -1}).limit(1);
+        } else {
+            res.json(response);
+        }
+    });
+
+};
+
+exports.update_bank_detail = function (req, res, next) {
+
+    utils.check_request_params_for_web(req.body, [], function (response) {
+        if (response.success) {
+            var id = req.body.id;
+            bank_detail.findByIdAndUpdate(id, req.body, function (err, bankdetail) {
+
+                bankdetail.is_updated = 1;
+                bankdetail.save().then((bank_detail) => {
+                    message = admin_messages.success_message_bank_detail_update;
+                    res.redirect(req.body.type);
+                }, (err) => {
+                    console.log(err);
+                });
+            });
+        } else {
+            res.json(response);
+        }
+    });
+
+};
+
+
+
+
+
+
+================================================================================
+ARCHIVO: admin_controllers/blog.js
+================================================================================
+
+const { db } = require('../../db');
+const { eq, desc, like, and, or, sql } = require('drizzle-orm');
+
+const { blogPosts, blogCategories, blogTags, blogPostTags, admins } = require('../../db/schema.js');
+
+function slugify(text) {
+    return text
+        .toString()
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, '-')
+        .replace(/[^\w\-]+/g, '')
+        .replace(/\-\-+/g, '-');
+}
+
+exports.listPosts = async (req, res) => {
+    try {
+        const { page = 1, limit = 10, status, category, search } = req.query;
+        const offset = (page - 1) * limit;
+
+        let conditions = [];
+        if (status) conditions.push(eq(blogPosts.status, status));
+        if (category) conditions.push(eq(blogPosts.categoryId, parseInt(category)));
+        if (search) {
+            conditions.push(
+                or(
+                    like(blogPosts.title, `%${search}%`),
+                    like(blogPosts.content, `%${search}%`)
+                )
+            );
+        }
+
+        const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+        const posts = await db
+            .select({
+                id: blogPosts.id,
+                title: blogPosts.title,
+                slug: blogPosts.slug,
+                excerpt: blogPosts.excerpt,
+                featuredImage: blogPosts.featuredImage,
+                status: blogPosts.status,
+                views: blogPosts.views,
+                categoryId: blogPosts.categoryId,
+                categoryName: blogCategories.name,
+                authorId: blogPosts.authorId,
+                authorName: sql`COALESCE(${admins.username}, 'Admin')`,
+                publishedAt: blogPosts.publishedAt,
+                createdAt: blogPosts.createdAt,
+                updatedAt: blogPosts.updatedAt,
+            })
+            .from(blogPosts)
+            .leftJoin(blogCategories, eq(blogPosts.categoryId, blogCategories.id))
+            .leftJoin(admins, eq(blogPosts.authorId, admins.id))
+            .where(where)
+            .limit(parseInt(limit))
+            .offset(parseInt(offset))
+            .orderBy(desc(blogPosts.createdAt));
+
+        const [{ count }] = await db
+            .select({ count: sql`count(*)::int` })
+            .from(blogPosts)
+            .where(where);
+
+        res.json({
+            success: true,
+            posts,
+            pagination: {
+                page: parseInt(page),
+                limit: parseInt(limit),
+                total: count,
+                totalPages: Math.ceil(count / limit),
+            },
+        });
+    } catch (error) {
+        console.error('Error listing posts:', error);
+        res.status(500).json({ success: false, message: 'Error loading posts' });
+    }
+};
+
+exports.getPost = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const [post] = await db
+            .select({
+                id: blogPosts.id,
+                title: blogPosts.title,
+                slug: blogPosts.slug,
+                content: blogPosts.content,
+                excerpt: blogPosts.excerpt,
+                featuredImage: blogPosts.featuredImage,
+                status: blogPosts.status,
+                views: blogPosts.views,
+                categoryId: blogPosts.categoryId,
+                categoryName: blogCategories.name,
+                authorId: blogPosts.authorId,
+                metaTitle: blogPosts.metaTitle,
+                metaDescription: blogPosts.metaDescription,
+                metaKeywords: blogPosts.metaKeywords,
+                publishedAt: blogPosts.publishedAt,
+                createdAt: blogPosts.createdAt,
+                updatedAt: blogPosts.updatedAt,
+            })
+            .from(blogPosts)
+            .leftJoin(blogCategories, eq(blogPosts.categoryId, blogCategories.id))
+            .where(eq(blogPosts.id, parseInt(id)))
+            .limit(1);
+
+        if (!post) {
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        }
+
+        const tags = await db
+            .select({
+                id: blogTags.id,
+                name: blogTags.name,
+                slug: blogTags.slug,
+            })
+            .from(blogPostTags)
+            .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
+            .where(eq(blogPostTags.postId, parseInt(id)));
+
+        res.json({ success: true, post: { ...post, tags } });
+    } catch (error) {
+        console.error('Error getting post:', error);
+        res.status(500).json({ success: false, message: 'Error loading post' });
+    }
+};
+
+exports.createPost = async (req, res) => {
+    try {
+        const {
+            title,
+            content,
+            excerpt,
+            featuredImage,
+            categoryId,
+            status = 'draft',
+            metaTitle,
+            metaDescription,
+            metaKeywords,
+            tags = [],
+        } = req.body;
+
+        if (!title || !content) {
+            return res.status(400).json({ success: false, message: 'Title and content are required' });
+        }
+
+        const slug = req.body.slug || slugify(title);
+        const authorId = req.session?.admin?.id || 1;
+
+        const [newPost] = await db
+            .insert(blogPosts)
+            .values({
+                title,
+                slug,
+                content,
+                excerpt: excerpt || content.substring(0, 200) + '...',
+                featuredImage: featuredImage || '',
+                categoryId: categoryId ? parseInt(categoryId) : null,
+                authorId,
+                status,
+                metaTitle: metaTitle || title,
+                metaDescription: metaDescription || excerpt || '',
+                metaKeywords: metaKeywords || '',
+                publishedAt: status === 'published' ? new Date() : null,
+            })
+            .returning();
+
+        if (tags && tags.length > 0) {
+            for (const tagName of tags) {
+                const tagSlug = slugify(tagName);
+                
+                let [tag] = await db
+                    .select()
+                    .from(blogTags)
+                    .where(eq(blogTags.slug, tagSlug))
+                    .limit(1);
+
+                if (!tag) {
+                    [tag] = await db
+                        .insert(blogTags)
+                        .values({ name: tagName, slug: tagSlug })
+                        .returning();
+                }
+
+                await db
+                    .insert(blogPostTags)
+                    .values({ postId: newPost.id, tagId: tag.id });
+            }
+        }
+
+        res.json({ success: true, message: 'Post created successfully', post: newPost });
+    } catch (error) {
+        console.error('Error creating post:', error);
+        res.status(500).json({ success: false, message: 'Error creating post' });
+    }
+};
+
+exports.updatePost = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const {
+            title,
+            content,
+            excerpt,
+            featuredImage,
+            categoryId,
+            status,
+            metaTitle,
+            metaDescription,
+            metaKeywords,
+            tags = [],
+        } = req.body;
+
+        const updateData = {
+            updatedAt: new Date(),
+        };
+
+        if (title) {
+            updateData.title = title;
+            updateData.slug = slugify(title);
+        }
+        if (content) updateData.content = content;
+        if (excerpt !== undefined) updateData.excerpt = excerpt;
+        if (featuredImage !== undefined) updateData.featuredImage = featuredImage;
+        if (categoryId !== undefined) updateData.categoryId = categoryId ? parseInt(categoryId) : null;
+        if (status) {
+            updateData.status = status;
+            if (status === 'published' && !blogPosts.publishedAt) {
+                updateData.publishedAt = new Date();
+            }
+        }
+        if (metaTitle !== undefined) updateData.metaTitle = metaTitle;
+        if (metaDescription !== undefined) updateData.metaDescription = metaDescription;
+        if (metaKeywords !== undefined) updateData.metaKeywords = metaKeywords;
+
+        const [updatedPost] = await db
+            .update(blogPosts)
+            .set(updateData)
+            .where(eq(blogPosts.id, parseInt(id)))
+            .returning();
+
+        if (!updatedPost) {
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        }
+
+        await db.delete(blogPostTags).where(eq(blogPostTags.postId, parseInt(id)));
+
+        if (tags && tags.length > 0) {
+            for (const tagName of tags) {
+                const tagSlug = slugify(tagName);
+                
+                let [tag] = await db
+                    .select()
+                    .from(blogTags)
+                    .where(eq(blogTags.slug, tagSlug))
+                    .limit(1);
+
+                if (!tag) {
+                    [tag] = await db
+                        .insert(blogTags)
+                        .values({ name: tagName, slug: tagSlug })
+                        .returning();
+                }
+
+                await db
+                    .insert(blogPostTags)
+                    .values({ postId: parseInt(id), tagId: tag.id });
+            }
+        }
+
+        res.json({ success: true, message: 'Post updated successfully', post: updatedPost });
+    } catch (error) {
+        console.error('Error updating post:', error);
+        res.status(500).json({ success: false, message: 'Error updating post' });
+    }
+};
+
+exports.deletePost = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        await db.delete(blogPostTags).where(eq(blogPostTags.postId, parseInt(id)));
+
+        const [deletedPost] = await db
+            .delete(blogPosts)
+            .where(eq(blogPosts.id, parseInt(id)))
+            .returning();
+
+        if (!deletedPost) {
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        }
+
+        res.json({ success: true, message: 'Post deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting post:', error);
+        res.status(500).json({ success: false, message: 'Error deleting post' });
+    }
+};
+
+exports.listCategories = async (req, res) => {
+    try {
+        const categories = await db
+            .select()
+            .from(blogCategories)
+            .where(eq(blogCategories.isActive, true))
+            .orderBy(blogCategories.name);
+
+        res.json({ success: true, categories });
+    } catch (error) {
+        console.error('Error listing categories:', error);
+        res.status(500).json({ success: false, message: 'Error loading categories' });
+    }
+};
+
+exports.createCategory = async (req, res) => {
+    try {
+        const { name, description } = req.body;
+
+        if (!name) {
+            return res.status(400).json({ success: false, message: 'Category name is required' });
+        }
+
+        const slug = slugify(name);
+
+        const [newCategory] = await db
+            .insert(blogCategories)
+            .values({
+                name,
+                slug,
+                description: description || '',
+                isActive: true,
+            })
+            .returning();
+
+        res.json({ success: true, message: 'Category created successfully', category: newCategory });
+    } catch (error) {
+        console.error('Error creating category:', error);
+        res.status(500).json({ success: false, message: 'Error creating category' });
+    }
+};
+
+exports.updateCategory = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, description, isActive } = req.body;
+
+        const updateData = { updatedAt: new Date() };
+        if (name) {
+            updateData.name = name;
+            updateData.slug = slugify(name);
+        }
+        if (description !== undefined) updateData.description = description;
+        if (isActive !== undefined) updateData.isActive = isActive;
+
+        const [updatedCategory] = await db
+            .update(blogCategories)
+            .set(updateData)
+            .where(eq(blogCategories.id, parseInt(id)))
+            .returning();
+
+        if (!updatedCategory) {
+            return res.status(404).json({ success: false, message: 'Category not found' });
+        }
+
+        res.json({ success: true, message: 'Category updated successfully', category: updatedCategory });
+    } catch (error) {
+        console.error('Error updating category:', error);
+        res.status(500).json({ success: false, message: 'Error updating category' });
+    }
+};
+
+exports.deleteCategory = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const [deletedCategory] = await db
+            .delete(blogCategories)
+            .where(eq(blogCategories.id, parseInt(id)))
+            .returning();
+
+        if (!deletedCategory) {
+            return res.status(404).json({ success: false, message: 'Category not found' });
+        }
+
+        res.json({ success: true, message: 'Category deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting category:', error);
+        res.status(500).json({ success: false, message: 'Error deleting category' });
+    }
+};
+
+
+================================================================================
+ARCHIVO: admin_controllers/city.js
+================================================================================
+
+    var utils = require('../controllers/utils');
+    var Settings = require('mongoose').model('settings');
+    var Country = require('mongoose').model('country');
+    var City = require('mongoose').model('city');
+    var ZoneValue = require('mongoose').model('zone_value');
+    var moment = require('moment');
+    var CityZone = require('mongoose').model('city_zone');
+    var RedZoneArea = require('mongoose').model('red_zone_area');
+    var Airport = require('mongoose').model('airport');
+    var tj = require('togeojson');
+    var fs = require('fs');
+    var DOMParser = require('xmldom').DOMParser;
+    var array = [];
+    var excelbuilder = require('msexcel-builder');
+    var fs = require("fs");
+    var console = require('../controllers/console');
+    var mongoose = require('mongoose');
+    var Schema = mongoose.Types.ObjectId;
+    var City_to_City = require('mongoose').model('city_to_city');
+    var Airport_to_City = require('mongoose').model('airport_to_city');
+
+    exports.all_city = function (req, res) {
+
+        var query = {};
+        query['cityLatLong'] = {$ne: [0, 0]};
+        if (typeof req.session.userid != 'undefined') {
+            City.count(query).then((city_counts) => { 
+                var url = "https://maps.googleapis.com/maps/api/js?key=" + setting_detail.web_app_google_key + "&libraries=places"
+                if (city_counts != 0) {
+                    City.find(query).then((cities) => { 
+                        res.render('all_city_list', {detail: cities, map_url: url});
+                    });
+                } else {
+
+                    res.render('all_city_list', {detail: array, map_url: url});
+                }
+            });
+        } else {
+            res.redirect('/admin');
+        }
+    };
+
+    exports.fetch_all_city = function (req, res) {
+        var query = {};
+        query['cityLatLong'] = {$ne: [0, 0]};
+        if (typeof req.session.userid != 'undefined') {
+            City.count(query).then((city_count) => { 
+                if (city_count != 0) {
+                    City.find(query).then((cities) => { 
+                        res.json(cities);
+                    });
+                } else {
+                    res.json('');
+                }
+            });
+        } else {
+            res.redirect('/admin');
+        }
+    };
+
+    exports.city = function (req, res) {
+        if (typeof req.session.userid != 'undefined') {
+            var j = 1;
+            var array = [];
+            if (req.body.page == undefined)
+            {
+                page = 0;
+                next = 1;
+                pre = 0;
+            } else
+            {
+                page = req.body.page;
+                next = parseInt(req.body.page) + 1;
+                pre = req.body.page - 1;
+            }
+
+            if (req.body.search_item == undefined)
+            {
+                search_item = 'cityname';
+                search_value = '';
+                sort_order = 1;
+                sort_field = 'unique_id';
+                filter_start_date = '';
+                filter_end_date = '';
+
+            } else
+            {
+                var item = req.body.search_item;
+                var value = req.body.search_value;
+                value = value.replace(/^\s+|\s+$/g, '');
+                value = value.replace(/ +(?= )/g, '');
+                value = new RegExp(value, 'i');
+
+                var field = req.body.sort_item[0];
+                var order = req.body.sort_item[1];
+
+                sort_order = req.body.sort_item[1];
+                sort_field = req.body.sort_item[0];
+                search_item = req.body.search_item
+                search_value = req.body.search_value;
+                filter_start_date = req.body.start_date;
+                filter_end_date = req.body.end_date;
+
+            }
+            if (req.body.start_date == '' || req.body.end_date == '') {
+                if (req.body.start_date == '' && req.body.end_date == '') {
+                    var date = new Date(Date.now());
+                    date = date.setHours(0, 0, 0, 0);
+                    start_date = new Date(0);
+                    end_date = new Date(Date.now());
+                } else if (req.body.start_date == '') {
+                    start_date = new Date(0);
+                    var end_date = req.body.end_date;
+                    end_date = new Date(end_date);
+                    end_date = end_date.setHours(23, 59, 59, 999);
+                    end_date = new Date(end_date);
+                } else {
+                    var start_date = req.body.start_date;
+                    start_date = new Date(start_date);
+                    start_date = start_date.setHours(0, 0, 0, 0);
+                    start_date = new Date(start_date);
+                    end_date = new Date(Date.now());
+                }
+            } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            } else {
+                var start_date = req.body.start_date;
+                var end_date = req.body.end_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            }
+
+            var number_of_rec = 10;
+
+            var lookup = {
+                $lookup:
+                {
+                    from: "countries",
+                    localField: "countryid",
+                    foreignField: "_id",
+                    as: "country_detail"
+                }
+            };
+            var unwind = {$unwind: "$country_detail"};
+            value = search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+
+
+            var search = {"$match": {}};
+            if(search_item == 'cityname'){
+                var query1 = {};
+                var query2 = {};
+                query1[search_item] = {$regex: new RegExp(value, 'i')};
+                query2['full_cityname'] = {$regex: new RegExp(value, 'i')};
+                search = {"$match": {$or: [query1, query2]}};
+            } else {
+                search["$match"][search_item] = {$regex: new RegExp(value, 'i')}
+            }
+
+            var filter = {"$match": {}};
+            filter["$match"]['created_at'] = {$gte: start_date, $lt: end_date};
+
+            var sort = {"$sort": {}};
+            sort["$sort"][sort_field] = parseInt(sort_order);
+
+            var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+
+            var skip = {};
+            skip["$skip"] = page * number_of_rec;
+
+            var limit = {};
+            limit["$limit"] = number_of_rec;
+
+            City.aggregate([lookup, unwind, search, filter, count]).then((array) => {
+                if (!array || array.length == 0)
+                {
+                    array = [];
+                    res.render('city', {detail: array, 'current_page': 1, 'pages': 0, 'next': 1, 'pre': 0, moment: moment});
+                    delete message;
+                } else
+                {
+                    var pages = Math.ceil(array[0].total / number_of_rec);
+                    City.aggregate([lookup, unwind, search, filter, sort, skip, limit]).then((array) => {
+
+                        res.render('city', {detail: array, 'current_page': page, 'pages': pages, 'next': next, 'pre': pre, moment: moment});
+                        delete message;
+                    });
+                }
+            });
+        } else {
+            res.redirect('/admin');
+        }
+    };
+
+    exports.genetare_city_excel = function (req, res) {
+        if (typeof req.session.userid != 'undefined') {
+            var j = 1;
+            var array = [];
+            if (req.body.page == undefined)
+            {
+                page = 0;
+                next = 1;
+                pre = 0;
+            } else
+            {
+                page = req.body.page;
+                next = parseInt(req.body.page) + 1;
+                pre = req.body.page - 1;
+            }
+
+            if (req.body.search_item == undefined)
+            {
+                search_item = 'cityname';
+                search_value = '';
+                sort_order = 1;
+                sort_field = 'unique_id';
+                filter_start_date = '';
+                filter_end_date = '';
+
+            } else
+            {
+                var item = req.body.search_item;
+                var value = req.body.search_value;
+                value = value.replace(/^\s+|\s+$/g, '');
+                value = value.replace(/ +(?= )/g, '');
+                value = new RegExp(value, 'i');
+
+                var field = req.body.sort_item[0];
+                var order = req.body.sort_item[1];
+
+                sort_order = req.body.sort_item[1];
+                sort_field = req.body.sort_item[0];
+                search_item = req.body.search_item
+                search_value = req.body.search_value;
+                filter_start_date = req.body.start_date;
+                filter_end_date = req.body.end_date;
+
+            }
+            if (req.body.start_date == '' || req.body.end_date == '') {
+                if (req.body.start_date == '' && req.body.end_date == '') {
+                    var date = new Date(Date.now());
+                    date = date.setHours(0, 0, 0, 0);
+                    start_date = new Date(0);
+                    end_date = new Date(Date.now());
+                } else if (req.body.start_date == '') {
+                    start_date = new Date(0);
+                    var end_date = req.body.end_date;
+                    end_date = new Date(end_date);
+                    end_date = end_date.setHours(23, 59, 59, 999);
+                    end_date = new Date(end_date);
+                } else {
+                    var start_date = req.body.start_date;
+                    start_date = new Date(start_date);
+                    start_date = start_date.setHours(0, 0, 0, 0);
+                    start_date = new Date(start_date);
+                    end_date = new Date(Date.now());
+                }
+            } else if (req.body.start_date == undefined || req.body.end_date == undefined) {
+                start_date = new Date(0);
+                end_date = new Date(Date.now());
+            } else {
+                var start_date = req.body.start_date;
+                var end_date = req.body.end_date;
+                start_date = new Date(start_date);
+                start_date = start_date.setHours(0, 0, 0, 0);
+                start_date = new Date(start_date);
+                end_date = new Date(end_date);
+                end_date = end_date.setHours(23, 59, 59, 999);
+                end_date = new Date(end_date);
+            }
+
+            var number_of_rec = 10;
+
+            var lookup = {
+                $lookup:
+                {
+                    from: "countries",
+                    localField: "countryid",
+                    foreignField: "_id",
+                    as: "country_detail"
+                }
+            };
+            var unwind = {$unwind: "$country_detail"};
+            value = search_value;
+            value = value.replace(/^\s+|\s+$/g, '');
+            value = value.replace(/ +(?= )/g, '');
+
+
+            var search = {"$match": {}};
+            search["$match"][search_item] = {$regex: new RegExp(value, 'i')}
+
+            var filter = {"$match": {}};
+            filter["$match"]['created_at'] = {$gte: start_date, $lt: end_date};
+
+            var sort = {"$sort": {}};
+            sort["$sort"][sort_field] = parseInt(sort_order);
+
+            var count = {$group: {_id: null, total: {$sum: 1}, data: {$push: '$data'}}};
+
+            var skip = {};
+            skip["$skip"] = page * number_of_rec;
+
+            var limit = {};
+            limit["$limit"] = number_of_rec;
+
+            City.aggregate([lookup, unwind, search, filter, sort]).then((array) => {
+
+                var date = new Date()
+                var time = date.getTime()
+                var workbook = excelbuilder.createWorkbook('./data/xlsheet', time + '_city.xlsx');
+
+                var sheet1 = workbook.createSheet('sheet1', 6, array.length + 1);
+
+                sheet1.set(1, 1, config_json.title_country);
+                sheet1.set(2, 1, config_json.title_city);
+                sheet1.set(3, 1, config_json.title_city_code);
+                sheet1.set(4, 1, config_json.title_bussiness);
+
+
+                array.forEach(function (data, index) {
+
+                    sheet1.set(1, index + 2, data.country_detail.countryname);
+                    sheet1.set(2, index + 2, data.cityname);
+                    sheet1.set(3, index + 2, data.citycode);
+                    if (data.isBusiness == 1) {
+                        sheet1.set(4, index + 2, config_json.title_on);
+                    } else {
+                        sheet1.set(4, index + 2, config_json.title_off);
+                    }
+
+
+                    if (index == array.length - 1) {
+                        workbook.save(function (err) {
+                            if (err)
+                            {
+                                workbook.cancel();
+                            } else {
+                                var url = req.protocol + '://' + req.get('host') + "/xlsheet/" + time + "_city.xlsx"
+                                res.json(url);
+                                setTimeout(function () {
+                                    fs.unlink('data/xlsheet/' + time + '_city.xlsx', function (err, file) {
+                                    });
+                                }, 10000)
+                            }
+                        });
+                    }
+
+                })
+
+            });
+        } else {
+            res.redirect('/admin');
+        }
+    };
+
+    exports.updatezonevalueajax = function (req, res) {
+        var id = req.body.id;
+        ZoneValue.findOne({_id: id}).then((zone_value) => {
+            zone_value.amount = req.body.amount;
+            zone_value.save();
+            res.json({success: true});
+        }, (err) => {
+            utils.error_response(err, res)
+        });
+    }
+    exports.deletezonevalueajax = function (req, res) {
+        var id = req.body.id;
+        ZoneValue.remove({_id: id}).then((success) => {
+            if (success.result.ok) {
+                res.json({success: true});
+            } else {
+                res.json({success: false});
+            }
+        });
+    }
+    exports.zonevalueajax = function (req, res) {
+        var zone1 = req.body.zone1;
+        var zone2 = req.body.zone2;
+        var amount = req.body.amount;
+
+        ZoneValue.findOne({service_type_id: req.body.id, $or: [{from: zone1, to: zone2}, {from: zone2, to: zone1}]}).then((zone) => {
+            if (zone)
+            {
+                res.json({success: false, message: admin_messages.error_zone_already_added});
+            } else
+            {
+                var zone_value = ZoneValue({
+                    cityid: req.body.cityid,
+                    service_type_id: req.body.id,
+                    from: zone1,
+                    to: zone2,
+                    amount: amount
+                });
+                zone_value.save().then((zone) => {
+                    res.json({success: true, zone_value: zone_value});
+                }, (err) => {
+                    utils.error_response(err, res)
+                });
+            }
+        });
+
+    }
+    exports.add_city_form = function (req, res) {
+
+        if (typeof req.session.userid != "undefined") {
+
+            var utils = require('../controllers/utils');
+            var types = utils.PAYMENT_TYPES();
+            Country.find({}).then((country) => { 
+
+                var url = "https://maps.googleapis.com/maps/api/js?key=" + setting_detail.web_app_google_key + "&libraries=places,drawing"
+                res.render('add_city_form', {country_data: country, payment_gateway: types, map_url: url});
+
+            });
+        } else {
+            res.redirect('/admin');
+        }
+    };
+
+    exports.update_city_zone = function (req, res) {
+        if (typeof req.session.userid != 'undefined') {
+         
+            City.findOne({_id: req.body.city_id}, function(error, city){
+                var index = 0;
+                if(req.body.deleted_zone && req.body.deleted_zone.length>0){
+                    req.body.deleted_zone.forEach(function(zone_data){
+                        CityZone.findOneAndRemove({_id: zone_data}, function(error, zone){
+                            ZoneValue.remove({$or: [{from: zone_data},{to: zone_data}]}, function(error, removed_zone_value){
+
+                            })
+                        })
+                    })
+                }
+
+                if(req.body.zone_array && req.body.zone_array.length>0){
+                    req.body.zone_array.forEach(function(zone_data){
+                        if(zone_data._id){
+                            CityZone.findOneAndUpdate({_id: zone_data._id}, zone_data, function(error, city_zone){
+                                index++;
+                                if(index==req.body.zone_array.length){
+                                    res.json({success: true});

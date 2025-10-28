@@ -1,0 +1,922 @@
+    },
+    created_by: {
+        type: Schema.Types.ObjectId,
+        ref: 'Admin',
+        required: true
+    },
+    department: {
+        type: String,
+        enum: ['development', 'support', 'operations', 'marketing', 'finance', 'general'],
+        default: 'general'
+    },
+    due_date: {
+        type: Date
+    },
+    estimated_hours: {
+        type: Number,
+        min: 0
+    },
+    actual_hours: {
+        type: Number,
+        min: 0
+    },
+    tags: [{
+        type: String,
+        trim: true
+    }],
+    related_tickets: [{
+        type: Schema.Types.ObjectId,
+        ref: 'SupportTicket'
+    }],
+    related_trips: [{
+        type: Schema.Types.ObjectId,
+        ref: 'Trip'
+    }],
+    attachments: [{
+        filename: String,
+        url: String,
+        uploaded_at: { type: Date, default: Date.now }
+    }],
+    comments: [{
+        user: {
+            type: Schema.Types.ObjectId,
+            ref: 'Admin'
+        },
+        comment: String,
+        created_at: { type: Date, default: Date.now }
+    }],
+    completed_at: {
+        type: Date
+    },
+    cancelled_at: {
+        type: Date
+    },
+    cancellation_reason: {
+        type: String
+    }
+}, {
+    timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
+});
+
+// Indexes
+taskSchema.index({ status: 1, priority: -1 });
+taskSchema.index({ assigned_to: 1, status: 1 });
+taskSchema.index({ created_by: 1 });
+taskSchema.index({ due_date: 1 });
+taskSchema.index({ department: 1 });
+taskSchema.index({ task_type: 1 });
+
+// Virtual for overdue status
+taskSchema.virtual('is_overdue').get(function() {
+    if (!this.due_date || this.status === 'completed' || this.status === 'cancelled') {
+        return false;
+    }
+    return new Date() > this.due_date;
+});
+
+// Methods
+taskSchema.methods.assignTo = function(adminId) {
+    this.assigned_to = adminId;
+    return this.save();
+};
+
+taskSchema.methods.updateStatus = function(newStatus) {
+    const previousStatus = this.status;
+    this.status = newStatus;
+    
+    if (newStatus === 'completed') {
+        this.completed_at = new Date();
+    } else if (newStatus === 'cancelled') {
+        this.cancelled_at = new Date();
+    }
+    
+    return this.save();
+};
+
+taskSchema.methods.addComment = function(userId, comment) {
+    this.comments.push({
+        user: userId,
+        comment: comment
+    });
+    return this.save();
+};
+
+// Statics
+taskSchema.statics.getOverdueTasks = function() {
+    return this.find({
+        status: { $nin: ['completed', 'cancelled'] },
+        due_date: { $lt: new Date() }
+    }).populate('assigned_to created_by');
+};
+
+taskSchema.statics.getTasksByAssignee = function(adminId) {
+    return this.find({
+        assigned_to: adminId,
+        status: { $ne: 'completed' }
+    }).sort({ priority: -1, due_date: 1 });
+};
+
+taskSchema.statics.getTaskStats = function() {
+    return this.aggregate([
+        {
+            $group: {
+                _id: '$status',
+                count: { $sum: 1 }
+            }
+        }
+    ]);
+};
+
+module.exports = mongoose.model('Task', taskSchema);
+
+
+================================================================================
+ARCHIVO: models/transfer_history.js
+================================================================================
+
+var mongoose = require('mongoose');
+var mongoosePaginate = require('mongoose-paginate-v2');
+var Schema = mongoose.Schema;
+var mongoosePages = require('mongoose-pages');
+// mongoose-sequence se inicializa globalmente en config/mongoose.js
+
+var transfer_history = new Schema({
+    unique_id: Number,
+    user_type: Number,
+    user_id: {type: Schema.Types.ObjectId},
+    country_id: {type: Schema.Types.ObjectId},
+    amount: {type: Number, default: 0},
+    currency_code: {type: String, default: ""},
+    transfer_status: {type: Number , default: 0},
+    transfered_by: {type: Number , default: 0},
+    error: {type: Object},
+    transfer_id: {type: String, default: ''},
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    }
+
+}, {
+    strict: true,
+    timestamps: {
+        createdAt: 'created_at',
+        updatedAt: 'updated_at'
+    }
+
+});
+
+
+transfer_history.plugin(mongoosePaginate);
+// Aplicar autoincrement para unique_id usando mongoose-sequence
+if (typeof global.AutoIncrement !== 'undefined') {
+    transfer_history.plugin(global.AutoIncrement, { id: 'transfer_history_seq', inc_field: 'unique_id' });
+}
+mongoosePages.skip(transfer_history);
+module.exports = mongoose.model('transfer_history', transfer_history);
+
+
+
+================================================================================
+ARCHIVO: models/trip.js
+================================================================================
+
+var mongoose = require('mongoose');
+var Schema = mongoose.Schema;
+// mongoose-sequence se inicializa globalmente en config/mongoose.js
+
+var Trip = new Schema({
+    unique_id: Number,
+    invoice_number: {type: String, default: ""},
+    provider_language: [{type: Schema.Types.ObjectId}],
+    received_trip_from_gender: [{type: String}],
+    accessibility: [{type: String}],
+    service_type_id: {type: Schema.Types.ObjectId},
+    confirmed_provider: {type: Schema.Types.ObjectId},
+    current_provider: {type: Schema.Types.ObjectId},
+    current_providers: [{type: Schema.Types.ObjectId}],
+    providers_id_that_rejected_trip: [{type: Schema.Types.ObjectId}],
+    user_id: {type: Schema.Types.ObjectId},
+    provider_id: {type: Schema.Types.ObjectId},
+    trip_service_city_type_id: {type: Schema.Types.ObjectId},
+    is_trip_inside_zone_queue: {type: Boolean, default: false},
+    is_favourite_provider: {type: Boolean, default: false},
+    speed:{type: Number, default: 0},
+    bearing: {type: Number, default: 0},
+    trip_type: Number,
+    car_rental_id: {type: Schema.Types.ObjectId},
+    user_type: Number,
+    provider_type: Number,
+    user_type_id: {type: Schema.Types.ObjectId},
+    provider_type_id: {type: Schema.Types.ObjectId},
+    payment_id: Number,
+    room_number: {type: String, default: ""},
+    floor: {type: Number, default: 0},
+    provider_first_name: {type: String, default: ""},
+    provider_last_name: {type: String, default: ""},
+    user_first_name: {type: String, default: ""},
+    user_last_name: {type: String, default: ""},
+    is_provider_accepted: {type: Number, default: 0},
+    is_provider_status: {type: Number, default: 0},
+    is_trip_end: {type: Number, default: 0},
+    is_trip_completed: {type: Number, default: 0},
+    is_trip_cancelled: {type: Number, default: 0},
+    is_trip_cancelled_by_user: {type: Number, default: 0},
+    trip_type_amount: {type: Number, default: 0},
+    is_trip_cancelled_by_provider: {type: Number, default: 0},
+    is_min_fare_used: {type: Number, default: 0},
+    is_user_rated: {type: Number, default: 0},
+    is_provider_rated: {type: Number, default: 0},
+
+    provider_to_user_estimated_distance: {type: Number},
+    provider_to_user_estimated_time: {type: Number},
+
+    is_user_invoice_show: {
+        type: Number,
+        default: 0
+    },
+    is_provider_invoice_show: {
+        type: Number,
+        default: 0
+    },
+    is_surge_hours: {type: Number, default: 0},
+    surge_multiplier: {type: Number, default: 0},
+    is_cancellation_fee: {type: Number,
+        default: 0
+    },
+    is_paid: {type: Number, default: 0},
+    is_pending_payments: {type: Number, default: 0},
+    wallet_payment: {type: Number, default: 0},
+    total_after_wallet_payment: {type: Number, default: 0},
+    remaining_payment: {type: Number,
+        default: 0
+    },
+    is_tip: {type: Boolean, default: false},
+    tip_amount: {type: Number,
+        default: 0
+    },
+    is_toll: {type: Boolean, default: false},
+    toll_amount: {type: Number,
+        default: 0
+    },
+    source_address: {type: String, default: ""},
+    destination_address: {type: String, default: ""},
+    sourceLocation: {
+        type: [Number],
+        index: '2d'
+    },
+    destinationLocation: {
+        type: [Number],
+        index1: '2d'
+    },
+    providerPreviousLocation: {
+        type: [Number],
+        index: '2d'
+    },
+    providerLocation: {
+        type: [Number],
+        index1: '2d'
+    },
+    find_nearest_provider_time: {type: Date},
+    server_start_time_for_schedule: {
+        type: Date,
+        default: Date.now
+    },
+    no_of_time_send_request: {type: Number, default: 0},
+    is_schedule_trip: {type: Boolean, default: false},
+        
+
+    complete_date_tag: {type: String, default: ""},
+    complete_date_in_city_timezone: {
+        type: Date
+    },
+
+    promo_id: {type: Schema.Types.ObjectId},
+    currency: {type: String, default: ""},
+    currencycode: {type: String, default: ""},
+    admin_currency: {type: String, default: ""},
+    admin_currencycode: {type: String, default: ""},
+    unit: {type: Number, default: 0},
+    timezone: {type: String, default: ""},
+    cancel_reason: {type: String, default: ""},
+    payment_error: {type: String, default: ""},
+    payment_error_message: {type: String, default: ""},
+    total_distance: {type: Number, default: 0},
+    total_time: {type: Number, default: 0},
+    total_waiting_time: {type: Number, default: 0},
+    base_distance_cost: {type: Number, default: 0},
+
+    // Start 6 March //
+    city_id: {type: Schema.Types.ObjectId},
+    country_id: {type: Schema.Types.ObjectId},
+    is_fixed_fare: {type: Boolean, default: false},
+    fixed_price: {type: Number, default: 0},
+    is_provider_earning_set_in_wallet: {type: Boolean, default: false},
+    is_transfered: {type: Boolean, default: false},
+    provider_have_cash: {type: Number, default: 0},
+    pay_to_provider: {type: Number, default: 0},
+    provider_income_set_in_wallet: {type: Number, default: 0},
+    payment_transaction: {type: Array, default: []},
+
+    refund_amount: {type: Number, default: 0},
+    is_amount_refund: {type: Boolean, default: false},
+
+    // End 6 March //
+    distance_cost: {type: Number,
+        default: 0
+    },
+    time_cost: {type: Number,
+        default: 0
+    },
+    waiting_time_cost: {type: Number,
+        default: 0
+    },
+    total_service_fees: {type: Number,
+        default: 0
+    },
+    tax_fee: {type: Number,
+        default: 0
+    },
+
+    user_miscellaneous_fee: {type: Number,
+        default: 0
+    },
+    provider_miscellaneous_fee: {type: Number,
+        default: 0
+    },
+    user_tax_fee: {type: Number,
+        default: 0
+    },
+    provider_tax_fee: {type: Number,
+        default: 0
+    },
+
+    total_after_tax_fees: {type: Number,
+        default: 0
+    },
+    surge_fee: {type: Number,
+        default: 0
+    },
+    total_after_surge_fees: {type: Number,
+        default: 0
+    },
+    promo_payment: {type: Number,
+        default: 0
+    },
+    total_after_promo_payment: {type: Number,
+        default: 0
+    },
+    referral_payment: {type: Number,
+        default: 0
+    },
+
+    total_after_referral_payment: {type: Number,
+        default: 0
+    },
+    total: {type: Number,
+        default: 0
+    },
+    payment_mode: Number,
+    cash_payment: {type: Number,
+        default: 0
+    },
+    card_payment: {type: Number,
+        default: 0
+    },
+    current_rate: Number,
+    wallet_current_rate: Number,
+    provider_service_fees: {type: Number,
+        default: 0
+    },
+    total_in_admin_currency: {type: Number,
+        default: 0
+    },
+    service_total_in_admin_currency: {type: Number,
+        default: 0
+    },
+    provider_service_fees_in_admin_currency: {type: Number,
+        default: 0
+    },
+    promo_referral_amount: {type: Number,
+        default: 0
+    },
+    user_create_time: {
+        type: Date,
+        default: Date.now
+    },
+    schedule_start_time: {
+        type: Date,
+        default: Date.now
+    },
+    accepted_time: {
+        type: Date,
+        default: Date.now
+    },
+    provider_arrived_time: {
+        type: Date,
+        default: Date.now
+    },
+    provider_trip_start_time: {
+        type: Date,
+        default: Date.now
+    },
+    provider_trip_end_time: {
+        type: Date,
+        default: Date.now
+    },
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date
+    }
+},{
+//   usePushEach: true 
+// }, {
+    strict: true,
+    timestamps: {
+        createdAt: 'created_at',
+        updatedAt: 'updated_at'
+    }
+});
+
+///for find
+Trip.index({user_id: 1, is_trip_cancelled: 1, is_trip_completed: 1}, {background: true});
+Trip.index({user_id: 1, is_pending_payments: 1}, {background: true});
+Trip.index({is_provider_status: 1, is_trip_cancelled: 1}, {background: true});
+Trip.index({is_provider_status: 1, current_provider: 1}, {background: true});
+Trip.index({is_provider_status: 1, current_provider: 1}, {background: true});
+Trip.index({confirmed_provider: 1, is_trip_cancelled_by_provider: 1, provider_trip_end_time: 1}, {background: true});
+Trip.index({service_type_id: 1, is_trip_completed: 1, created_at: 1}, {background: true});
+Trip.index({user_id: 1, is_trip_cancelled: 1, is_trip_cancelled_by_provider: 1, is_user_invoice_show: 1}, {background: true});
+
+
+/////for aggregate
+Trip.index({country_id: 1, city_id: 1, is_trip_completed: 1, is_trip_cancelled_by_user: 1, provider_type: 1}, {background: true});
+Trip.index({provider_type_id: 1, complete_date_in_city_timezone: 1, is_trip_completed: 1, is_trip_cancelled_by_user: 1}, {background: true});
+Trip.index({is_schedule_trip: 1, is_trip_cancelled: 1, is_trip_completed: 1, is_trip_end: 1, current_provider: 1, user_type_id: 1}, {background: true});
+Trip.index({user_type_id: 1, is_trip_cancelled: 1, is_trip_completed: 1, is_provider_accepted: 1, is_provider_status: 1}, {background: true});
+Trip.index({provider_id: 1, provider_trip_end_time: 1, is_trip_completed: 1, is_trip_cancelled: 1, is_trip_cancelled_by_provider: 1});
+Trip.index({provider_type_id: 1, created_at: 1});
+Trip.index({promo_id: 1});
+Trip.index({confirmed_provider: 1, is_trip_completed: 1, provider_trip_end_time: 1});
+Trip.index({payment_mode: 1, is_trip_completed: 1, is_trip_cancelled: 1, created_at: 1});
+Trip.index({is_trip_cancelled_by_user: 1, is_trip_completed: 1, is_trip_cancelled: 1, user_id: 1, provider_trip_end_time: 1});
+Trip.index({confirmed_provider: 1, is_trip_completed: 1, is_transfered: 1, is_provider_earning_set_in_wallet: 1});
+Trip.index({provider_type_id: 1, is_trip_completed: 1, is_transfered: 1, is_provider_earning_set_in_wallet: 1});
+
+
+// Aplicar autoincrement para unique_id usando mongoose-sequence
+if (typeof global.AutoIncrement !== 'undefined') {
+    Trip.plugin(global.AutoIncrement, { id: 'trip_seq', inc_field: 'unique_id' });
+}
+var Trip = mongoose.model('trip', Trip);
+module.exports = Trip;
+
+
+================================================================================
+ARCHIVO: models/trip_location.js
+================================================================================
+
+var mongoose = require('mongoose');
+var Schema = mongoose.Schema;
+
+var trip_locationschema = new Schema({
+    tripID: {type: Schema.Types.ObjectId},
+    trip_unique_id: Number,
+    providerStartTime: {
+        type: Date,
+        default: Date.now
+    },
+    providerStartLocation: {
+        type: [Number],
+        index: '2d'
+    },
+    startTripTime: {
+        type: Date,
+        default: Date.now
+    },
+    startTripLocation: {
+        type: [Number],
+        index: '2d'
+    },
+    endTripTime: {
+        type: Date,
+        default: Date.now
+    },
+    endTripLocation: {
+        type: [Number],
+        index: '2d'
+    },
+    providerStartToStartTripLocations: {type: Array, "default": []},
+    startTripToEndTripLocations: {type: Array, "default": []},
+    actual_startTripToEndTripLocations: {type: Array, "default": []},
+    googlePathStartLocationToPickUpLocation: {type: String, default: ""},
+    googlePickUpLocationToDestinationLocation: {type: String, default: ""},
+
+    index_for_that_covered_path_in_google: {type: Number, default: 0},
+    google_total_distance: {type: Number, default: 0},
+    google_start_trip_to_end_trip_locations: {type: Array, "default": []},
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    }
+}, {
+  usePushEach: true 
+},{
+    strict: true,
+    timestamps: {
+        createdAt: 'created_at',
+        updatedAt: 'updated_at'
+    }
+});
+
+trip_locationschema.index({tripID: 1}, {background: true});
+module.exports = mongoose.model('trip_location', trip_locationschema);
+
+
+
+
+================================================================================
+ARCHIVO: models/trip_service.js
+================================================================================
+
+var mongoose = require('mongoose');
+var Schema = mongoose.Schema;
+var rsSchema = new Schema({
+
+    trip_id: { type: Schema.Types.ObjectId},
+    service_type_id: { type: Schema.Types.ObjectId},
+    city_id: { type: Schema.Types.ObjectId},
+    service_type_name:{type: String, default: ""},
+    min_fare: {type: Number, default: 0},
+    provider_profit: {type: Number, default: 0},
+
+    typename: {type: String, default: ''},
+    is_car_rental_business: {type: Number, default: 0},
+    car_rental_ids: [{type: Schema.Types.ObjectId, default: [] }],
+    base_price_distance: {type: Number, default: 0},
+    base_price_time: {type: Number, default: 0},
+    base_price: {type: Number, default: 0},
+    price_per_unit_distance: {type: Number, default: 0},    
+    price_for_total_time: {type: Number, default: 0},
+
+    price_for_waiting_time: {type: Number, default: 0},
+    waiting_time_start_after_minute: {type: Number, default: 0},
+    surge_multiplier: {type: Number, default: 0},
+    surge_start_hour: {type: Number, default: 0},
+    surge_end_hour: {type: Number, default: 0},
+    is_surge_hours: {type: Number, default: 0},
+
+    user_miscellaneous_fee:{
+        type: Number,
+        default: 0
+    },
+    provider_miscellaneous_fee:{
+        type: Number,
+        default: 0
+    },
+    user_tax:{
+        type: Number,
+        default: 0
+    },
+    provider_tax:{
+        type: Number,
+        default: 0
+    },
+
+    tax: {type: Number, default: 0},
+    max_space: {type: Number, default: 0},
+    cancellation_fee: {type: Number, default: 0},
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    }
+});
+rsSchema.index({city_id: 1, service_type_id: 1}, {background: true});
+
+var Trip_Service = mongoose.model('trip_service', rsSchema);
+
+module.exports = Trip_Service;
+
+
+
+================================================================================
+ARCHIVO: models/type.js
+================================================================================
+
+var mongoose = require('mongoose'),
+    Schema = mongoose.Schema;
+
+
+var typeSchema = new Schema({
+    typename: {type: String, default: ""},
+    description: {type: String, default: ""},
+    type_image_url: {type: String, default: ""},
+    map_pin_image_url:{type: String, default: ""},
+    service_type: Number,
+    priority: { type: Number, default: 0 },
+    is_business:{
+        type: Number,
+        default: 1
+    },
+    is_default_selected: {type: Boolean, default: false},
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    }
+
+});
+typeSchema.index({typename: 1}, {background: true});
+
+var Type = mongoose.model('type', typeSchema);
+module.exports = Type;
+
+
+
+================================================================================
+ARCHIVO: models/user.js
+================================================================================
+
+var mongoose = require('mongoose');
+var mongoosePaginate = require('mongoose-paginate-v2');
+var Schema = mongoose.Schema;
+var mongoosePages = require('mongoose-pages');
+// mongoose-sequence se inicializa globalmente en config/mongoose.js
+/// set up a mongoose model and pass it using module.exports
+
+var user = new Schema({
+    unique_id: Number,
+    user_type: Number,
+    user_type_id: {type: Schema.Types.ObjectId, default: null},
+    first_name: {type: String, default: ""},
+    last_name: {type: String, default: ""},
+    email: {type: String, default: ""},
+    country_phone_code: {type: String, default: ""},
+    phone: {type: String, default: ""},
+    gender: {type: String, default: ""},
+    token: {type: String, default: ""},
+    password: {type: String, default: ""},
+    picture: {type: String, default: ""},
+    device_token: {type: String, default: ""},
+    device_type: {type: String, default: ""},
+    corporate_ids: {type: Array, default: []},
+    bio: {type: String, default: ""},
+    favourite_providers: [{type: Schema.Types.ObjectId}],
+    address: {type: String, default: ""},
+    zipcode: {type: String, default: ""},
+    social_unique_id: {type: String, default: ""},
+    social_ids: [{type: String, default: ""}],
+    login_by: {type: String, default: ""},
+    device_timezone: {type: String, default: ""},
+    city: {type: String, default: ""},
+    is_document_uploaded: {type: Number, default: 1},
+    referred_by: {type: Schema.Types.ObjectId, default: null},
+    is_referral: {type: Number, default: 0},
+    country: {type: String, default: ""},
+    total_referrals: {type: Number, default: 0},
+    refferal_credit: {type: Number, default: 0},
+    wallet: {type: Number, default: 0},
+    wallet_currency_code: {type: String, default: ""},
+    is_use_wallet: {type: Number, default: 0},
+    current_trip_id: {type: Schema.Types.ObjectId, default: null},
+    is_approved: {type: Number, default: 1},
+    promo_count: {type: Number, default: 0},
+    home_address: {type: String, default: ""},
+    work_address: {type: String, default: ""},
+    home_location: {
+        type: [Number],
+        index1: '2d'
+    },
+    work_location: {
+        type: [Number],
+        index1: '2d'
+    },
+    total_request: {type: Number, default: 0},
+    completed_request: {type: Number, default: 0},
+    img: {data: Buffer, contentType: String},
+    cancelled_request: {type: Number, default: 0},
+    app_version: {type: String, default: ""},
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    },
+    referral_code: {type: String, default: ""},
+    rate: {type: Number, default: 0},
+    rate_count: {type: Number, default: 0}
+
+}, {
+  usePushEach: true 
+}, {
+    strict: true,
+    timestamps: {
+        createdAt: 'created_at',
+        updatedAt: 'updated_at'
+    }
+})
+
+user.index({country: 1, is_approved: 1}, {background: true});
+user.index({phone: 1, is_approved: 1}, {background: true});
+user.index({email: 1, is_approved: 1}, {background: true});
+user.index({social_unique_id: 1}, {background: true});
+user.index({updated_at: 1}, {background: true});
+user.index({referral_code: 1}, {background: true});
+
+user.index({device_type: 1, unique_id: 1, device_token: 1}, {background: true});
+user.index({referred_by: 1}, {background: true});
+
+
+user.plugin(mongoosePaginate);
+// Aplicar autoincrement para unique_id usando mongoose-sequence
+if (typeof global.AutoIncrement !== 'undefined') {
+    user.plugin(global.AutoIncrement, { id: 'user_seq', inc_field: 'unique_id' });
+}
+mongoosePages.skip(user);
+
+module.exports = mongoose.model('user', user);
+
+================================================================================
+ARCHIVO: models/user_document.js
+================================================================================
+
+var mongoose = require('mongoose'),
+        Schema = mongoose.Schema;
+
+
+var userdocumentSchema = new Schema({
+    document_id: {type: Schema.Types.ObjectId},
+    name: {type: String, default: ""},
+    user_id: {type: Schema.Types.ObjectId},
+    option: { type : Number, default:0},
+    document_picture: { type : String, default:""},
+    is_uploaded: { type : Number, default:0},
+    unique_code: { type : String, default:""},
+    expired_date: {
+        type: Date,
+        default: Date.now
+    },
+    is_unique_code: {type: Boolean, default: false},
+    is_expired_date: {type: Boolean, default: false},
+    is_document_expired: {type: Boolean, default: false},
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    }
+
+});
+userdocumentSchema.index({user_id: 1, option: 1, is_uploaded: 1}, {background: true});
+
+var User_Document = mongoose.model('user_document', userdocumentSchema);
+
+module.exports = User_Document;
+
+
+
+================================================================================
+ARCHIVO: models/user_promo_used.js
+================================================================================
+
+var mongoose = require('mongoose'),
+    Schema = mongoose.Schema;
+
+
+var user_promo_useSchema = new Schema({
+    promo_id: { type: Schema.Types.ObjectId},
+    promocode: {type: String, default: ""},
+    user_id: { type: Schema.Types.ObjectId},
+    promo_type:Number,
+    promo_value:{type: Number, default: 0},
+    trip_id:{ type: Schema.Types.ObjectId},
+    user_used_amount:{type: Number, default: 0},
+    user_used_amount_in_admin_currency:Number,
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    }
+
+});
+user_promo_useSchema.index({user_id: 1, promo_id: 1}, {background: true});
+user_promo_useSchema.index({trip_id: 1}, {background: true});
+
+var User_promo_use = mongoose.model('user_promo_used', user_promo_useSchema);
+
+module.exports = User_promo_use;
+
+
+
+================================================================================
+ARCHIVO: models/wallet_history.js
+================================================================================
+
+var mongoose = require('mongoose');
+var mongoosePaginate = require('mongoose-paginate-v2');
+var Schema = mongoose.Schema;
+var mongoosePages = require('mongoose-pages');
+// mongoose-sequence se inicializa globalmente en config/mongoose.js
+
+var wallet_history = new Schema({
+    unique_id: Number,
+    user_type: Number,
+    user_unique_id: Number,
+    user_id: {type: Schema.Types.ObjectId},
+    country_id: {type: Schema.Types.ObjectId},
+    from_amount: {type: Number, default: 0},
+    from_currency_code: {type: String, default: ""},
+    to_currency_code: {type: String, default: ""},
+    current_rate: {type: Number, default: 1},
+    wallet_status: {type: Number, default: 0},
+    wallet_comment_id: {type: Number, default: 1},
+    wallet_description: {type: String, default: ""},
+
+    wallet_amount: {type: Number, default: 0},
+    added_wallet: {type: Number, default: 0},
+    total_wallet_amount: {type: Number, default: 0},
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    }
+
+}, {
+    strict: true,
+    timestamps: {
+        createdAt: 'created_at',
+        updatedAt: 'updated_at'
+    }
+
+});
+
+wallet_history.index({user_type: 1, created_at: 1}, {background: true});
+
+
+wallet_history.plugin(mongoosePaginate);
+// Aplicar autoincrement para unique_id usando mongoose-sequence
+if (typeof global.AutoIncrement !== 'undefined') {
+    wallet_history.plugin(global.AutoIncrement, { id: 'wallet_history_seq', inc_field: 'unique_id' });
+}
+mongoosePages.skip(wallet_history);
+module.exports = mongoose.model('wallet_history', wallet_history);
+
+
+
+================================================================================
+ARCHIVO: models/zonevalue.js
+================================================================================
+
+var mongoose = require('mongoose'),
+    Schema = mongoose.Schema;
+
+var zonevalueSchema = new Schema({
+    cityid: { type: Schema.Types.ObjectId },
+    service_type_id: { type: Schema.Types.ObjectId },
+    from: { type: Schema.Types.ObjectId },
+    to: { type: Schema.Types.ObjectId },
+    amount: {type: Number, default: 0}, 
+    created_at: {
+        type: Date,
+        default: Date.now
+    },
+    updated_at: {
+        type: Date,
+        default: Date.now
+    }
+
+});
+zonevalueSchema.index({from: 1, to: 1}, {background: true});
+
+var ZoneValue = mongoose.model('zone_value', zonevalueSchema);
+module.exports = ZoneValue;
+
+
+

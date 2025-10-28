@@ -1,0 +1,1817 @@
+================================================================================
+ARCHIVO: providers_list.html
+================================================================================
+
+<%-  include('header.html') %>
+
+<!-- PAGE CONTENT WRAPPER -->
+<div id="content">
+    <div class="page-content-wrap">
+        <% if(typeof message != 'undefined'){ %>
+        <div class="alert alert-success" role="alert">
+            <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+            <p align="center"> <strong><%= message %></strong></p>
+        </div>
+        <% } %>
+
+        <div class="alert alert-success" role="alert" id="promo_error" style="display:none">
+        <button type="button" id="close" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+        <p align="center" id="message"> <strong></strong></p>
+    </div>
+        <!-- START TIMELINE FILTER -->
+
+        <div class="col-md-12">
+            <div class="panel panel-default">
+                <div class="panel-body">
+                    <form class="form-horizontal" role="form" method="post" action="/<%= provider_page_type %>">
+                        <input type="hidden" name="provider_page_type" value="<%= provider_page_type %>" />
+                        <input type="hidden" name="page" id="page" value="1" />
+                        <div class="form-group">
+
+                            <div class="col-md-4">
+                                <div style="text-align: center;">
+                                    <label><%= config_json.title_sort %></label>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <span class="input-group-addon"><span class="glyphicon glyphicon-sort"></span></span>
+                                        <select class="form-control select" placeholder="Select to Sort" name="sort_item">
+                                            <option value='unique_id' id="unique_ids"><%= config_json.title_id %></option>
+                                            <option id="first_names" value='first_name'><%= config_json.title_name %></option>
+                                            <option value='created_at' id="created_ats"><%= config_json.title_registered_date %></option>
+                                            <option id="total_requests" value='total_request'><%= config_json.title_total_request %></option>
+                                            <option id="accepted_requests" value='accepted_request'><%= config_json.title_accepted_request %></option>
+                                            <option id="completed_requests" value='completed_request'><%= config_json.title_completed %></option>
+                                            <option id="cancelled_requests" value='cancelled_request'><%= config_json.title_cancelled_request %></option>
+                                            <option id="emails" value='email'><%= config_json.title_email %></option>
+                                            
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <span class="input-group-addon"><span class="glyphicon glyphicon-sort"></span></span>
+                                        <select class="form-control select" placeholder="Select to Sort" name="sort_item">
+                                            <% if(sort_order == "1") { %>
+                                            <option value="1" selected><%= config_json.sort_asc %></option>
+                                            <option value="-1"><%= config_json.sort_desc %></option>
+                                            <% } else{ %>
+                                            <option value="1" ><%= config_json.sort_asc %></option>
+                                            <option value="-1" selected><%= config_json.sort_desc %></option>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div style="text-align: center;">
+                                    <label><%= config_json.title_search %></label>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <span class="input-group-addon"><span class="glyphicon glyphicon-sort"></span></span>
+                                        <select class="form-control select" id="sel" placeholder="Select to Sort" name="search_item">
+                                            <% if(search_item == "first_name") { %>
+                                            <option value='unique_id'><%= config_json.title_id %></option>
+                                            <option value='first_name' selected><%= config_json.title_name %></option>
+                                            <option value='email'><%= config_json.title_email %></option>
+                                            <option value='city'><%= config_json.title_city %></option>
+                                            <% } else if(search_item == "email") { %>
+                                            <option value='unique_id'><%= config_json.title_id %></option>
+                                            <option value='first_name'><%= config_json.title_name %></option>
+                                            <option value='email' selected><%= config_json.title_email %></option>
+                                            <option value='city'><%= config_json.title_city %></option>
+                                            <% } else if(search_item == "unique_id") { %>
+                                            <option value='unique_id' selected><%= config_json.title_id %></option>
+                                            <option value='first_name'><%= config_json.title_name %></option>
+                                            <option value='email'><%= config_json.title_email %></option>
+                                            <option value='city'><%= config_json.title_city %></option>
+                                            <% } else{ %>
+                                            <option value='unique_id'><%= config_json.title_id %></option>
+                                            <option value='first_name' ><%= config_json.title_name %></option>
+                                            <option value='email' ><%= config_json.title_email %></option>
+                                            <option value='city' selected><%= config_json.title_city %></option>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="panel panel-default">
+                                        <div class="panel-body panel-body-search">
+                                            <div class="input-group">
+                                                <span class="input-group-addon"><span class="fa fa-search"></span></span>
+                                                <input type="text" class="form-control" value="<%= search_value %>" name="search_value" placeholder="Search..." />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div style="text-align: center;">
+                                    <label><%= config_json.title_date_filter %></label>
+                                </div>
+                                <div class="col-md-12">
+
+                                    <div class="btn-group">
+                                        <div class="input-group">
+                                            <input type="text" class="form-control datepicker" value="<%= filter_start_date %>" placeholder="Start Date" name="start_date"
+                                                   id="start_date" readonly/>
+                                            <span class="input-group-addon add-on">-</span>
+                                            <input type="text" class="form-control datepicker" value="<%= filter_end_date %>" placeholder="End Date" name="end_date"
+                                                   id="end_date" readonly/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-8">
+                            <div class="col-md-12">
+
+                                <ul class="pagination">
+
+
+                                    <%-  include('paginate.html') %>
+
+
+
+
+                                </ul>
+
+                            </div>
+                        </div>
+
+                        <div  class="form-group col-md-4" >
+                            <div class="col-md-6">
+                                <button type="submit" id="apply_filter" class="btn btn-primary" style="height: 35px; width: 100%;  "><span><%= config_json.button_apply %></span></button>
+                            </div>
+                            <div class="col-md-6">
+
+                                <!-- <button class="btn btn-danger pull-right" type="button" style="height: 35px; width: 100%;" onClick ="$('#customers2').tableExport({type: 'excel', escape: 'false', ignoreColumn: [5, 7]});"><i class="fa fa-bars"></i> <%= config_json.button_export_excel %></button> -->
+
+                                <button class="btn btn-danger pull-right" type="button" style="height: 35px; width: 100%;" onClick ="export_excel()"><i class="fa fa-download"></i><%= config_json.button_export_excel %></button>
+                            </div>
+                        </div>      
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+
+            <div class="panel panel-default">
+
+                <div class="table-responsive" style="padding-bottom: 175px;">
+                    <table class="table" id="customers2">
+                        <thead>
+                            <tr>
+                                <th><%= config_json.title_id %></th>
+                                <th><%= config_json.title_name %></th>
+                                <th><%= config_json.title_email %>
+                                </th>
+                                <th>
+                                    <%= config_json.title_phone %>
+                                </th>
+                                <th>
+                                    <%= config_json.title_total_request %>
+                                </th>
+                                <th>
+                                    <%= config_json.title_completed %>
+                                </th>
+                                <th>
+                                    <%= config_json.title_cancelled_request %>
+                                </th>
+                                <th>
+                                    <%= config_json.title_accepted_request %>
+                                </th>
+                                <th><%= config_json.title_city %></th>
+                                <th><%= config_json.title_profile %></th>
+                                <th><%= config_json.title_service_type %></th>
+                                <th>
+                                    <%= config_json.title_wallet %>
+                                </th>
+                                <th><%= config_json.title_app_version %></th>
+                                <th>
+                                    <%= config_json.title_registered_date %>
+                                </th>
+                                <th>
+                                    <%= config_json.button_action %>
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+
+
+
+                            <% a = 0 %>
+
+
+                            <% detail.forEach(function(data){ %>
+                           
+                            <tr class="demo">
+                                <td>
+                                    <%= data.unique_id %>
+                                </td>
+                                <td id="a">
+                                    <%= data.first_name +' '+ data.last_name %>
+                                </td>
+                                <td>
+                                    <% if(is_public_demo == true ) { %>
+                                    <%= config_json.PUBLIC_DEMO_EMAIL %>
+                                    <% }else{ %>
+                                    <%= data.email %> 
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <%=  data.country_phone_code + data.phone %>
+                                </td>
+                                <td>
+                                    <%= data.total_request %>
+                                </td>
+                                <td>
+                                    <%= data.completed_request %>
+                                </td>
+                                <td>
+                                    <%= data.cancelled_request %>
+                                </td>
+                                <td>
+                                    <%= data.accepted_request %>
+                                </td>
+                                <td>
+                                    <%= data.city %>
+                                </td>
+
+
+                                <td>
+                                    <% if(data.is_active == 1 ) { %>
+                                    <% if(data.is_available == 1 ) { %>
+                                    <a href="<%= data.picture %>"><span class="btn btn-success btn-condensed"><i class="glyphicon glyphicon-user"></i></span></a>
+                                    <% }else{ %>
+                                    <a href="<%= data.picture %>"><span class="btn btn-info btn-condensed"><i class="glyphicon glyphicon-user"></i></span></a>
+                                    <% } %>
+                                    <% }else{ %>
+                                    <a href="<%= data.picture %>"><span class="btn btn-danger btn-condensed"><i class="glyphicon glyphicon-user"></i></span></a>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <%= data.service_type_name %>
+                                </td>
+                                <td id="wallet<%= data._id %>">
+                                    <%= data.wallet %>
+                                </td>
+                                <td>
+                                    <%= data.device_type %>  -  <%= data.app_version %>
+                                </td>
+                                <td>
+                                     <%= moment(data.created_at).tz(timezone_for_display_date).format("DD MMM 'YY") %></br><%= moment(data.created_at).tz(timezone_for_display_date).format("hh:mm a") %>
+                                </td>
+                                </div>
+                                <td>
+                                    <div class="btn-group">
+                                        <a href="#" data-toggle="dropdown" class="btn btn-primary dropdown-toggle">
+                                            <%= config_json.button_action %> <span class="caret"></span></a>
+                                        <ul class="dropdown-menu" role="menu">
+                                            <li>
+                                                <form method="post" action="/profile_detail_edit">
+                                                    <input type="hidden" name="id" value="<%= data.id %>" />
+                                                    <input type="hidden" name="provider_page_type" value="<%= provider_page_type %>" />
+                                                    <button type="submit" class="btn btn-default" style="width:100%;"><%= config_json.title_edit_detail %></button>
+                                                </form>
+                                            </li>
+                                            <li>
+                                                <form method="post" action="/provider_vehicle_list">
+                                                    <input type="hidden" name="provider_id" value="<%= data.id %>" />
+                                                    <input type="hidden" name="provider_page_type" value="<%= provider_page_type %>" />
+                                                    <button type="submit" class="btn btn-default" style="width:100%;"><%= config_json.title_vehicle %></button>
+                                                </form>
+                                            </li>
+                                            <li>
+                                                <form method="post" action="/provider_bank_detail">
+                                                    <input type="hidden" name="id" value="<%= data.id %>" />
+                                                    <button type="submit" class="btn btn-default" style="width:100%;"><%= config_json.button_banking_detail %> </button>
+                                                </form>
+                                            </li>
+                                            <li>
+                                                <form method="post" action="/history_pr">
+                                                    <input type="hidden" name="id" value="<%= data._id %>" />
+                                                    <button type="submit" class="btn btn-default" style="width:100%;"><%= config_json.button_history %> </button>
+                                                </form>
+                                            </li>
+                                            <li>
+                                                <form method="post" action="/provider_referral_history">
+                                                    <input type="hidden" name="provider_id" value="<%= data._id %>" />
+
+                                                    <button type="submit" class="btn btn-default" style="width:100%;"><%= config_json.button_referral_history %></button>
+                                                </form>
+                                            </li>
+                                           
+                                            <li>
+                                                <form method="post" action="/proivder_documents">
+                                                    <input type="hidden" name="id" value="<%= data.id %>" />
+                                                    <button type="submit" class="btn btn-default" style="width:100%;"><%= config_json.button_view_documents %> </button>
+                                                </form>
+                                            </li>
+                                            
+                                            <% if(data.is_approved == 1){ %>
+                                                <li>
+                                                    <button type="button" onclick="add_wallet('<%= data._id %>')" class="btn btn-default" style="width:100%;"><%= config_json.button_add_wallet %></button>
+                                                    
+                                                </li>
+                                            <% } %>
+                                            
+                                            <% if(data.is_approved == 1){ %>
+                                            <li>
+                                                <form method="post" action="profile_is_approved">
+                                                    <input type="hidden" name="id" value="<%= data.id %>">
+                                                    <input type="hidden" name="is_approved" value="<%= data.is_approved %>">
+                                                    <input type="hidden" name="is_document_uploaded" value="<%= data.is_document_uploaded %>">
+                                                    <input type="hidden" name="provider_page_type" value="<%= provider_page_type %>" />
+                                                    <input type="hidden" name="service_type" id="service<%= data.id %>" value="<%= data.service_type %>">
+                                                    <input type="submit" name="submit" class="btn btn-default" style="width: 100%" id='<%= data.id %>' value="<%= config_json.button_decline %>">
+                                                </form>
+                                            </li>
+                                            <% } else { %>
+                                            <li>
+                                                <form method="post" action="profile_is_approved">
+                                                    <input type="hidden" name="id" value="<%= data.id %>">
+                                                    <input type="hidden" name="is_approved" value="<%= data.is_approved %>">
+                                                    <input type="hidden" name="is_document_uploaded" value="<%= data.is_document_uploaded %>">
+                                                    <input type="hidden" name="city" id='city<%= data.id %>' value="<%= data.cityid %>">
+                                                    <input type="hidden" name="service_type" id='service<%= data.id %>' value="<%= data.service_type %>">
+                                                    <input type="hidden" name="provider_page_type" value="<%= provider_page_type %>" />
+                                                    <input type="submit" name="submit" id='sbt<%= data.id %>' value="<%= config_json.button_approve %>">
+                                                </form>
+                                            </li>
+                                            <% } %>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        <div class="modal animated fadeIn" id="service_type_select<%= data.id %>" tabindex="-1" role="dialog" aria-labelledby="smallModalHead"
+                             aria-hidden="true">
+                            <div class="modal-dialog" style="width: 300px;">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <button type="button" class="close" data-dismiss="modal"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+                                        <h4 class="modal-title"><%= config_json.title_select_service_type %></h4>
+                                    </div>
+                                    <form class="form-horizontal" id="demo">
+                                        <div class="modal-body">
+                                            <div class="form-group">
+                                                <div class="col-md-12">
+                                                    <select class="form-control select" name="service_type_list" id="service_type_list<%= data.id %>">
+                                                        <option selected disabled hidden style='display: none'></option>
+                                                    </select>
+                                                    <div id="message<%= data.id %>"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <input type="button" name="button" id="submit<%= data.id %>" value="submit">
+                                        </div>
+                                </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <% a++; }); %>
+                        </tbody>
+                    </table>
+
+                </div>
+                <!-- END SIMPLE DATATABLE -->
+            </div>
+        </div>
+    </div>
+    <!-- PAGE CONTENT WRAPPER -->
+</div>
+<!-- END PAGE CONTENT -->
+</div>
+<!-- END PAGE CONTAINER -->
+
+<div class="modal animated fadeIn" id="add_wallet_modal" tabindex="-1" role="dialog" aria-labelledby="smallModalHead" aria-hidden="true">
+    <div class="modal-dialog" style="width: 300px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+                <h4 class="modal-title"><%= config_json.title_add_wallet %></h4>
+            </div>
+            <form class="form-horizontal" id="add_wallet_form">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <div class="col-md-12">
+                            <input type="hidden" id="add_wallet_user_id" name="provider_id">
+                            <input type="text" onkeypress="return isNumberKey(event);" name="wallet" id="wallet_amount" class="form-control" placeholder="Wallet Amount">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <input type="submit" class="btn btn-primary" name="button" value="Add">
+                </div>
+        </div>
+        </form>
+    </div>
+</div>
+
+
+
+<script type="text/javascript" src="js/dist/pdfmake.min.js"></script>
+<script type="text/javascript" src="js/dist/vfs_fonts.js"></script>
+<script type="text/javascript">
+                            //$(document).ready(function(){
+
+                            /*$('#demo').click(function(e){
+                               
+                             $('#header').show();
+                             var docDefinition = {
+                             content: [{
+                             style: 'tableExample',
+                             table: {
+                               
+                             body: [
+                             [ 'PROVIDER NAME', 'EMAIL', 'PHONE', 'ADDRESS' , 'ZIPCODE'],
+                             <% detail.forEach(function(data){ %>
+                             [ '<%= data.first_name %>  <%= data.last_name %>', '<%= data.email %>', '<%= data.country_phone_code %>  <%= data.phone %>', '<%= data.address %>','<%= data.zipcode %>'],
+                             <% }); %>
+                             ]
+                             }
+                             }]
+                             };
+                               
+                             pdfMake.createPdf(docDefinition).download(Math.random()+".pdf");
+                             $('#header').hide();
+                               
+                             });
+                             });*/
+
+</script>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+
+
+    $('#<%= sort_field %>s').prop("selected",true);
+
+    $('#start_date').datepicker({
+            format: 'yyyy-mm-dd',
+            endDate: new Date(Date.now())
+
+    }).on("input change", function (e) {
+    var end_date = $('#start_date').datepicker('getDate');
+            end_date.setDate(end_date.getDate() + 1);
+            $('#end_date').datepicker('setStartDate', end_date);
+            $('.datepicker-dropdown').hide()
+    });
+    
+            $('#end_date').datepicker({
+            format: 'yyyy-mm-dd',
+            endDate: new Date(Date.now())
+
+    }).on("input change", function (e) {
+    var start_date = $('#end_date').datepicker('getDate');
+            start_date.setDate(start_date.getDate() - 1);
+            $('#start_date').datepicker('setEndDate', start_date);
+            $('.datepicker-dropdown').hide()
+    });
+    
+    $('#add_wallet_form').validate({
+            rules: {
+                wallet : "required"
+            },
+            submitHandler: function (form) {
+
+                var provider_id = $('#add_wallet_user_id').val();
+                $.ajax({
+                    type: 'POST',
+                    url: '/admin_add_provider_wallet',
+                    data: $("#add_wallet_form").serialize(),
+                    dataType: "json",
+                    success: function (res) {
+                        
+                        $('#add_wallet_modal').modal('hide');
+                        $('#wallet_amount').val('');
+                        if(res.success == true)
+                        {
+                            $('#wallet'+provider_id).html(res.wallet); 
+                            $('#promo_error').show();
+                            setTimeout(function () {
+                                $('#promo_error').hide();
+                            }, 3000);
+                            document.getElementById('message').innerHTML = res.message;
+                        }
+                        else
+                        {
+                            $('#promo_error').show();
+                            setTimeout(function () {
+                                $('#promo_error').hide();
+                            }, 3000);
+                            document.getElementById('message').innerHTML = res.error_code;
+                        }
+                    }
+                });
+            }
+        })
+    
+    });
+    
+    function add_wallet(id)
+    {
+        $('#add_wallet_user_id').val(id);
+        $('#add_wallet_modal').modal('show');
+    }
+
+    function isNumberKey(evt){
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 31 && (charCode < 48 || charCode > 57)){
+            if( charCode == 46 || charCode == 45)
+            {
+                    return true;
+            }
+            else
+            {
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    function export_excel(){
+
+        $.ajax({
+                  type: 'POST',
+                  url: '/generate_provider_excel',
+                  data: $('.form-horizontal').serialize(),
+                  dataType: "json",
+                  success: function (res) {
+                      window.open(res)
+                  }
+        });
+      }
+
+</script>
+
+</div>
+
+<%-  include('footer_list.html') %>
+
+================================================================================
+ARCHIVO: provider_detail_edit.html
+================================================================================
+
+<%-  include('header.html') %>                    
+	<!-- PAGE TITLE -->
+	<div class="page-title">                    
+		<h2><span class="fa fa-cogs"></span> <%= config_json.title_edit_profile %></h2>
+	</div>
+	<!-- END PAGE TITLE -->                     
+	
+	<!-- PAGE CONTENT WRAPPER -->
+
+	<% if(typeof message != 'undefined'){ %>
+       <div class="alert alert-success" role="alert">
+          <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.title_close %></span></button>
+          <p align="center"> <strong><%= message %></strong></p>
+      </div>
+      <% } %>
+	<div class="page-content-wrap">
+		<div class="col-md-6 col-sm-8 col-xs-12">
+			
+			<form class="form-horizontal" method="post" action="/providerupdate" enctype="multipart/form-data">
+				<div class="panel panel-default">
+					<div class="panel-body form-group-separated">
+						<div class="panel-body">
+							<input type="hidden"  class="form-control" value="<%= data.picture %>" name="old_img_path"/>
+                            <div class="col-md-9 col-xs-6" id="user_image">
+                            	<img src="<%= data.picture != '' ? setting_detail.image_base_url + data.picture : 'default.png' %>" class="img-thumbnail" id="profile_sel_img"/>
+                                <input type="file" class="btn btn-primary btn-block btn-rounded fileinput" data-filename-placement="inside" name="file" title="Change Photo" id="profile_image" />
+                                <div id="profile_image_dimention"></div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="provider_page_type" value="<%= provider_page_type %>"> 
+						<div class="form-group">
+							<input type="hidden"  class="form-control" value="<%= data.id %>" name="id"/>
+							<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_first_name %></label>
+							<div class="col-md-9 col-xs-7">
+								<input type="text"  class="form-control" value="<%= data.first_name %>" name="first_name"/>
+							</div>
+						</div>
+						<div class="form-group">
+							<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_last_name %></label>
+							<div class="col-md-9 col-xs-7">
+								<input type="text"  class="form-control" value="<%= data.last_name %>" name="last_name"/>
+							</div>
+						</div>
+						<div class="form-group">
+							<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_email %></label>
+							<div class="col-md-9 col-xs-7">
+								<% if(is_public_demo == true) { %>
+                                 	<input type="text" class="form-control" value="<%= config_json.PUBLIC_DEMO_EMAIL %>" name="email" id='email' />
+                                <% } else{ %>
+           							<input type="text"  class="form-control" value="<%= data.email %>" name="email"/>
+                                <% } %>
+							</div>
+						</div>
+                                                  
+                                                
+						<div class="form-group">
+					       <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_phone %></label>
+					       <div class="col-md-9 col-xs-7">
+					        <div class="col-md-3">
+					         <input type="text"   class="form-control" value="<%= data.country_phone_code  %>" disabled/>
+					        </div>
+					        <div class="col-md-9">
+					         <input type="text" onkeypress="return isNumberKey(event);"  class="form-control" value="<%= data.phone  %>" name="phone" maxlength='<%= phone_number_length %>'/>
+					        </div>
+					       </div>
+					      </div>
+						<div class="form-group">
+							<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_address %></label>
+							<div class="col-md-9 col-xs-7">
+								<textarea class="form-control" rows="5" name="address"><%= data.address %></textarea>
+								<div class="col-md-6 col-xs-6" id="">
+									<select class="form-control select" data-live-search="true" name="city" id="city_name">
+										
+			                            <% city_list.forEach(function(city){ %>
+			                            <% 
+			                            	if(data.city != null){ 
+					                            if(data.city == city.cityname){ %>
+					                                <option selected><%= city.cityname %></option>
+					                            <% } else { %>
+					                            	<option><%= city.cityname %></option>
+					                            <% } 
+					                        } else { %>
+					                        <option><%= city.cityname %></option>
+					                            <% } %>
+			                            <% }); %>
+	                      			</select>
+								</div>
+								<div class="col-md-6 col-xs-6">
+								<input type="text"  class="form-control" value="<%= data.country %>" name="country" readonly/>
+								</div>
+							</div>
+						</div>
+						<!-- <div class="form-group">
+							<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_service_type %></label>
+							<div class="col-md-9" id="error">                                        
+	                            <select class="form-control select" data-live-search="true" name="service_type" id="city_type_name">
+		                            <% service_type.forEach(function(service_type){ %>
+		                            <% 
+		                            	if(data.service_type != null){ 
+				                            if(data.service_type.equals(service_type._id)){ %>
+				                                <option value="<%= service_type._id %>" selected><%= service_type.type_detail.typename %></option>
+				                            <% } else { %>
+				                            	<option value="<%= service_type._id %>"><%= service_type.type_detail.typename %></option>
+				                            <% } 
+				                        } else { %>
+				                        	<option value="<%= service_type._id %>"><%= service_type.type_detail.typename %></option>
+				                            <% } %>
+		                            <% }); %>
+	                      		</select>
+                        	</div>
+						</div> -->
+						<div class="form-group">
+							<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_zipcode %></label>
+							<div class="col-md-9 col-xs-7">
+								<input type="text"  class="form-control" value="<%= data.zipcode %>" name="zipcode"/>
+							</div>
+						</div> 
+
+						<div class="form-group">
+							<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_password %></label>
+							<div class="col-md-9 col-xs-7">
+								<input type="text"  class="form-control" value="" name="password"/>
+							</div>
+						</div> 
+						
+						<div class="form-group">
+							<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_created_at %></label>
+							<div class="col-md-9 col-xs-7">
+							<div class="col-md-6 col-xs-6">
+								<input type="text"  class="form-control" value='<%= moment(data.created).tz(timezone_for_display_date).format("DD MMM YYYY") %>' readonly/>
+							</div>
+							<div class="col-md-6 col-xs-6">
+								<input type="text"  class="form-control" value='<%= moment(data.created).tz(timezone_for_display_date).format("hh:mm a") %>' readonly/>
+							</div>
+							</div>
+						</div>                                         
+						<div class="form-group">
+							<div class="col-md-12 col-xs-12">
+								<button class="btn btn-primary btn-rounded pull-right" type="submit" name="submit" value="submit" id="update"><%= config_json.button_save %></button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+	<!-- END PAGE CONTENT WRAPPER -->                                                 
+</div>            
+<!-- END PAGE CONTENT -->
+</div>
+<!-- END PAGE CONTAINER -->
+<script type="text/javascript">
+function isNumberKey(evt){
+    var charCode = (evt.which) ? evt.which : event.keyCode
+    if (charCode > 31 && (charCode < 48 || charCode > 57))
+    {
+        return false;
+    }
+    return true;
+}
+$(document).ready(function() {
+ 	$(".form-horizontal").validate({
+	   	rules: {
+	     first_name: "required",
+	     last_name: "required",
+	     password: {
+	      minlength: 6  
+	    },
+	    email: {
+	      required: true,
+	      email: true
+	    },
+	    phone: {
+	      required: true,
+	      minlength: <%= phone_number_min_length %>,
+	      maxlength: <%= phone_number_length %>
+	    },
+	    title: {
+	        required: true
+	    },
+	    typename:{
+	        required: true
+	    } ,
+	    car_number:"required",
+	    car_model:"required"
+	   }
+	});
+
+
+	$("#city_name").change(function(){
+		var city =$( "#city_name option:selected" ).text();
+		var city_type =$( "#city_type_name option:selected" ).text();
+		$('#city_type_name').empty();
+		$.ajax({
+                type: 'POST',
+                url: '/getcitytype',
+                data: { 'city':city, 'city_type':city_type},
+                dataType: "json",
+              	success:function(res){
+              		if(res.service_type.length === 0)
+              		{
+              			$("#error").append("<div style='color:red' id='not_type'>Type Not Available</div>");
+              		}
+              		else
+              		{
+              			$("#not_type").remove();
+              			for(var index in res.service_type)
+              			{
+	                      	var city_type_name = res.service_type[index].type_detail.typename;
+	                      	var city_type_id = res.service_type[index]._id;
+	                      	if(city_type_name == city_type)
+	                      	{
+	                      		$("#city_type_name").append("<option value="+city_type_id+" selected>"+ city_type_name + "</option>");
+	                      	}
+	                      	else
+	                      	{
+	                      		$("#city_type_name").append("<option value="+city_type_id+">"+ city_type_name + "</option>");
+	                      	}
+	                    }
+              		}
+                    $('#city_type_name').selectpicker('refresh');
+              	}
+        });
+    });
+
+var _URL = window.URL || window.webkitURL;
+$("#profile_image").change(function(e) {
+    var file, img;
+    if ((file = this.files[0])) {
+        img = new Image();
+
+        var reader = new FileReader();
+
+        reader.onload = function (e) {
+            $('#profile_sel_img').attr('src', e.target.result);
+        }
+
+        reader.readAsDataURL(profile_image.files[0]);
+
+        img.onload = function(e) {
+            
+            // if(this.width == this.height)
+            // {
+            //     $("#profile_image_dimention").html('<font color="red"></font>');
+            //     $('#update').prop('disabled', false);
+            // }
+            // else
+            // {
+            //     $("#profile_image_dimention").html('<font color="red"><%= config_json.error_message_for_profile_image_aspect_ratio %> <b><%= config_json.profile_image_aspect_ratio %></b></font>');
+            //     $('#update').prop('disabled', true);
+            // }
+        };
+        img.src = _URL.createObjectURL(file);
+    }
+});
+});
+
+</script>
+<%-  include('footer_form.html') %>
+
+================================================================================
+ARCHIVO: provider_detail.html
+================================================================================
+
+<% if(type== "dispatcher")
+{ %>
+    <%-  include('dispatcher/dispatcher_header.html') %>
+<% } else if(type=="user"){ %>
+    <%-  include('user/user_header.html') %>
+<% } else if(type=="corporate"){ %>
+    <%-  include('corporate/corporate_header.html') %>
+<% } else { %>
+    <%-  include('hotel_header.html') %>
+<% } %>
+
+
+<div class="page-content-wrap">
+    <% if(typeof message != 'undefined'){ %>
+        <div class="alert alert-success" role="alert">
+            <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+            <p align="center"> <strong><%= message %></strong></p>
+        </div>
+        <% } %>
+
+            <!-- PAGE CONTENT WRAPPER -->
+            
+
+
+
+                <div class="row">
+                    <div class="col-md-3 col-sm-4 col-xs-12">
+
+                        <form action="#" class="form-horizontal">
+                            <div class="panel panel-default">
+                                <div class="panel-body">
+                                    <h3><span class="fa fa-user"></span> <%= provider_detail.first_name + " " +  provider_detail.last_name  %></h3>
+
+                                    <div class="text-center" id="provider_image">
+
+                                        <% if(provider_detail.picture  == "")
+                            { %>
+                                            <img src="default.png" alt="" style="height: 120px; width: 120px;" />
+                                            <% }
+                            else
+                            { %>
+                                                <img src="<%= setting_detail.image_base_url + provider_detail.picture %>" class="img-thumbnail" />
+                                                <% } %>
+
+
+                                    </div>
+                                </div>
+                                <div class="panel-body form-group-separated">
+
+
+
+                                    <div class="form-group">
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_provider_id %></label>
+                                        <div class="col-md-9 col-xs-7">
+                                            <input type="text" value="<%= provider_detail.unique_id %>" class="form-control" readonly/>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_phone %></label>
+                                        <div class="col-md-9 col-xs-7">
+                                            <input type="text" value="<%= provider_detail.country_phone_code  +  provider_detail.phone %>" class="form-control" readonly
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_email %></label>
+                                        <div class="col-md-9 col-xs-7">
+                                            
+                                            <% if(is_public_demo == true) { %>
+                                                <input type="text" class="form-control" value="<%= config_json.PUBLIC_DEMO_EMAIL %>" name="email" id='email' readonly />
+                                                <% } else{ %>
+                                                    <input type="text" value="<%= provider_detail.email %>" class="form-control" readonly/>
+                                                    <% } %>
+                                            
+                                            
+                                        </div>
+                                    </div>
+
+
+
+                                </div>
+                            </div>
+                        </form>
+
+                    </div>
+                    <div class="col-md-6 col-sm-8 col-xs-12">
+
+                        <form action="#" class="form-horizontal">
+                            <div class="panel panel-default">
+                                <div class="panel-body">
+
+                                    <h3><span class="col-md-4" style="text-align: center;"></span> <%= config_json.title_profile %></h3>
+
+                                </div>
+                                <div class="panel-body form-group-separated">
+                                    <div class="form-group">
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_first_name %></label>
+                                        <div class="col-md-9 col-xs-7">
+                                            <input type="text" value="<%= provider_detail.first_name %>" class="form-control" readonly/>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_last_name %></label>
+                                        <div class="col-md-9 col-xs-7">
+                                            <input type="text" value="<%= provider_detail.last_name %>" class="form-control" readonly/>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_country %></label>
+                                        <div class="col-md-9 col-xs-7">
+                                            <input type="text" value="<%= provider_detail.country %>" class="form-control" readonly/>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_city %></label>
+                                        <div class="col-md-9 col-xs-7">
+                                            <input type="text" value="<%= provider_detail.city %>" class="form-control" readonly/>
+                                        </div>
+                                    </div>
+
+
+
+
+                                    <div class="form-group">
+                                        <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_address %></label>
+                                        <div class="col-md-9 col-xs-7">
+                                            <textarea class="form-control" rows="5" readonly><%= provider_detail.address %></textarea>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </form>
+
+
+
+                    </div>
+
+
+
+                </div>
+
+
+            </div>
+            <!-- END PAGE CONTENT WRAPPER -->
+            </div>
+            <!-- END PAGE CONTENT -->
+            </div>
+            <!-- END PAGE CONTAINER -->
+
+            <%-  include('footer_form.html') %>
+
+================================================================================
+ARCHIVO: provider_bank_detail.html
+================================================================================
+
+<%-  include('header.html') %>
+
+<div class="page-content-wrap">
+<% if(typeof message != 'undefined'){ %>
+    <div class="alert alert-success" role="alert">
+      <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+      <p align="center"> <strong><%= message %></strong></p>
+    </div>
+    <% } %> 
+
+    
+        <form class="form-horizontal" >
+            <div class="panel panel-default">
+                <div class="panel-body form-group-separated"> 
+
+                    <div class="form-group">
+                        <label class="col-md-3 col-xs-6 control-label">Account ID</label>
+                        <div class="col-md-6 col-xs-6">
+                            <label class="control-label"><%= detail.account_id %></label>  
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="col-md-3 col-xs-6 control-label">Bank ID</label>
+                        <div class="col-md-6 col-xs-6">
+                             <label class="control-label"><%= detail.bank_id %></label>
+                        </div>
+                    </div>
+
+<!--                    <div class="form-group">
+                        <label class="col-md-3 col-xs-6 control-label"><%= config_json.title_bank_account_number %></label>
+                        <div class="col-md-6 col-xs-6">
+                           
+                             <label class="control-label"><%= detail.bank_account_number %></label>
+                        </div>
+                    </div>
+                
+                    <div class="form-group">
+                        <label class="col-md-3 col-xs-6 control-label"><%= config_json.title_bank_account_holder_name %></label>
+                        <div class="col-md-6 col-xs-6">
+                            
+                             <label class="control-label"><%= detail.bank_account_holder_name %></label>
+                        </div>
+                    </div>
+
+                    
+                    <div class="form-group">
+                        <label class="col-md-3 col-xs-6 control-label"><%= config_json.title_bank_beneficiary_address %></label>
+                        <div class="col-md-6 col-xs-6">
+                            
+                             <label class="control-label"><%= detail.bank_beneficiary_address %></label>
+                        </div>
+                    </div>
+
+                     
+                    <div class="form-group">
+                        <label class="col-md-3 col-xs-6 control-label"><%= config_json.title_bank_unique_code %></label>
+                        <div class="col-md-6 col-xs-6">
+                             <label class="control-label"><%= detail.bank_unique_code %></label>
+                        </div>
+                    </div>      
+
+                    <div class="form-group">
+                        <label class="col-md-3 col-xs-6 control-label"><%= config_json.title_bank_swift_code %></label>
+                        <div class="col-md-6 col-xs-6">
+                             <label class="control-label"><%= detail.bank_swift_code %></label>
+                        </div>
+                    </div>      -->
+
+                    
+                </div>
+            </div>
+        </form>
+    </div>
+
+<%-  include('footer_form.html') %>
+
+================================================================================
+ARCHIVO: provider_vehicle_list.html
+================================================================================
+
+<%-  include('header.html') %>   
+
+<div id="content">
+    <div class="page-content-wrap">
+        <% if(typeof message != 'undefined'){ %>
+        <div class="alert alert-success" role="alert">
+            <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+            <p align="center"> <strong><%= message %></strong></p>
+        </div>
+        <% } %>
+
+        <div class="row">
+            <div class="col-md-12">
+
+                <div class="panel panel-default">                                
+                    <div class="panel-body">
+                        <form class="form-horizontal" role="form" method="post" action="/add_provider_vehicle">
+                            <input type="hidden" name="type" value="<%=type%>" />
+                            <input type="hidden" name="provider_id" value="<%=provider_id%>" />
+                            <div class="col-md-4" style="text-align: center;">
+                            </div>
+                            <div class="col-md-4" style="text-align: center;">
+                                <button type="submit" class="btn btn-success btn-block"><span class="fa fa-plus"></span><%= config_json.button_add_vehicle %></button>
+                            </div>
+                            <div class="col-md-4" style="text-align: center;">
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="panel panel-default">
+
+                    <div class="table-responsive" style="padding-bottom: 175px;">
+                        <table class="table" id="customers2">
+                            <thead>
+                                <tr>
+                                    <th><%= config_json.title_name %></th>
+                                    <th>
+                                        <%= config_json.title_plate_no %>
+                                    </th>
+                                    <th>
+                                        <%= config_json.title_model %>
+                                    </th>
+                                    <th>
+                                        <%= config_json.title_color %>
+                                    </th>
+                                    <th>
+                                        <%= config_json.title_passing_year %>
+                                    </th>
+                                    <th>
+                                        <%= config_json.title_service_type %>
+                                    </th>
+                                    
+                                    <th>
+                                        <%= config_json.title_accessibility %>
+                                    </th>
+                                    
+                                    
+                                   
+                                    <th>
+                                        <%= config_json.button_action %>
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <% vehicle_list.forEach(function(data){ %>
+                               
+                                    <tr class="demo">
+                                        <td>
+                                            <%= data.name %>
+                                        </td>
+                                        <td id="a">
+                                            <%= data.plate_no %>
+                                        </td>
+                                        <td>
+                                            <%= data.model %>
+                                        </td>
+                                        <td>
+                                            <%= data.color %>
+                                        </td>
+                                        <td>
+                                            <%= data.passing_year %>
+                                        </td>
+                                        <td>
+                                            <% if(data.typename == undefined){ %>
+                                                <%= config_json.title_not_approved %>
+                                            <% } else { %>
+                                                <%= data.typename %>
+                                            <% } %>
+                                            
+                                        </td>
+                                        
+                                        <td> 
+                                            <% if(data.accessibility != undefined){ %>
+                                            <% if(data.accessibility.length > 0 ){ %>
+                                            <%= data.accessibility %>
+                                            <% } %>
+                                            <% } %>
+                                            
+                                        </td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <a href="#" data-toggle="dropdown" class="btn btn-primary dropdown-toggle">
+                                                    <%= config_json.button_action %> <span class="caret"></span></a>
+                                                <ul class="dropdown-menu" role="menu">
+                                                    <li>
+                                                        <form method="post" action="/edit_vehicle_detail">
+                                                            <input type="hidden" name="provider_id" value="<%= data.provider_id %>" />
+                                                            <input type="hidden" name="vehicle_id" value="<%= data._id %>" />
+                                                            <button type="submit" class="btn btn-default" style="width:100%;"><%= config_json.title_edit_detail %></button>
+                                                        </form>
+                                                    </li>
+
+                                                    <li>
+                                                        <form method="post" action="/vehicle_document_list">
+                                                            <input type="hidden" name="provider_id" value="<%= data.provider_id %>" />
+                                                            <input type="hidden" name="vehicle_id" value="<%= data._id %>" />
+                                                            <button type="submit" class="btn btn-default" style="width:100%;"><%= config_json.title_document %></button>
+                                                        </form>
+                                                    </li>
+                                                    <% if(data.is_selected != true){ %>
+                                                        <li>
+                                                            <form method="post" action="/delete_vehicle_detail">
+                                                                <input type="hidden" name="provider_id" value="<%= data.provider_id %>" />
+                                                                <input type="hidden" name="vehicle_id" value="<%= data._id %>" />
+                                                                <input type="hidden" name="type" value="<%=type%>" />
+                                                                <button type="submit" class="btn btn-default" style="width:100%;">delete</button>
+                                                            </form>
+                                                        </li>
+                                                    <% } %>
+                                                </ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+
+                            </tbody>
+                        </table>
+
+                    </div>
+                    <!-- END SIMPLE DATATABLE -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+================================================================================
+ARCHIVO: edit_vehicle_detail.html
+================================================================================
+
+<% if(type == 'partner'){ %>
+<%-  include('partner_header.html') %>
+
+<% } else { %>
+
+<%-  include('header.html') %>
+<% } %>
+
+	<!-- PAGE TITLE -->
+	<div class="page-title">                    
+		<h2><span class="fa fa-cogs"></span> <%= config_json.title_vehicle_detail %></h2>
+	</div>
+	<!-- END PAGE TITLE -->                     
+	
+	<!-- PAGE CONTENT WRAPPER -->
+	<div class="page-content-wrap">
+		<div class="col-md-6 col-sm-8 col-xs-12">
+			<% if(typeof vehicle_detail != 'undefined'){ %>
+				<form class="form-horizontal" method="post" action="/update_vehicle_detail" enctype="multipart/form-data">
+					<div class="panel panel-default">
+						<div class="panel-body form-group-separated">
+							
+	                        <div class="form-group">
+	                        	<input type="hidden" name="type" value="<%=type%>" />
+								<input type="hidden"  class="form-control" value="<%= provider_id %>" name="provider_id"/>
+								<input type="hidden"  class="form-control" value="<%= vehicle_detail._id %>" name="vehicle_id"/>
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_name %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text"  class="form-control" value="<%= vehicle_detail.name %>" name="name"/>
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_plate_no %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text"  class="form-control" value="<%= vehicle_detail.plate_no %>" name="plate_no"/>
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_model %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text"  class="form-control" value="<%= vehicle_detail.model %>" name="model"/>
+								</div>
+							</div> 
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_color %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text"  class="form-control" value="<%= vehicle_detail.color %>" name="color"/>
+								</div>
+							</div> 
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_passing_year %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text" class="form-control" value="<%= vehicle_detail.passing_year %>" name="passing_year"/>
+								</div>
+							</div> 
+							
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_service_type %></label>
+								<div class="col-md-9" id="error">                                        
+		                            <select class="form-control select" data-live-search="true" name="service_type" id="service_type">
+		                            	<option selected disabled hidden style='display: none'>Select Service Type</option>
+			                            <% type_available.forEach(function(service_type){ %>
+			                            <% 
+			                            	if(vehicle_detail.service_type != null){ 
+					                            if(vehicle_detail.service_type.equals(service_type._id)){ %>
+					                                <option value="<%= service_type._id %>" selected><%= service_type.type_detail.typename %></option>
+					                            <% } else { %>
+					                            	<option value="<%= service_type._id %>"><%= service_type.type_detail.typename %></option>
+					                            <% } 
+					                        } else { %>
+					                        	<option value="<%= service_type._id %>"><%= service_type.type_detail.typename %></option>
+					                            <% } %>
+			                            <% }); %>
+		                      		</select>
+	                        	</div>
+							</div>
+
+							<div class="form-group" id="payment">
+                                <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_accessibility %></label>
+                                <div class="col-md-9 col-xs-7">
+                                   <% vehicle_accesibility.forEach(function(data) { %>
+                                   
+                                   <% if(vehicle_detail.accessibility != undefined && vehicle_detail.accessibility.length>0){ %>
+                                   <%  if(vehicle_detail.accessibility.indexOf(data.ID) == -1) { %> 
+                                   <div class="col-md-12 col-xs-12 col-sm-12">  
+                                         <label class="check"><input type="checkbox"  id="<%=data.ID%>" value="<%=data.ID%>" name="accessibility[]" class="icheckbox"/> <%=data.NAME%></label>
+                      
+                                    </div>
+                                  <% }else {%> 
+                                  <div class="col-md-12 col-xs-12 col-sm-12">  
+                                         <label class="check"><input type="checkbox" checked id="<%=data.ID%>" value="<%=data.ID%>" name="accessibility[]" class="icheckbox"/> <%=data.NAME%></label>
+                      
+                                    </div>
+                                 <%  } %>
+                                 
+                                 <%  } else {%>
+                                 
+                                 <div class="col-md-12 col-xs-12 col-sm-12">  
+                                         <label class="check"><input type="checkbox"  id="<%=data.ID%>" value="<%=data.ID%>" name="accessibility[]" class="icheckbox"/> <%=data.NAME%></label>
+                      
+                                 </div>
+                                 
+                                     <%  } %>
+                                    <% }); %>
+                                </div>
+                            </div>
+							                                         
+							<div class="form-group">
+								<div class="col-md-12 col-xs-12">
+									<button class="btn btn-primary btn-rounded pull-right" type="submit" name="submit" value="submit" id="update"><%= config_json.button_save %></button>
+								</div>
+							</div>
+						</div>
+					</div>
+				</form>
+			<% } else { %>
+				<form class="form-horizontal" method="post" action="/add_provider_vehicle_data" enctype="multipart/form-data">
+					<div class="panel panel-default">
+						<div class="panel-body form-group-separated">
+							
+	                        <input type="hidden" name="type" value="<%=type%>" />
+							<input type="hidden"  class="form-control" value="<%= provider_id %>" name="provider_id"/>
+	                        <div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_name %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text"  class="form-control" name="name" required />
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_plate_no %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text"  class="form-control" name="plate_no" required />
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_model %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text"  class="form-control" name="model" required />
+								</div>
+							</div> 
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_color %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text"  class="form-control" name="color" required />
+								</div>
+							</div> 
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_passing_year %></label>
+								<div class="col-md-9 col-xs-7">
+									<input type="text" class="form-control" name="passing_year" required />
+								</div>
+							</div> 
+
+							<div class="form-group">
+								<label class="col-md-3 col-xs-5 control-label"><%= config_json.title_service_type %></label>
+								<div class="col-md-9" id="error">                                        
+		                            <select class="form-control select" data-live-search="true" name="service_type" id="service_type" required >
+		                            	<option selected disabled hidden style='display: none'>Select Service Type</option>
+			                            <% type_available.forEach(function(service_type){ %>
+			                           
+			                            	
+					                        	<option value="<%= service_type._id %>"><%= service_type.type_detail.typename %></option>
+			                            <% }); %>
+		                      		</select>
+	                        	</div>
+							</div>
+							<div class="form-group" id="payment">
+                                <label class="col-md-3 col-xs-5 control-label"><%= config_json.title_accessibility %></label>
+                                <div class="col-md-9 col-xs-7">
+                                   	<% vehicle_accesibility.forEach(function(data) { %>
+	                                   	<div class="col-md-12 col-xs-12 col-sm-12">  
+	                                         <label class="check"><input type="checkbox"  id="<%=data.ID%>" value="<%=data.ID%>" name="accessibility[]" class="icheckbox"/> <%=data.NAME%></label>
+	                      
+	                                    </div>
+                                    <% }); %>
+                                </div>
+                            </div>
+							                             
+							<div class="form-group">
+								<div class="col-md-12 col-xs-12">
+									<button class="btn btn-primary btn-rounded pull-right" type="submit" name="submit" value="submit" id="update"><%= config_json.button_save %></button>
+								</div>
+							</div>
+						</div>
+					</div>
+				</form>
+			<% } %>
+			
+		</div>
+	</div>
+	<!-- END PAGE CONTENT WRAPPER -->                                                 
+</div>            
+<!-- END PAGE CONTENT -->
+</div>
+<!-- END PAGE CONTAINER -->
+<script type="text/javascript">
+function isNumberKey(evt){
+    var charCode = (evt.which) ? evt.which : event.keyCode
+    if (charCode > 31 && (charCode < 48 || charCode > 57))
+    {
+        return false;
+    }
+    return true;
+}
+$(document).ready(function() {
+ 	$(".form-horizontal").validate({
+ 		ignore:[],
+	   	rules: {
+	     	name: "required",
+	     	plate_no: "required",
+	     	model: "required",
+	     	color: "required",
+		    service_type:{
+		        required: true
+		    }
+		}
+	});
+        
+        $('#is_payment_mode_card').change(function (e) {
+
+            if(this.value==1)
+            {
+                $("#payment").css("display", "block");
+            }
+            else
+            {
+                $("#payment").css("display", "none");
+            }
+
+        });
+
+
+	
+var _URL = window.URL || window.webkitURL;
+
+});
+
+</script>
+<%-  include('footer_form.html') %>
+
+================================================================================
+ARCHIVO: admin_provider_documents_edit.html
+================================================================================
+
+<%-  include('header.html') %>
+    <% if(typeof message != 'undefined'){ %>
+              <div class="alert alert-success" role="alert">
+                <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+                <p align="center"><%= message %></p>
+              </div>
+    <% } %>
+
+    <div class="page-content-wrap">
+        <form class="form-horizontal" id="editForm" enctype="multipart/form-data" method="post" action="/provider_documents_update">
+            <div class="panel panel-default">
+                <div class="panel-body form-group-separated">   
+                     
+                    <div class="form-group">
+                        <label class="col-md-3 control-label"><%= config_json.title_document_picture %></label>
+                        <div class="col-md-3">
+                            <input type="file" class="btn btn-primary btn-block btn-rounded fileinput" data-filename-placement="inside" id="profile_image" name="document_picture" title="Change Document Picture"/>
+                          <br>
+                          <img src="<%= detail.document_picture  != '' ?  setting_detail.image_base_url + detail.document_picture : 'default.png' %>"  id="profile_sel_img" class="img-thumbnail" style="height:70px; width:100px;" />
+                            
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="id" value="<%= detail._id %>" />
+
+                    <% if(detail.is_expired_date ==true) { %> 
+                        <div class="form-group">
+                            <label class="col-md-3 control-label"><%= config_json.title_expiry_date %></label>
+                            <div class="col-md-3">
+                                <input type="text" class="form-control datepicker"  placeholder="Expiry Date" name="expired_date" id="expired_date" readonly
+                                value="<%= moment(detail.expired_date).format('YYYY-MM-DD') %>" />
+                            </div>
+                        </div>
+                    <% } %>
+                    
+                    <% if(detail.is_unique_code ==true) { %> 
+                        <div class="form-group">
+                            <label class="col-md-3 control-label"><%= config_json.title_unique_code %></label>
+                            <div class="col-md-3">
+                                <input type="text" class="form-control" value="<%= detail.unique_code %>" placeholder="Unique Code" name="unique_code" id="unique_code" />
+                            </div>
+                        </div>
+                    <% } %>
+                                  
+                    <div class="form-group">
+                        <div class="col-md-12 col-xs-5">
+                            <button class="btn btn-primary btn-rounded pull-right" type="submit" name="update" value="update" id="update"> <%= config_json.button_update %></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+            
+
+<script type="text/javascript">
+
+function isNumberKey(evt){
+    var charCode = (evt.which) ? evt.which : event.keyCode
+    if (charCode > 31 && (charCode < 48 || charCode > 57))
+        return false;
+    return true;
+}
+
+var _URL = window.URL || window.webkitURL;
+        $("#profile_image").change(function(e) {
+            var file, img;
+            if ((file = this.files[0])) {
+                img = new Image();
+
+                var reader = new FileReader();
+
+                reader.onload = function (e) {
+                    $('#profile_sel_img').attr('src', e.target.result);
+                }
+
+                reader.readAsDataURL(profile_image.files[0]);
+
+                img.src = _URL.createObjectURL(file);
+            }
+        });
+
+</script>   
+              
+<script>
+    $(function() {
+
+        $('#expired_date').datepicker({
+            format: 'yyyy-mm-dd',
+            startDate: new Date(Date.now()),
+            autoclose: true
+
+        });
+
+
+     $( "#editForm" ).validate({
+       rules: {
+         
+      }
+    });
+    });
+</script>     
+
+<%-  include('footer_form.html') %>
+
+================================================================================
+ARCHIVO: admin_provider_vehicle_documents_edit.html
+================================================================================
+
+<%-  include('header.html') %>
+    <% if(typeof message != 'undefined'){ %>
+              <div class="alert alert-success" role="alert">
+                <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+                <p align="center"><%= message %></p>
+              </div>
+    <% } %>
+
+    <div class="page-content-wrap">
+        <form class="form-horizontal" id="editForm" enctype="multipart/form-data" method="post" action="/provider_vehicle_documents_update">
+            <div class="panel panel-default">
+                <div class="panel-body form-group-separated">   
+                     
+                    <div class="form-group">
+                        <label class="col-md-3 control-label"><%= config_json.title_document_picture %></label>
+                        <div class="col-md-3">
+                            <input type="file" class="btn btn-primary btn-block btn-rounded fileinput" data-filename-placement="inside" id="profile_image" name="document_picture" title="Change Document Picture"/>
+                          <br>
+                          <img src="<%= detail.document_picture  != '' ?  setting_detail.image_base_url + detail.document_picture : 'default.png' %>"  id="profile_sel_img" class="img-thumbnail" style="height:70px; width:100px;" />
+                            
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="id" value="<%= detail._id %>" />
+
+                    <% if(detail.is_expired_date ==true) { %> 
+                        <div class="form-group">
+                            <label class="col-md-3 control-label"><%= config_json.title_expiry_date %></label>
+                            <div class="col-md-3">
+                                <input type="text" class="form-control datepicker"  placeholder="Expiry Date" name="expired_date" id="expired_date" readonly
+                                value="<%= moment(detail.expired_date).format('YYYY-MM-DD') %>" />
+                            </div>
+                        </div>
+                    <% } %>
+                    
+                    <% if(detail.is_unique_code ==true) { %> 
+                        <div class="form-group">
+                            <label class="col-md-3 control-label"><%= config_json.title_unique_code %></label>
+                            <div class="col-md-3">
+                                <input type="text" class="form-control" value="<%= detail.unique_code %>" placeholder="Unique Code" name="unique_code" id="unique_code" />
+                            </div>
+                        </div>
+                    <% } %>
+                                  
+                    <div class="form-group">
+                        <div class="col-md-12 col-xs-5">
+                            <button class="btn btn-primary btn-rounded pull-right" type="submit" name="update" value="update" id="update"> <%= config_json.button_update %></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+            
+
+<script type="text/javascript">
+
+function isNumberKey(evt){
+    var charCode = (evt.which) ? evt.which : event.keyCode
+    if (charCode > 31 && (charCode < 48 || charCode > 57))
+        return false;
+    return true;
+}
+
+var _URL = window.URL || window.webkitURL;
+        $("#profile_image").change(function(e) {
+            var file, img;
+            if ((file = this.files[0])) {
+                img = new Image();
+
+                var reader = new FileReader();
+
+                reader.onload = function (e) {
+                    $('#profile_sel_img').attr('src', e.target.result);
+                }
+
+                reader.readAsDataURL(profile_image.files[0]);
+
+                img.src = _URL.createObjectURL(file);
+            }
+        });
+
+</script>   
+              
+<script>
+    $(function() {
+
+        $('#expired_date').datepicker({
+            format: 'yyyy-mm-dd',
+            startDate: new Date(Date.now()),
+            autoclose: true
+
+        });
+
+
+     $( "#editForm" ).validate({
+       rules: {
+         
+      }
+    });
+    });
+</script>     
+
+<%-  include('footer_form.html') %>
+
+================================================================================
+ARCHIVO: provider_referral_history.html
+================================================================================
+
+<%-  include('header.html') %>
+
+<!-- PAGE CONTENT WRAPPER -->
+<div class="page-content-wrap">
+
+    <% if(typeof message != 'undefined'){ %>
+    <div class="alert alert-success" role="alert">
+        <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+        <p align="center"> <strong> <%= message %></strong></p>
+    </div>
+    <% } %>
+
+    <div class="alert alert-success" role="alert" id="promo_error" style="display:none">
+        <button type="button" id="close" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span><span class="sr-only"><%= config_json.button_close %></span></button>
+        <p align="center" id="message"> <strong></strong></p>
+    </div>
+    <!-- START TIMELINE FILTER -->
+
+    <div class="col-md-12">
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <form class="form-horizontal" role="form" method="post" action="/provider_referral_history">
+                    <div class="form-group">
+
+                        <input type="hidden" name="provider_id" value="<%=provider_id%>" >
+
+                        <div class="col-md-4">
+                            <div style="text-align: center;">
+                                <label><%= config_json.title_date_filter %></label>
+                            </div>
+                            <div class="col-md-12">
+
+                                <div class="btn-group">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control datepicker" value="<%= filter_start_date %>" placeholder="Start Date" name="start_date"
+                                               id="start_date" readonly/>
+                                        <span class="input-group-addon add-on">-</span>
+                                        <input type="text" class="form-control datepicker" value="<%= filter_end_date %>" placeholder="End Date" name="end_date"
+                                               id="end_date" readonly/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group col-md-4" style="    margin-top: 20px;">
+                            <div class="col-md-6">
+                                <button type="submit" id="apply_filter" class="btn btn-primary" style="height: 35px; width: 100%;  "><span><%= config_json.button_apply %></span></button>
+                            </div>
+                        </div>
+                    </div>
+
+
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+
+            <!-- START SIMPLE DATATABLE -->
+            <div class="panel panel-default">
+
+
+                <div class="table-responsive" style="padding-bottom: 175px;">
+                    <table class="table text-center" id="customers2">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <%= config_json.title_id %>
+                                </th>
+                                <th>
+                                    <%= config_json.title_name %>
+                                </th>
+                                <th>
+                                    <%= config_json.title_phone %>
+                                </th>
+                                <th>
+                                    <%= config_json.title_created_date %>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% provider_list.forEach(function(data){ %>
+                                <tr>
+                                    <td>
+                                        <%= data.unique_id %>
+                                    </td>
+                                    <td>
+                                        <%= data.first_name %> <%= data.last_name %>
+                                    </td>
+                                    <td>
+                                        <%= data.country_phone_code %><%= data.phone %>
+                                    </td>
+                                    <td>
+                                        <%= moment(data.created_at).tz(timezone_for_display_date).format("DD MMM 'YY") %></br><%= moment(data.created_at).tz(timezone_for_display_date).format("hh:mm a") %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function () {
+
+        $('#start_date').datepicker({
+            format: 'yyyy-mm-dd',
+            endDate: new Date(Date.now())
+
+        }).on("input change", function (e) {
+            var end_date = $('#start_date').datepicker('getDate');
+            end_date.setDate(end_date.getDate() + 1);
+            $('#end_date').datepicker('setStartDate', end_date);
+        });
+
+        $('#end_date').datepicker({
+            format: 'yyyy-mm-dd',
+            endDate: new Date(Date.now())
+
+        }).on("input change", function (e) {
+            var start_date = $('#end_date').datepicker('getDate');
+            start_date.setDate(start_date.getDate() - 1);
+            $('#start_date').datepicker('setEndDate', start_date);
+        });
+    });
+</script>
+
+<%-  include('footer_list.html') %>
+

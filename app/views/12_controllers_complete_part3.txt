@@ -1,0 +1,2500 @@
+                        var htmls = compiledTmpl(context);
+                        utils.mail_notification(email, email_data.emailTitle, "", htmls);
+                    }
+                });
+            });
+
+        }
+
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+
+};
+
+
+///////////////////  ADD HOTEL  ////////////////////////
+
+exports.sendAddHotelEmail = function (req, hotel, name) {
+    try {
+        myEmail.sendEmailHotel(req, hotel, 41, name);
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+
+//////////////////// PARTNER REGISTER/////////////////////////
+
+exports.sendPartnerRegisterEmail = function (req, partner, name) {
+    try {
+        myEmail.sendEmailPartnerDispatcher(req, partner, null, 21, name);
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+
+//////////////////// PARTNER DECLINE/////////////////////////
+exports.sendPartnerDeclineEmail = function (req, partner) {
+    try {
+        myEmail.sendEmailPartnerDispatcher(req, partner, null, 22, "");
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+//////////////////// PARTNER APPROVED/////////////////////////
+exports.sendPartnerApprovedEmail = function (req, partner) {
+    try {
+        myEmail.sendEmailPartnerDispatcher(req, partner, null, 23, "");
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+
+//////////////////// DISPATCHER REGISTER/////////////////////////
+
+exports.sendDispatcherRegisterEmail = function (req, dispatcher, name) {
+    try {
+        myEmail.sendEmailPartnerDispatcher(req, null, dispatcher, 31, name);
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+///////////////////// PROVIDER REGISTER /////
+
+exports.sendProviderRegisterEmail = function (req, provider, name) {
+    try {
+        myEmail.sendEmail(req, provider, null, 14, name);
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+
+//////////////////// USER REGISTER/////////////////////////
+
+exports.sendUserRegisterEmail = function (req, user, name) {
+    try {
+        myEmail.sendEmail(req, null, user, 4, name);
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+//////////////////// USER PAYMENT PENDING/////////////////////////
+exports.sendUserPendingPaymentEmail = function (req, user, amount) {
+    try {
+        myEmail.sendEmail(req, null, user, 5, amount);
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+//////// USER FORGOTPASSWORD //////////
+exports.userForgotPassword = function (req, user, new_password) {
+    try {
+        myEmail.sendEmail(req, null, user, 1, new_password);
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+
+//////////////////// USER DECLINE/////////////////////////
+exports.sendUserDeclineEmail = function (req, user) {
+    try {
+        myEmail.sendEmail(req, null, user, 3, "");
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+exports.sendUserDocumentExpiredEmail = function (req, user) {
+    try {
+        myEmail.sendEmailCron(req, null, user, 16, "");
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+//////////////////// USER APPROVED/////////////////////////
+exports.sendUserApprovedEmail = function (req, user) {
+    try {
+        myEmail.sendEmail(req, null, user, 6, "");
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+//////////////////// PROVIDER DECLINE/////////////////////////
+exports.sendProviderDocumentExpiredEmail = function (req, provider) {
+    try {
+        myEmail.sendEmailCron(req, provider, null, 15, "");
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+exports.sendProviderDeclineEmail = function (req, provider) {
+    try {
+        myEmail.sendEmail(req, provider, null, 11, "");
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+//////////////////// PROVIDER APPROVED/////////////////////////
+exports.sendProviderApprovedEmail = function (req, provider) {
+    try {
+        myEmail.sendEmail(req, provider, null, 12, "");
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+//////// PROVIDER FORGOTPASSWORD //////////
+exports.providerForgotPassword = function (req, provider, new_password) {
+    try {
+        myEmail.sendEmail(req, provider, null, 13, new_password);
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+
+/// OTP VERIFICATION EMAIL ///
+exports.emailForOTPVerification = function (req, email, otpForEmail, emailID) {
+    console.log(email)
+    var email = req.body.email;
+    console.log(email)
+    try {
+        if (email != "") {
+            Email.findOne({emailUniqueId: emailID}).then((email_data) => {
+                if (!email_data) {
+                    console.log('Email template not found for emailID:', emailID);
+                    return;
+                }
+                var title = email_data.emailTitle;
+                var emailContent = email_data.emailContent;
+                var emailAdminInfo = email_data.emailAdminInfo;
+                emailContent = emailContent.replace("XXXXXX", otpForEmail);
+
+                var mail_title_image_url = req.protocol + 's://' + req.get('host') + "/web_images/mail_title_image.png";
+                
+                var ejs = require("ejs");
+                var template = process.cwd() + '/app/views/email/otpverification.html';
+                fs.readFile(template, 'utf8', function (err, file) {
+                    if (err) {
+                        console.log('ERROR!');
+                        return res.send('ERROR!');
+                    } else {
+                        var compiledTmpl = ejs.compile(file, {filename: template});
+                        console.log("compiledTmpl")
+                        // console.log(compiledTmpl)
+                        
+                        var context = {
+                            title: title,
+                            emailContent: emailContent,
+                            emailAdminInfo: emailAdminInfo,
+                            mail_title_image_url: mail_title_image_url
+                        };
+                        var htmls = compiledTmpl(context);
+                        // htmls.mail_title_image_url=mail_title_image_url;
+                        console.log(htmls)
+                        console.log("mail_title_image_url")
+                        console.log(mail_title_image_url)
+                        utils.mail_notification(email, email_data.emailTitle, "", htmls);
+                    }
+                });
+            });
+
+        }
+
+    } catch (error) {
+        console.log('ERROR!');
+    }
+
+};
+
+//////////////////// USER INVOICE/////////////////////////
+exports.sendUserInvoiceEmail = function (req, user, provider, trip, tripservice) {
+
+    var provider_name = provider.first_name + " " + provider.last_name;
+    var provider_email = provider.email;
+    var provider_picture = req.protocol + 's://' + req.get('host') + '/' + provider.picture;
+    var provider_phone = provider.country_phone_code + provider.phone;
+
+    var user_name = user.first_name + " " + user.last_name;
+
+    var user_email = user.email;
+    var title = "User Invoice";
+    var pattern = "User Invoice";
+    var test = new Date(Date.now());
+    var d = moment(test);
+    var date = d.format(constant_json.DATE_FORMAT_MMM_D_YYYY);
+
+    var ejs = require("ejs");
+
+    var template = process.cwd() + '/app/views/email/userinvoice.html';
+
+
+    var start = trip.sourceLocation;
+    var end = trip.destinationLocation;
+    var start_source_location = start[0] + "," + start[1];
+    var map = "";
+    var path = "color:0x0000ff|weight:5";
+
+
+    var pickup_small_pin_url = req.protocol + 's://' + req.get('host') + "/map_pin/pickup.png";
+    var desination_small_pin_url = req.protocol + 's://' + req.get('host') + "/map_pin/destination.png";
+
+
+    var support = req.protocol + 's://' + req.get('host') + "/map_pin/support.png";
+    var hour_icon = req.protocol + 's://' + req.get('host') + "/map_pin/hour_icon.png";
+    var km_icon = req.protocol + 's://' + req.get('host') + "/map_pin/km_icon.png";
+    var credit_card = req.protocol + 's://' + req.get('host') + "/map_pin/credit_card.png";
+
+
+    var pickup_pin_url = req.protocol + 's://' + req.get('host') + "/map_pin/pickup2x.png";
+    var desination_pin_url = req.protocol + 's://' + req.get('host') + "/map_pin/destination2x.png";
+    var size_scale = "size=512x512&scale=4";
+    var key =setting_detail.web_app_google_key;
+
+    if (end[0] != 0 || end[1] != 0) {
+        var end_source_location = end[0] + "," + end[1];
+        
+        map = "https://maps-api-ssl.google.com/maps/api/staticmap?key="+key+"&&" + size_scale +
+            "&markers=shadow:true|scale:2|icon:" + pickup_pin_url + "|" + start_source_location +
+            "&markers=shadow:false|scale:2|icon:" + desination_pin_url + "|" + end_source_location + "&path=" + path;
+
+
+    } else {
+        map = "https://maps-api-ssl.google.com/maps/api/staticmap?key="+key+"&&" + size_scale +
+            "&markers=shadow:true|scale:2|icon:" + pickup_pin_url + "|" + start_source_location + "|&path=" + path;
+
+    }
+    console.log("map")
+    console.log(map)
+    // if (end[0] != 0 || end[1] != 0) {
+    //     var end_source_location = end[0] + "," + end[1];
+
+
+    //     map = "https://maps-api-ssl.google.com/maps/api/staticmap?" + size_scale +
+    //         "&markers=shadow:true|scale:2|icon:" + pickup_pin_url + "|" + start_source_location +
+    //         "&markers=shadow:false|scale:2|icon:" + desination_pin_url + "|" + end_source_location + "&path=" + path;
+
+    // } else {
+    //     map = "https://maps-api-ssl.google.com/maps/api/staticmap?" + size_scale +
+    //         "&markers=shadow:true|scale:2|icon:" + pickup_pin_url + "|" + start_source_location + "|&path=" + path;
+
+    // }
+
+    try {
+        if (user_email != "") {
+
+            fs.readFile(template, 'utf8', function (err, file) {
+                if (err) {
+                    console.log('ERROR!');
+                    return err;
+                } else {
+                    Settings.findOne({}, function (err, settingData) {
+
+                        City.findById(provider.cityid).then((city_data) => {
+
+                            var distance_unit = city_data.unit
+
+                            if (distance_unit == 1) {
+                                distance_unit = config_json.unit_km;
+                            } else {
+                                distance_unit = config_json.unit_mile;
+                            }
+
+
+                            var is_public_demo = settingData.is_public_demo;
+                            var compiledTmpl = ejs.compile(file, {filename: template});
+                            var mail_title_image_url = req.protocol + 's://' + req.get('host') + "/web_images/mail_title_image.png";
+                            var context = {
+                                title: constant_json.app_name, date: date,
+                                total: trip.total,
+                                source_address: trip.source_address, destination_address: trip.destination_address,
+                                total_distance: trip.total_distance,
+                                distance_unit: distance_unit,
+                                total_time: trip.total_time,
+                                card_payment: trip.card_payment, currency: trip.currency,
+                                referral_payment: trip.referral_payment,
+                                promo_payment: trip.promo_payment,
+                                distance_cost: trip.distance_cost,
+                                time_cost: trip.time_cost,
+                                waiting_time_cost: trip.waiting_time_cost,
+                                tax_fee: trip.tax_fee,
+                                surge_fee: trip.surge_fee,
+                                base_price: tripservice.base_price,
+                                price_per_unit_distance: tripservice.price_per_unit_distance,
+                                price_for_total_time: tripservice.price_for_total_time,
+                                price_for_waiting_time: tripservice.price_for_waiting_time,
+                                service_type_name: tripservice.service_type_name,
+                                provider_name: provider_name,
+                                provider_email: provider_email,
+                                provider_phone: provider_phone,
+                                provider_picture: provider_picture,
+                                user_name: user_name,
+                                map_url: map,
+                                toll: trip.toll_amount,
+                                tip: trip.tip_amount,
+                                pickup_small_pin_url: pickup_small_pin_url,
+                                desination_small_pin_url: desination_small_pin_url,
+                                mail_title_image_url: mail_title_image_url,
+                                is_public_demo: is_public_demo,
+                                support: support,
+                                hour_icon: hour_icon,
+                                km_icon: km_icon,
+                                credit_card: credit_card
+                            };
+                            var htmls = compiledTmpl(context);
+                            utils.mail_notification(user_email, title, pattern, htmls);
+                        });
+
+                    });
+                }
+            });
+
+        }
+
+    } catch (error) {
+        console.error('ERROR!');
+    }
+
+
+};
+
+
+//////////////////// PROVIDER INVOICE/////////////////////////
+
+exports.sendProviderInvoiceEmail = function (req, provider, trip, tripservice) {
+
+    var provider_name = provider.first_name + " " + provider.last_name;
+    var provider_email = provider.email;
+    var provider_picture = req.protocol + 's://' + req.get('host') + '/' + provider.picture;
+    var provider_phone = provider.country_phone_code + provider.phone;
+
+    var title = "Provider Invoice";
+    var pattern = "Provider Invoice";
+    var test = new Date(Date.now());
+    var d = moment(test);
+    var date = d.format(constant_json.DATE_FORMAT_MMM_D_YYYY);
+
+    var ejs = require("ejs");
+
+    var template = process.cwd() + '/app/views/email/providerinvoice.html';
+    var start = trip.sourceLocation;
+    var end = trip.destinationLocation;
+    var start_source_location = start[0] + "," + start[1];
+    var map = "";
+    var path = "color:0x0000ff|weight:5";
+
+    var mail_title_image_url = req.protocol + 's://' + req.get('host') + "/web_images/mail_title_image.png";
+    var pickup_small_pin_url = req.protocol + 's://' + req.get('host') + "/map_pin/pickup.png";
+    var desination_small_pin_url = req.protocol + 's://' + req.get('host') + "/map_pin/destination.png";
+
+    var pickup_pin_url = req.protocol + 's://' + req.get('host') + "/map_pin/pickup2x.png";
+    var desination_pin_url = req.protocol + 's://' + req.get('host') + "/map_pin/destination2x.png";
+    var size_scale = "size=512x512&scale=4";
+
+    var support = req.protocol + 's://' + req.get('host') + "/map_pin/support.png";
+    var hour_icon = req.protocol + 's://' + req.get('host') + "/map_pin/hour_icon.png";
+    var km_icon = req.protocol + 's://' + req.get('host') + "/map_pin/km_icon.png";
+    var credit_card = req.protocol + 's://' + req.get('host') + "/map_pin/credit_card.png";
+    var key =setting_detail.web_app_google_key;
+
+    if (end[0] != 0 || end[1] != 0) {
+        var end_source_location = end[0] + "," + end[1];
+
+
+        map = "https://maps-api-ssl.google.com/maps/api/staticmap?key="+key+"&&"+ size_scale +
+            "&markers=shadow:true|scale:2|icon:" + pickup_pin_url + "|" + start_source_location +
+            "&markers=shadow:false|scale:2|icon:" + desination_pin_url + "|" + end_source_location + "&path=" + path;
+
+    } else {
+        map = "https://maps-api-ssl.google.com/maps/api/staticmap?key="+key+"&&" + size_scale +
+            "&markers=shadow:true|scale:2|icon:" + pickup_pin_url + "|" + start_source_location + "|&path=" + path;
+
+    }
+
+    // if (end[0] != 0 || end[1] != 0) {
+    //     var end_source_location = end[0] + "," + end[1];
+
+
+    //     map = "https://maps-api-ssl.google.com/maps/api/staticmap?" + size_scale +
+    //         "&markers=shadow:true|scale:2|icon:" + pickup_pin_url + "|" + start_source_location +
+    //         "&markers=shadow:false|scale:2|icon:" + desination_pin_url + "|" + end_source_location + "&path=" + path;
+
+    // } else {
+    //     map = "https://maps-api-ssl.google.com/maps/api/staticmap?" + size_scale +
+    //         "&markers=shadow:true|scale:2|icon:" + pickup_pin_url + "|" + start_source_location + "|&path=" + path;
+
+    // }
+    try {
+        if (provider_email != "") {
+            fs.readFile(template, 'utf8', function (err, file) {
+                if (err) {
+                    console.log('ERROR!');
+                    return err;
+                } else {
+
+                    City.findById(provider.cityid).then((city_data) => {
+
+                        var distance_unit = city_data.unit
+
+                        if (distance_unit == 1) {
+                            distance_unit = config_json.unit_km;
+                        } else {
+                            distance_unit = config_json.unit_mile;
+                        }
+                        Settings.findOne({}, function (err, settingData) {
+                            var is_public_demo = settingData.is_public_demo;
+                            var compiledTmpl = ejs.compile(file, {filename: template});
+                            var mail_title_image_url = req.protocol + 's://' + req.get('host') + "/web_images/mail_title_image.png";
+                            var context = {
+                                title: constant_json.app_name, date: date,
+                                total: trip.total,
+                                source_address: trip.source_address, destination_address: trip.destination_address,
+                                total_distance: trip.total_distance,
+                                distance_unit: distance_unit,
+                                total_time: trip.total_time,
+                                card_payment: trip.card_payment, currency: trip.currency,
+                                referral_payment: trip.referral_payment,
+                                promo_payment: trip.promo_payment,
+                                distance_cost: trip.distance_cost,
+                                time_cost: trip.time_cost,
+                                waiting_time_cost: trip.waiting_time_cost,
+                                tax_fee: trip.tax_fee,
+                                surge_fee: trip.surge_fee,
+                                toll: trip.toll_amount,
+                                tip: trip.tip_amount,
+                                base_price: tripservice.base_price,
+                                price_per_unit_distance: tripservice.price_per_unit_distance,
+                                price_for_total_time: tripservice.price_for_total_time,
+                                price_for_waiting_time: tripservice.price_for_waiting_time,
+                                service_type_name: tripservice.service_type_name,
+                                provider_name: provider_name,
+                                provider_email: provider_email,
+                                provider_phone: provider_phone,
+                                provider_picture: provider_picture,
+                                map_url: map,
+                                pickup_small_pin_url: pickup_small_pin_url,
+                                desination_small_pin_url: desination_small_pin_url,
+                                mail_title_image_url: mail_title_image_url,
+                                is_public_demo: is_public_demo,
+                                support: support,
+                                hour_icon: hour_icon,
+                                km_icon: km_icon,
+                                credit_card: credit_card
+
+                            };
+
+
+                            var htmls = compiledTmpl(context);
+                            utils.mail_notification(provider_email, title, pattern, htmls);
+                        });
+                    });
+                }
+            });
+
+        }
+    } catch (error) {
+        console.error('ERROR!');
+    }
+
+};
+
+
+//////////////////// PROVIDER DAILY REPORT /////////////////////////
+exports.sendProviderDailyReportEmail = function (req, provider) {
+    var provider_name = provider.first_name + " " + provider.last_name;
+    var provider_email = provider.email;
+    var title = "DailyReport";
+    var pattern = "DailyReport";
+    var test = new Date(Date.now());
+    var d = moment(test);
+    var date = d.format(constant_json.DATE_FORMAT_MMM_D_YYYY);
+    var ejs = require("ejs");
+
+    try {
+        if (provider_email != "") {
+            var template = process.cwd() + '/app/views/email/dailyreport.html';
+            fs.readFile(template, 'utf8', function (err, file) {
+                if (err) {
+                    console.log('ERROR!');
+                    return res.send('ERROR!');
+                } else {
+                    var compiledTmpl = ejs.compile(file, {filename: template});
+                    var mail_title_image_url = req.protocol + 's://' + req.get('host') + "/web_images/mail_title_image.png";
+                    var context = {
+                        title: constant_json.app_name,
+                        provider_name: provider_name,
+                        date: date,
+                        mail_title_image_url: mail_title_image_url
+                    };
+                    var htmls = compiledTmpl(context);
+                    utils.mail_notification(provider_email, title, pattern, htmls);
+                }
+            });
+        }
+    } catch (error) {
+    }
+};
+
+//////////////////// PROVIDER WEEKLY REPORT /////////////////////////
+exports.sendProviderWeeklyReportEmail = function (req, provider) {
+    var provider_name = provider.first_name + " " + provider.last_name;
+    var provider_email = provider.email;
+    var title = "WEEKLY REPORT";
+    var pattern = "WEEKLY REPORT";
+    var test = new Date(Date.now());
+    var d = moment(test);
+    var date = d.format(constant_json.DATE_FORMAT_MMM_D_YYYY);
+    var ejs = require("ejs");
+    try {
+        if (provider_email != "") {
+            var template = process.cwd() + '/app/views/email/weeklyreport.html';
+            fs.readFile(template, 'utf8', function (err, file) {
+                if (err) {
+                    console.log('ERROR!');
+                    return res.send('ERROR!');
+                } else {
+                    var compiledTmpl = ejs.compile(file, {filename: template});
+                    var mail_title_image_url = req.protocol + 's://' + req.get('host') + "/web_images/mail_title_image.png";
+                    var context = {
+                        title: constant_json.app_name,
+                        provider_name: provider_name,
+                        date: date,
+                        mail_title_image_url: mail_title_image_url
+                    };
+                    var htmls = compiledTmpl(context);
+                    utils.mail_notification(provider_email, title, pattern, htmls);
+                }
+            });
+        }
+    } catch (error) {
+    }
+};
+
+================================================================================
+ARCHIVO: controllers/emergency_contact_details.js
+================================================================================
+
+var utils = require('./utils');
+var EmergencyContactDetail = require('mongoose').model('emergency_contact_detail');
+var User = require('mongoose').model('user');
+var console = require('./console');
+var utils = require('./utils');
+
+//// ADD EMERGENCY CONTACT USING POST SERVICE 
+exports.add_emergency_contact = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'},{name: 'phone', type: 'string'},
+        {name: 'name', type: 'string'}], function (response) {
+        if (response.success) {
+            EmergencyContactDetail.find({user_id: req.body.user_id}).then((emergencyContactDetail) => {
+
+                if (emergencyContactDetail.length >= 5) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_EMERGENCY_CONTACT_LIMIT_OVER});
+
+                } else {
+                    EmergencyContactDetail.findOne({
+                        user_id: req.body.user_id,
+                        phone: req.body.phone
+                    }).then((emergency_contact) => {
+                        if (emergency_contact) {
+                            res.json({success: false, error_code: error_message.ERROR_CODE_EMERGENCY_CONTACT_ALREADY_ADDED});
+                        } else {
+                            var emergencyContactDetail = new EmergencyContactDetail({
+                                user_id: req.body.user_id,
+                                name: req.body.name,
+                                phone: req.body.phone,
+                                is_always_share_ride_detail: req.body.is_always_share_ride_detail
+
+                            });
+                            emergencyContactDetail.save().then(() => {
+                                res.json({
+                                    success: true,
+                                    message: success_messages.MESSAGE_CODE_EMERGENCY_CONTACT_ADD_SUCESSFULLY,
+                                    emergency_contact_data: emergencyContactDetail
+
+                                });
+                            });
+                        }
+                    })
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+
+};
+
+
+//// UPDATE EMERGENCY CONTACT USING POST SERVICE ///// 
+exports.update_emergency_contact = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'emergency_contact_detail_id', type: 'string'}], function (response) {
+        if (response.success) {
+            EmergencyContactDetail.findOneAndUpdate({_id: req.body.emergency_contact_detail_id}, req.body, {new: true}).then((emergency_contact) => {
+                if (emergency_contact) {
+                    res.json({
+                        success: true,
+                        message: success_messages.MESSAGE_CODE_EMERGENCY_CONTACT_UPDATE_SUCESSFULLY,
+                        emergency_contact_data: emergency_contact
+                    });
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_UPDATE_EMERGENCY_CONTACT_FAILED});
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+// delete_emergency_contact  api
+exports.delete_emergency_contact = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'emergency_contact_detail_id', type: 'string'}], function (response) {
+        if (response.success) {
+            EmergencyContactDetail.remove({_id: req.body.emergency_contact_detail_id}).then(() => {
+                
+                    res.json({success: true, message: success_messages.MESSAGE_CODE_EMERGENCY_CONTACT_DELETE_SUCESSFULLY});
+                
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+////  GET LIST  ///////
+
+exports.get_emergency_contact_list = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'}], function (response) {
+        if (response.success) {
+            EmergencyContactDetail.find({user_id: req.body.user_id}).then((emergency_contact_data) => {
+                if (emergency_contact_data.length === 0) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_NO_EMERGENCY_CONTACT_FOUND}); // 
+                } else {
+                    res.json({
+                        success: true,
+                        message: success_messages.MESSAGE_CODE_GET_EMERGENCY_CONTACT_LIST_SUCCESSFULLY,
+                        emergency_contact_data: emergency_contact_data
+                    });
+                }
+
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+/////// SEND SMS TO EMERGENCY CONTACT /////
+
+exports.send_sms_to_emergency_contact = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'user_id', type: 'string'}], function (response) {
+        if (response.success) {
+            var map = req.body.map;
+            EmergencyContactDetail.find({user_id: req.body.user_id}).then((emergency_contact_datas) => {
+
+                if (emergency_contact_datas.length === 0) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_NO_EMERGENCY_CONTACT_FOUND}); // 
+                } else {
+
+                    User.findOne({_id: req.body.user_id}).then((user) => {
+
+                        emergency_contact_datas.forEach(function (emergency_contact_data) {
+
+                            var phoneWithCode = emergency_contact_data.phone;
+
+                            utils.sendSmsToEmergencyContact(phoneWithCode, 8, user.first_name + " " + user.last_name, map);
+
+                        });
+
+                        res.json({
+                            success: true,
+                            message: success_messages.MESSAGE_CODE_SEND_SMS_TO_EMERGENCY_CONTACT_SUCCESSFULLY
+                        });
+
+                    });
+                }
+
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+================================================================================
+ARCHIVO: controllers/information.js
+================================================================================
+
+var Information = require('mongoose').model('information');
+
+exports.render = function (req, res) {
+    res.render('terms', {
+        title: 'EBER'
+    });
+};
+
+exports.render = function (req, res) {
+    res.render('development_company', {
+        title: 'EBER'
+    });
+};
+
+
+exports.list = function (req, res) {
+    Information.find({}, function (err, informationPages) {
+        if (err || informationPages.length == 0) {
+            res.json({success: false, error_code: error_message.ERROR_CODE_NO_INFORMATION_PAGE_FOUND});
+        } else {
+            res.json({success: true, message: success_messages.MESSAGE_CODE_GET_ALL_INFORMATION_PAGES, informationPages: informationPages});
+        }
+    });
+
+};
+
+
+exports.page_detail = function (req, res) {
+    Information.findOne({_id: req.body.page_id}, function (err, informationPage) {
+        if (err || !informationPage) {
+            res.json({success: false, error_code: error_message.ERROR_CODE_NO_INFORMATION_PAGE_FOUND});
+        } else {
+            res.json({success: true, message: success_messages.MESSAGE_CODE_GET_SELECTED_INFORMATION_PAGE, informationPage: informationPage});
+        }
+    });
+};
+
+
+
+
+
+================================================================================
+ARCHIVO: controllers/notification_triggers.js
+================================================================================
+
+/**
+ * Notification triggers for system events
+ * Import this file in controllers where needed
+ */
+
+const adminNotifications = require('./admin_notifications');
+
+/**
+ * Notify when a new user registers
+ */
+exports.notifyNewUser = async function(user) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'new_user',
+            title: 'New User Registered',
+            message: `${user.first_name} ${user.last_name} has registered on the platform`,
+            user_id: user._id
+        });
+        console.log(`✓ Notification sent: New user ${user.first_name} ${user.last_name}`);
+    } catch (error) {
+        console.error('Error sending new user notification:', error);
+    }
+};
+
+/**
+ * Notify when a new provider/driver registers
+ */
+exports.notifyNewProvider = async function(provider) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'new_provider',
+            title: 'New Driver Registered',
+            message: `${provider.first_name} ${provider.last_name} has registered as a driver`,
+            provider_id: provider._id
+        });
+        console.log(`✓ Notification sent: New provider ${provider.first_name} ${provider.last_name}`);
+    } catch (error) {
+        console.error('Error sending new provider notification:', error);
+    }
+};
+
+/**
+ * Notify when a new trip is created
+ */
+exports.notifyNewTrip = async function(trip, user) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'new_trip',
+            title: 'New Trip Requested',
+            message: `${user.first_name} ${user.last_name} has requested a trip`,
+            trip_id: trip._id,
+            user_id: user._id
+        });
+        console.log(`✓ Notification sent: New trip from ${user.first_name}`);
+    } catch (error) {
+        console.error('Error sending new trip notification:', error);
+    }
+};
+
+/**
+ * Notify when a provider is approved
+ */
+exports.notifyProviderApproved = async function(provider) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'provider_approved',
+            title: 'Driver Approved',
+            message: `${provider.first_name} ${provider.last_name} has been approved as a driver`,
+            provider_id: provider._id
+        });
+        console.log(`✓ Notification sent: Provider approved ${provider.first_name}`);
+    } catch (error) {
+        console.error('Error sending provider approved notification:', error);
+    }
+};
+
+/**
+ * Notify when a provider is rejected
+ */
+exports.notifyProviderRejected = async function(provider) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'provider_rejected',
+            title: 'Driver Rejected',
+            message: `${provider.first_name} ${provider.last_name} has been rejected`,
+            provider_id: provider._id
+        });
+        console.log(`✓ Notification sent: Provider rejected ${provider.first_name}`);
+    } catch (error) {
+        console.error('Error sending provider rejected notification:', error);
+    }
+};
+
+/**
+ * Notify when a trip is cancelled
+ */
+exports.notifyTripCancelled = async function(trip, cancelledBy, reason) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'trip_cancelled',
+            title: 'Trip Cancelled',
+            message: `Trip cancelled by ${cancelledBy}. Reason: ${reason || 'Not specified'}`,
+            trip_id: trip._id,
+            user_id: trip.user_id,
+            provider_id: trip.provider_id
+        });
+        console.log(`✓ Notification sent: Trip cancelled`);
+    } catch (error) {
+        console.error('Error sending trip cancelled notification:', error);
+    }
+};
+
+/**
+ * Notify when a payment is received
+ */
+exports.notifyPaymentReceived = async function(payment, user) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'payment_received',
+            title: 'Payment Received',
+            message: `Payment of $${payment.amount} received from ${user.first_name} ${user.last_name}`,
+            user_id: user._id,
+            trip_id: payment.trip_id
+        });
+        console.log(`✓ Notification sent: Payment received $${payment.amount}`);
+    } catch (error) {
+        console.error('Error sending payment received notification:', error);
+    }
+};
+
+/**
+ * Notify when a document is uploaded
+ */
+exports.notifyDocumentUploaded = async function(document, provider) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'document_uploaded',
+            title: 'Document Uploaded',
+            message: `${provider.first_name} ${provider.last_name} has uploaded a document for review`,
+            provider_id: provider._id
+        });
+        console.log(`✓ Notification sent: Document uploaded by ${provider.first_name}`);
+    } catch (error) {
+        console.error('Error sending document uploaded notification:', error);
+    }
+};
+
+/**
+ * Notify when a problem is reported
+ */
+exports.notifyProblemReported = async function(problem, reportedBy, reporterType) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'problem_reported',
+            title: 'Problem Reported',
+            message: `${reportedBy.first_name} ${reportedBy.last_name} (${reporterType}) has reported a problem`,
+            user_id: reporterType === 'user' ? reportedBy._id : null,
+            provider_id: reporterType === 'provider' ? reportedBy._id : null
+        });
+        console.log(`✓ Notification sent: Problem reported by ${reportedBy.first_name}`);
+    } catch (error) {
+        console.error('Error sending problem reported notification:', error);
+    }
+};
+
+/**
+ * Notify when a trip is completed
+ */
+exports.notifyTripCompleted = async function(trip, user, provider) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'trip_completed',
+            title: 'Trip Completed',
+            message: `Trip completed. ${user.first_name} → ${provider.first_name}. Total: $${trip.total}`,
+            trip_id: trip._id,
+            user_id: user._id,
+            provider_id: provider._id
+        });
+        console.log(`✓ Notification sent: Trip completed`);
+    } catch (error) {
+        console.error('Error sending trip completed notification:', error);
+    }
+};
+
+/**
+ * Notify when a provider disconnects unexpectedly during a trip
+ */
+exports.notifyProviderOffline = async function(provider, trip) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'provider_offline',
+            title: 'Driver Offline',
+            message: `${provider.first_name} ${provider.last_name} went offline during an active trip`,
+            provider_id: provider._id,
+            trip_id: trip ? trip._id : null
+        });
+        console.log(`✓ Notification sent: Provider offline ${provider.first_name}`);
+    } catch (error) {
+        console.error('Error sending provider offline notification:', error);
+    }
+};
+
+/**
+ * Notify when wallet balance is low
+ */
+exports.notifyLowWalletBalance = async function(user, balance) {
+    try {
+        await adminNotifications.createNotification({
+            type: 'low_wallet_balance',
+            title: 'Low Wallet Balance',
+            message: `${user.first_name} ${user.last_name} has a low balance: $${balance}`,
+            user_id: user._id
+        });
+        console.log(`✓ Notification sent: Low wallet balance for ${user.first_name}`);
+    } catch (error) {
+        console.error('Error sending low wallet balance notification:', error);
+    }
+};
+
+
+================================================================================
+ARCHIVO: controllers/payments.js
+================================================================================
+
+var utils = require('./utils');
+require('./constant');
+var Card = require('mongoose').model('card');
+var console = require('./console');
+var utils = require('./utils');
+
+exports.pay_payment_on_selected_payment_gateway = function (payment_gateway_type, user_id, charges, currency_code, response) {
+
+    if (payment_gateway_type == Number(constant_json.PAYMENT_BY_STRIPE)) {
+
+        Card.findOne({user_id: user_id, is_default: 1}).then((card) => {
+
+            if (card) {
+
+                var customer_id = card.customer_id;
+                var stripe = require("stripe")(setting_detail.stripe_secret_key);
+                var amount = Math.round(charges * 100);
+                var charge = stripe.charges.create({
+                    amount: amount, /// amount in cents, again
+                    currency: currency_code,
+                    customer: customer_id
+                }, function (err, charge) {
+                    if (charge) {
+                        var payment_transaction = {
+                            transaction_type: "stripe",
+                            transaction_info: {
+                                id: charge.id,
+                                balance_transaction: charge.balance_transaction,
+                                source: {
+                                    id: charge.source.id
+                                }
+                            }
+                        }
+
+                        response({success: true, payment_transaction: payment_transaction, charges: amount});
+
+                    } else {
+                        response({
+                            success: false,
+                            payment_error: err.type,
+                            payment_error_message: utils.paymentError(err)
+                        });
+                    }
+
+                });
+            } else {
+                response({
+                    success: false,
+                    payment_error: "NO CARD",
+                    payment_error_message: "Without card payment not charge"
+                });
+            }
+        });
+    }
+};
+
+
+
+
+
+
+================================================================================
+ARCHIVO: controllers/provider_analytics.js
+================================================================================
+
+var utils = require('./utils');
+var myAnalytics = require('./provider_analytics');
+require('./constant');
+var Provider_daily_analytic = require('mongoose').model('provider_daily_analytic');
+var moment = require('moment');
+var utils = require('./utils');
+
+exports.insert_daily_provider_analytics_with_date = function (date_now, city_timezone, provider_id, trip_status, start_time) {
+
+    var city_date_now = utils.get_date_now_at_city(date_now, city_timezone);
+    var today = moment(city_date_now).startOf('day');
+
+    var tag_date = moment(today).format(constant_json.DATE_FORMAT_MMM_D_YYYY);
+
+    var trip_status = Number(trip_status);
+    Provider_daily_analytic.findOne({provider_id: provider_id, date_tag: tag_date}).then((provider_daily_analytic) => { 
+        var received = 0, accepted = 0, rejected = 0, not_answered = 0, cancelled = 0, completed = 0;
+        var acception_ratio = 0, cancellation_ratio = 0, rejection_ratio = 0, completed_ratio = 0;
+        var total_online_time = 0;
+        var online_times = [];
+
+
+        if (provider_daily_analytic) {
+            received = provider_daily_analytic.received;
+            accepted = provider_daily_analytic.accepted;
+            rejected = provider_daily_analytic.rejected;
+            not_answered = provider_daily_analytic.not_answered;
+            cancelled = provider_daily_analytic.cancelled;
+            completed = provider_daily_analytic.completed;
+            acception_ratio = provider_daily_analytic.acception_ratio;
+            cancellation_ratio = provider_daily_analytic.cancellation_ratio;
+            rejection_ratio = provider_daily_analytic.rejection_ratio;
+            completed_ratio = provider_daily_analytic.completed_ratio;
+            total_online_time = provider_daily_analytic.total_online_time;
+            online_times = provider_daily_analytic.online_times;
+        }
+
+        if (trip_status > 0) {
+
+            switch (trip_status) {
+                case TRIP_STATUS.WAITING_FOR_PROVIDER:
+                    received++;
+                    break;
+
+                case TRIP_STATUS.PROVIDER_ACCEPTED:
+                    accepted++;
+                    break;
+
+                case TRIP_STATUS.PROVIDER_REJECTED:
+                    rejected++;
+                    break;
+
+                case TRIP_STATUS.PROVIDER_CANCELLED:
+                    cancelled++;
+                    break;
+
+                case TRIP_STATUS.TRIP_COMPLETED:
+                    completed++;
+                    break;
+                case TRIP_STATUS.NOT_ANSWERED:
+                    not_answered++;
+                    break;
+                case TRIP_STATUS.INITIATE_TRIP:
+                    received++;
+                    accepted++;
+                    break;
+                default :
+                    break;
+            }
+
+            if ((Number(received)) > 0) {
+                acception_ratio = utils.precisionRoundTwo(Number((accepted * 100) / received));
+                cancellation_ratio = utils.precisionRoundTwo(Number((cancelled * 100) / received));
+                completed_ratio = utils.precisionRoundTwo(Number((completed * 100) / received));
+                rejection_ratio = utils.precisionRoundTwo(Number((rejected * 100) / received));
+            }
+        } else {
+            var time = {is_start_time: true, time: date_now};
+            if (start_time != null) {
+                time.is_start_time = false;
+                time_diff_in_sec = utils.getTimeDifferenceInSecond(date_now, start_time);
+                total_online_time = +total_online_time + +time_diff_in_sec;
+            }
+            online_times.push(time);
+        }
+
+        if (total_online_time < 0) {
+            total_online_time = 0;
+        }
+
+
+        if (provider_daily_analytic) {
+            if (trip_status > 0) {
+                provider_daily_analytic.received = received;
+                provider_daily_analytic.accepted = accepted;
+                provider_daily_analytic.rejected = rejected;
+                provider_daily_analytic.not_answered = not_answered;
+                provider_daily_analytic.cancelled = cancelled;
+                provider_daily_analytic.completed = completed;
+                provider_daily_analytic.acception_ratio = acception_ratio;
+                provider_daily_analytic.cancellation_ratio = cancellation_ratio;
+                provider_daily_analytic.rejection_ratio = rejection_ratio;
+                provider_daily_analytic.completed_ratio = completed_ratio;
+            } else {
+                provider_daily_analytic.total_online_time = total_online_time;
+                provider_daily_analytic.online_times = online_times;
+            }
+
+            provider_daily_analytic.save().then(() => { 
+                console.log("provider_analytic_daily saved.");
+            }, (err) => {
+                console.log(err)
+                myAnalytics.insert_daily_provider_analytics_with_date(date_now, city_timezone, provider_id, trip_status, start_time)
+            });
+
+        } else {
+
+            var provider_daily_analytic = new Provider_daily_analytic({
+                provider_id: provider_id,
+                date_server_timezone: tag_date,
+                date_tag: tag_date,
+                received: received,
+                accepted: accepted,
+                rejected: rejected,
+                not_answered: not_answered,
+                cancelled: cancelled,
+                completed: completed,
+                acception_ratio: acception_ratio,
+                cancellation_ratio: cancellation_ratio,
+                rejection_ratio: rejection_ratio,
+                completed_ratio: completed_ratio,
+                total_online_time: total_online_time
+            });
+            provider_daily_analytic.save().then(() => { 
+                console.log("provider_analytic_daily saved.");
+            }, (err) => {
+                console.log(err)
+                myAnalytics.insert_daily_provider_analytics_with_date(date_now, city_timezone, provider_id, trip_status, start_time)
+            });
+        }
+    });
+};
+
+
+exports.insert_daily_provider_analytics = function (city_timezone, provider_id, trip_status, start_time) {
+    var date_now = new Date();
+    myAnalytics.insert_daily_provider_analytics_with_date(date_now, city_timezone, provider_id, trip_status, start_time);
+};
+
+
+
+================================================================================
+ARCHIVO: controllers/provider_earning.js
+================================================================================
+
+var utils = require('./utils');
+var mongoose = require('mongoose');
+var Schema = mongoose.Types.ObjectId;
+var moment = require('moment-timezone');
+var Provider = require('mongoose').model('provider');
+var Trip = require('mongoose').model('trip');
+var City = require('mongoose').model('city');
+var Country = require('mongoose').model('country');
+var Provider_daily_analytic = require('mongoose').model('provider_daily_analytic');
+var console = require('./console');
+var utils = require('./utils');
+// get_provider_daily_earning_detail
+exports.get_provider_daily_earning_detail = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'},{name: 'date', type: 'string'}], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+
+                        Country.findOne({_id: provider.country_id}).then((country) => {
+                            var currency = "";
+                            var currencycode = "";
+                            if (country) {
+                                currency = country.currencysign;
+                                currencycode = country.currencycode;
+                            }
+
+                            var provider_id = Schema(req.body.provider_id);
+
+                            var today = req.body.date;
+                            if (today == '' || today == undefined || today == null) {
+                                today = new Date();
+                            } else {
+                                today = new Date(today);
+                            }
+
+                            var complete_date_tag = moment(moment(today).startOf('day')).format(constant_json.DATE_FORMAT_MMM_D_YYYY);
+                            var date_filter = {$match: {"complete_date_tag": {$eq: complete_date_tag}}};
+
+                            var trip_condition = {'is_trip_completed': 1};
+                            var trip_condition_new = {$and: [{'is_trip_cancelled_by_user': 1}, {'pay_to_provider': {$gt: 0}}]};
+                            trip_condition = {$match: {$or: [trip_condition, trip_condition_new]}}
+
+                            var provider_match_condition = {$match: {'provider_id': {$eq: provider_id}}};
+
+                            var provider_daily_analytic_data = {};
+                            var provider_daily_earning_data = {};
+                            var provider_trips_data = [];
+
+                            Provider_daily_analytic.findOne({
+                                provider_id: provider_id,
+                                date_tag: complete_date_tag
+                            }).then((provider_daily_analytic) => {
+                                if (provider_daily_analytic) {
+                                    provider_daily_analytic_data = provider_daily_analytic;
+                                }
+
+                                var project_selection_data_from_trip = {
+                                    $project: {
+                                        _id: 0,
+                                        unique_id: 1,
+                                        provider_service_fees: 1,
+                                        total: 1,
+                                        payment_mode: 1,
+                                        provider_have_cash: 1,
+                                        pay_to_provider: 1,
+                                        provider_income_set_in_wallet: 1
+                                    }
+                                };
+
+                                Trip.aggregate([trip_condition, date_filter, provider_match_condition, project_selection_data_from_trip]).then((daily_trips) => {
+
+                                    if (daily_trips.length == 0) {
+                                        res.json({
+                                            success: true,
+                                            currency: currency,
+                                            currencycode: currencycode,
+                                            provider_daily_analytic: provider_daily_analytic_data,
+                                            provider_daily_earning: provider_daily_earning_data,
+                                            trips: provider_trips_data
+                                        })
+                                    } else {
+
+                                        var group_trip_data_condition = {
+                                            $group: {
+                                                _id: null,
+                                                total_distance: {$sum: '$total_distance'},
+                                                total_time: {$sum: '$total_time'},
+                                                total_waiting_time: {$sum: '$total_waiting_time'},
+                                                total_service_surge_fees: {$sum: '$surge_fee'},
+                                                service_total: {$sum: '$total_after_surge_fees'},
+
+                                                total_provider_tax_fees: {$sum: '$provider_tax_fee'},
+                                                total_provider_miscellaneous_fees: {$sum: '$provider_miscellaneous_fee'},
+                                                total_toll_amount: {$sum: '$toll_amount'},
+                                                total_tip_amount: {$sum: '$tip_amount'},
+                                                total_provider_service_fees: {$sum: '$provider_service_fees'},
+
+                                                total_provider_have_cash: {$sum: {'$cond': [{'$eq': ['$payment_mode', 1]}, '$cash_payment', 0]}},
+                                                total_deduct_wallet_amount: {
+                                                    $sum: {
+                                                        '$cond': [{
+                                                            '$eq': ['$is_provider_earning_set_in_wallet', true],
+                                                            '$eq': ['$payment_mode', 1]
+                                                        }, '$provider_income_set_in_wallet', 0]
+                                                    }
+                                                },
+                                                total_added_wallet_amount: {
+                                                    $sum: {
+                                                        '$cond': [{
+                                                            '$eq': ['$is_provider_earning_set_in_wallet', true],
+                                                            '$eq': ['$payment_mode', 0]
+                                                        }, '$provider_income_set_in_wallet', 0]
+                                                    }
+                                                },
+                                                total_paid_in_wallet_payment: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', true]}, '$provider_income_set_in_wallet', 0]}},
+
+                                                total_transferred_amount: {$sum: {'$cond': [{$and: [{'$eq': ['$is_provider_earning_set_in_wallet', false]}, {'$eq': ['$is_transfered', true]}]}, '$pay_to_provider', 0]}},
+                                                total_pay_to_provider: {$sum: {'$cond': [{$and: [{'$eq': ['$is_provider_earning_set_in_wallet', false]}, {'$eq': ['$is_transfered', false]}]}, '$pay_to_provider', 0]}},
+
+                                                currency: {$first: '$currency'},
+                                                unit: {$first: '$unit'},
+                                                statement_number: {$first: '$invoice_number'},
+
+                                            }
+                                        }
+
+                                        Trip.aggregate([trip_condition, date_filter, provider_match_condition, group_trip_data_condition]).then((trips) => {
+                                            if (trips.length == 0) {
+                                                res.json({success: false, error_code: error_message.ERROR_CODE_EARNING_NOT_FOUND})
+                                            } else {
+                                                provider_daily_earning_data = trips[0];
+                                                res.json({
+                                                    success: true,
+                                                    currency: currency,
+                                                    currencycode: currencycode,
+                                                    provider_daily_analytic: provider_daily_analytic_data,
+                                                    provider_daily_earning: provider_daily_earning_data,
+                                                    trips: daily_trips
+                                                });
+                                            }
+                                        }, (err) => {
+                                            console.log(err)
+                                            res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                                        });
+                                    }
+                                }, (err) => {
+                                    console.log(err)
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                                });
+                            });
+                        });
+                    }
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+
+};
+
+
+// get_provider_weekly_earning_detail
+exports.get_provider_weekly_earning_detail = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'},{name: 'date', type: 'string'}], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        var country_id = provider.country_id;
+                        var city_id = provider.cityid;
+                        City.findOne({_id: city_id}).then((city) => {
+                            if (city) {
+                                country_id = city.countryid;
+                                Country.findOne({_id: country_id}).then((country) => {
+                                    if (country) {
+                                        var currency = country.currencysign;
+                                        var currencycode = country.currencycode;
+                                        var provider_id = Schema(req.body.provider_id);
+                                        var today = req.body.date;
+                                        if (today == '' || today == undefined || today == null) {
+                                            today = new Date();
+                                        } else {
+                                            today = new Date(today);
+                                        }
+
+                                        var start_date_view = today;
+                                        var week_start_date_time = today;
+                                        var trip_condition = {'is_trip_completed': 1};
+                                        var trip_condition_new = {$and: [{'is_trip_cancelled_by_user': 1}, {'pay_to_provider': {$gt: 0}}]};
+                                        trip_condition = {$match: {$or: [trip_condition, trip_condition_new]}}
+                                        var provider_match_condition = {$match: {'provider_id': {$eq: provider_id}}};
+
+                                        var provider_daily_analytic_data = [];
+                                        for (var i = 0; i < 7; i++) {
+                                            provider_daily_analytic_data.push(moment(today).format(constant_json.DATE_FORMAT_MMM_D_YYYY));
+                                            today = moment(today).add(1, 'days');
+                                        }
+                                        var provider_daily_analytic_query = {$match: {date_tag: {$in: provider_daily_analytic_data}}};
+                                        var date_filter = {$match: {complete_date_tag: {$in: provider_daily_analytic_data}}};
+
+                                        var group_analytic_data_condition = {
+                                            $group: {
+                                                _id: null,
+                                                received: {$sum: '$received'},
+                                                accepted: {$sum: '$accepted'},
+                                                rejected: {$sum: '$rejected'},
+                                                not_answered: {$sum: '$not_answered'},
+                                                cancelled: {$sum: '$cancelled'},
+                                                completed: {$sum: '$completed'},
+                                                acception_ratio: {$sum: '$acception_ratio'},
+                                                rejection_ratio: {$sum: '$rejection_ratio'},
+                                                cancellation_ratio: {$sum: '$cancellation_ratio'},
+                                                completed_ratio: {$sum: '$completed_ratio'},
+
+                                                total_online_time: {$sum: '$total_online_time'}
+                                            }
+                                        }
+
+                                        Provider_daily_analytic.aggregate([provider_match_condition, provider_daily_analytic_query, group_analytic_data_condition]).then((provider_daily_analytic) => {
+                                            var provider_weekly_analytic_data = {};
+
+                                            if (provider_daily_analytic.length > 0) {
+                                                provider_weekly_analytic_data = provider_daily_analytic[0];
+                                                if ((Number(provider_weekly_analytic_data.received)) > 0) {
+                                                    received = provider_weekly_analytic_data.received;
+                                                    provider_weekly_analytic_data.acception_ratio = utils.precisionRoundTwo(Number((provider_weekly_analytic_data.accepted * 100) / received));
+                                                    provider_weekly_analytic_data.cancellation_ratio = utils.precisionRoundTwo(Number((provider_weekly_analytic_data.cancelled * 100) / received));
+                                                    provider_weekly_analytic_data.completed_ratio = utils.precisionRoundTwo(Number((provider_weekly_analytic_data.completed * 100) / received));
+                                                    provider_weekly_analytic_data.rejection_ratio = utils.precisionRoundTwo(Number((provider_weekly_analytic_data.rejected * 100) / received));
+                                                }
+                                            }
+
+
+                                            var provider_weekly_earning_data = {};
+                                            var daily_condition = {
+                                                $group: {
+                                                    _id: null,
+                                                    date1: {$sum: {$cond: [{$eq: ["$complete_date_tag", moment(new Date(moment(week_start_date_time).add(0, 'days'))).format(constant_json.DATE_FORMAT_MMM_D_YYYY)]}, '$provider_service_fees', 0]}},
+                                                    date2: {$sum: {$cond: [{$eq: ["$complete_date_tag", moment(new Date(moment(week_start_date_time).add(1, 'days'))).format(constant_json.DATE_FORMAT_MMM_D_YYYY)]}, '$provider_service_fees', 0]}},
+                                                    date3: {$sum: {$cond: [{$eq: ["$complete_date_tag", moment(new Date(moment(week_start_date_time).add(2, 'days'))).format(constant_json.DATE_FORMAT_MMM_D_YYYY)]}, '$provider_service_fees', 0]}},
+                                                    date4: {$sum: {$cond: [{$eq: ["$complete_date_tag", moment(new Date(moment(week_start_date_time).add(3, 'days'))).format(constant_json.DATE_FORMAT_MMM_D_YYYY)]}, '$provider_service_fees', 0]}},
+                                                    date5: {$sum: {$cond: [{$eq: ["$complete_date_tag", moment(new Date(moment(week_start_date_time).add(4, 'days'))).format(constant_json.DATE_FORMAT_MMM_D_YYYY)]}, '$provider_service_fees', 0]}},
+                                                    date6: {$sum: {$cond: [{$eq: ["$complete_date_tag", moment(new Date(moment(week_start_date_time).add(5, 'days'))).format(constant_json.DATE_FORMAT_MMM_D_YYYY)]}, '$provider_service_fees', 0]}},
+                                                    date7: {$sum: {$cond: [{$eq: ["$complete_date_tag", moment(new Date(moment(week_start_date_time).add(6, 'days'))).format(constant_json.DATE_FORMAT_MMM_D_YYYY)]}, '$provider_service_fees', 0]}}
+                                                }
+
+                                            }
+                                            var date = {
+                                                date1: new Date(moment(start_date_view)),
+                                                date2: new Date(moment(start_date_view).add(1, 'days')),
+                                                date3: new Date(moment(start_date_view).add(2, 'days')),
+                                                date4: new Date(moment(start_date_view).add(3, 'days')),
+                                                date5: new Date(moment(start_date_view).add(4, 'days')),
+                                                date6: new Date(moment(start_date_view).add(5, 'days')),
+                                                date7: new Date(moment(start_date_view).add(6, 'days'))
+
+                                            }
+
+                                            Trip.aggregate([trip_condition, date_filter, provider_match_condition, daily_condition]).then((daily_trips) => {
+
+                                                if (daily_trips.length == 0) {
+                                                    res.json({
+                                                        success: true,
+                                                        currency: currency,
+                                                        currencycode: currencycode,
+                                                        provider_weekly_analytic: provider_weekly_analytic_data,
+                                                        provider_weekly_earning: provider_weekly_earning_data,
+                                                        date: date,
+                                                        trip_day_total: {}
+                                                    })
+                                                } else {
+                                                    var group_trip_data_condition = {
+                                                        $group: {
+                                                            _id: null,
+                                                            total_distance: {$sum: '$total_distance'},
+                                                            total_time: {$sum: '$total_time'},
+                                                            total_waiting_time: {$sum: '$total_waiting_time'},
+                                                            total_service_surge_fees: {$sum: '$surge_fee'},
+                                                            service_total: {$sum: '$total_after_surge_fees'},
+
+                                                            total_provider_tax_fees: {$sum: '$provider_tax_fee'},
+                                                            total_provider_miscellaneous_fees: {$sum: '$provider_miscellaneous_fee'},
+                                                            total_toll_amount: {$sum: '$toll_amount'},
+                                                            total_tip_amount: {$sum: '$tip_amount'},
+
+                                                            total_provider_service_fees: {$sum: '$provider_service_fees'},
+                                                            total_provider_have_cash: {$sum: {'$cond': [{'$eq': ['$payment_mode', 1]}, '$cash_payment', 0]}},
+                                                            total_deduct_wallet_amount: {
+                                                                $sum: {
+                                                                    '$cond': [{
+                                                                        '$eq': ['$is_provider_earning_set_in_wallet', true],
+                                                                        '$eq': ['$payment_mode', 1]
+                                                                    }, '$provider_income_set_in_wallet', 0]
+                                                                }
+                                                            },
+                                                            total_added_wallet_amount: {
+                                                                $sum: {
+                                                                    '$cond': [{
+                                                                        '$eq': ['$is_provider_earning_set_in_wallet', true],
+                                                                        '$eq': ['$payment_mode', 0]
+                                                                    }, '$provider_income_set_in_wallet', 0]
+                                                                }
+                                                            },
+                                                            total_paid_in_wallet_payment: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', true]}, '$provider_income_set_in_wallet', 0]}},
+                                                            total_pay_to_provider: {$sum: {'$cond': [{'$eq': ['$is_provider_earning_set_in_wallet', false]}, '$pay_to_provider', 0]}},
+
+                                                            currency: {$first: '$currency'},
+                                                            unit: {$first: '$unit'},
+                                                            statement_number: {$first: '$invoice_number'},
+
+                                                        }
+                                                    }
+
+                                                    Trip.aggregate([trip_condition, date_filter, provider_match_condition, group_trip_data_condition]).then((trips) => {
+
+                                                        if (trips.length == 0) {
+                                                            res.json({
+                                                                success: false,
+                                                                error_code: error_message.ERROR_CODE_EARNING_NOT_FOUND
+                                                            })
+                                                        } else {
+                                                            provider_weekly_earning_data = trips[0];
+                                                            res.json({
+                                                                success: true,
+                                                                currency: currency,
+                                                                currencycode: currencycode,
+                                                                provider_weekly_analytic: provider_weekly_analytic_data,
+                                                                provider_weekly_earning: provider_weekly_earning_data,
+                                                                date: date,
+                                                                trip_day_total: daily_trips[0]
+                                                            });
+                                                        }
+                                                    }, (err) => {
+                                                        console.log(err)
+                                                        res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                                                    });
+
+                                                }
+                                            }, (err) => {
+                                                console.log(err)
+                                                res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                                            });
+                                        });
+                                    }
+                                });
+
+
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_EARNING_NOT_FOUND});
+
+                            }
+                        });
+
+                    }
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+
+};
+
+================================================================================
+ARCHIVO: controllers/providerdocument.js
+================================================================================
+
+var Provider_Document = require('mongoose').model('provider_document');
+var Provider = require('mongoose').model('provider');
+var utils = require('./utils');
+var console = require('./console');
+//////////////// GET PROVIDER DOCUMENT /////////////
+var utils = require('./utils');
+exports.getproviderdocument = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (provider) {
+                    if (req.body.token != null && provider.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+
+                        Provider_Document.find({provider_id: req.body.provider_id}).then((providerdocument) => {
+
+                            if (providerdocument.length == 0) {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_DOCUMENT_NOT_FOUND});
+                            } else {
+                                res.json({
+                                    success: true,
+                                    message: success_messages.MESSAGE_CODE_FOR_PROVIDER_GET_DOCUMENT_LIST_SUCCESSFULLY,
+                                    providerdocument: providerdocument
+                                });
+
+                            }
+
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+
+// upload  document image
+exports.uploaddocument = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'document_id', type: 'string'},{name: 'provider_id', type: 'string'}], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider_detail) => {
+                if (provider_detail) {
+                    if (req.body.token != null && provider_detail.token != req.body.token) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_TOKEN});
+                    } else {
+                        Provider_Document.findOne({
+                            _id: req.body.document_id,
+                            provider_id: req.body.provider_id
+                        }).then((providerdocument) => {
+                            if (providerdocument) {
+                                var pictureData = req.body.pictureData;
+                                if (pictureData != "" && pictureData != undefined) {
+
+                                    utils.deleteImageFromFolder(providerdocument.document_picture, 3);
+                                    var image_name = providerdocument._id + utils.tokenGenerator(4);
+                                    var url = utils.getImageFolderPath(req, 3) + image_name + '.jpg';
+                                    providerdocument.document_picture = url;
+                                    utils.saveImageAndGetURL(image_name + '.jpg', req, res, 3);
+                                }
+
+                                if (req.files != undefined && req.files.length > 0) {
+                                    utils.deleteImageFromFolder(providerdocument.document_picture, 3);
+                                    var image_name = providerdocument._id + utils.tokenGenerator(4);
+                                    var url = utils.getImageFolderPath(req, 3) + image_name + '.jpg';
+                                    providerdocument.document_picture = url;
+
+                                    utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 3);
+
+                                }
+
+                                providerdocument.is_uploaded = 1;
+                                providerdocument.unique_code = req.body.unique_code;
+                                providerdocument.expired_date = req.body.expired_date;
+                                providerdocument.is_document_expired = false;
+                                providerdocument.save().then(() => {
+                                    Provider_Document.find({
+                                        provider_id: req.body.provider_id,
+                                        option: 1,
+                                        is_uploaded: 0
+                                    }).then((document_list) => {
+
+                                        Provider_Document.find({
+                                            provider_id: req.body.provider_id,
+                                            option: 1,
+                                            is_document_expired: true
+                                        }).then((expired_document_list) => {
+
+                                            if (expired_document_list.length == 0) {
+                                                provider_detail.is_documents_expired = false;
+                                            } else {
+                                                provider_detail.is_documents_expired = true;
+                                            }
+                                            if (document_list.length == 0) {
+                                                provider_detail.is_document_uploaded = 1;
+                                            } else {
+                                                provider_detail.is_document_uploaded = 0;
+                                            }
+
+                                            provider_detail.save().then(() => {
+                                                res.json({
+                                                    success: true,
+                                                    message: success_messages.MESSAGE_CODE_USER_DOCUMENT_IMAGE_UPLOAD_SUCCESSFULLY,
+                                                    document_picture: providerdocument.document_picture,
+                                                    unique_code: providerdocument.unique_code,
+                                                    expired_date: providerdocument.expired_date,
+                                                    is_uploaded: providerdocument.is_uploaded,
+                                                    is_document_uploaded: provider_detail.is_document_uploaded,
+                                                    is_documents_expired: provider_detail.is_documents_expired
+                                                });
+
+                                            });
+                                        });
+                                    });
+                                }, (err) => {
+                                    console.log(err);
+                                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                                });
+
+                            } else {
+                                res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DOCUMENT_LIST_NOT_FOUND});
+
+                            }
+
+                        });
+                    }
+                } else {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_PROVIDER_DETAIL_NOT_FOUND});
+
+                }
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+================================================================================
+ARCHIVO: controllers/providers.js
+================================================================================
+
+var utils = require('./utils');
+require('./constant');
+var myAnalytics = require('./provider_analytics');
+var allemails = require('./emails');
+var Provider = require('mongoose').model('provider');
+var Trip = require('mongoose').model('trip');
+var TripLocation = require('mongoose').model('trip_location');
+var Document = require('mongoose').model('document');
+var Provider_Document = require('mongoose').model('provider_document');
+var Country = require('mongoose').model('country');
+var moment = require('moment');
+var City = require('mongoose').model('city');
+var Type = require('mongoose').model('type');
+var Settings = require('mongoose').model('settings');
+var console = require('./console');
+var Citytype = require('mongoose').model('city_type');
+var Partner = require('mongoose').model('partner');
+var Provider_Vehicle_Document = require('mongoose').model('provider_vehicle_document');
+var utils = require('./utils');
+var CityZone = require('mongoose').model('city_zone');
+var User = require('mongoose').model('user');
+var mongoose = require('mongoose');
+var Wallet_history = require('mongoose').model('wallet_history');
+var geolib = require('geolib');
+
+var Schema = mongoose.Types.ObjectId;
+//// PROVIDER REGISTER USING POST SERVICE ///////
+exports.provider_register = function (req, res, next) {
+
+    utils.check_request_params(req.body, [{name: 'email', type: 'string'},{name: 'country_phone_code', type: 'string'},{name: 'phone', type: 'string'},
+        {name: 'first_name', type: 'string'},{name: 'last_name', type: 'string'},
+        {name: 'country', type: 'string'}], function (response) {
+        if (response.success) {
+            Provider.findOne({email: ((req.body.email).trim()).toLowerCase()}).then((provider) => {
+                if (provider) {
+                    if (provider.login_by == 'manual') {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_EMAIL_ID_ALREADY_REGISTERED});
+                    } else {
+                        res.json({
+                            success: false,
+                            error_code: error_message.ERROR_CODE_EMAIL_ID_ALREADY_REGISTERED_WITH_SOCIAL
+                        });
+                    }
+                } else {
+
+                    Provider.findOne({
+                        phone: req.body.phone,
+                        country_phone_code: req.body.country_phone_code
+                    }).then((provider) => {
+
+                        if (provider) {
+                            res.json({success: false, error_code: error_message.ERROR_CODE_PHONE_NUMBER_ALREADY_USED});
+                        } else {
+                            var query = {};
+                            if (req.body.city_id) {
+                                // Validate ObjectId format before querying
+                                if (req.body.city_id.match(/^[0-9a-fA-F]{24}$/)) {
+                                    query['_id'] = req.body.city_id;
+                                } else {
+                                    query['cityname'] = req.body.city || 'Unknown';
+                                }
+                            } else {
+                                query['cityname'] = req.body.city;
+                            }
+
+                            City.findOne(query).catch(() => null).then((city) => {
+                                console.log(city)
+                                var city_id = city ? city._id : null;
+                                var city_name = city ? city.cityname : (req.body.city || 'Unknown');
+                                var country_id = city ? city.countryid : null;
+                                var token = utils.tokenGenerator(32);
+
+                                var gender = req.body.gender;
+                                if (gender != undefined) {
+                                    gender = ((gender).trim()).toLowerCase();
+                                }
+
+
+                                var first_name = req.body.first_name;
+                                first_name = first_name.charAt(0).toUpperCase() + first_name.slice(1);
+
+                                var last_name = req.body.last_name;
+                                last_name = last_name.charAt(0).toUpperCase() + last_name.slice(1);
+                                var referral_code = (utils.tokenGenerator(8)).toUpperCase();
+
+                                var provider = new Provider({
+                                    first_name: first_name,
+                                    last_name: last_name,
+                                    country_phone_code: req.body.country_phone_code,
+                                    email: ((req.body.email).trim()).toLowerCase(),
+                                    phone: req.body.phone,
+                                    gender: gender,
+                                    service_type: null,
+                                    car_model: req.body.car_model,
+                                    car_number: req.body.car_number,
+                                    device_token: req.body.device_token,
+                                    device_type: req.body.device_type,
+                                    bio: req.body.bio,
+                                    address: req.body.address,
+                                    zipcode: req.body.zipcode,
+                                    social_unique_id: req.body.social_unique_id,
+                                    login_by: req.body.login_by,
+                                    device_timezone: req.body.device_timezone,
+                                    city: city_name,
+                                    cityid: city_id,
+                                    country_id: country_id,
+                                    country: req.body.country,
+                                    wallet_currency_code: "",
+                                    token: token,
+                                    referral_code: referral_code,
+                                    is_available: 1,
+                                    is_document_uploaded: 0,
+                                    is_referral: 0,
+                                    is_partner_approved_by_admin: 1,
+                                    is_active: 0,
+                                    is_approved: 0,
+                                    rate: 0,
+                                    rate_count: 0,
+                                    is_trip: [],
+                                    received_trip_from_gender: [],
+                                    languages: [],
+                                    admintypeid: null,
+                                    wallet: 0,
+                                    bearing: 0,
+                                    picture: "",
+                                    provider_type: Number(constant_json.PROVIDER_TYPE_NORMAL),
+                                    provider_type_id: null,
+                                    providerLocation: [0, 0],
+                                    providerPreviousLocation: [0, 0],
+                                    app_version: req.body.app_version
+
+                                });
+                                /////////// FOR IMAGE /////////
+
+                                var pictureData = req.body.pictureData;
+                                if (pictureData != undefined && pictureData != "") {
+                                    var image_name = provider._id + utils.tokenGenerator(4);
+                                    var url = utils.getImageFolderPath(req, 2) + image_name + '.jpg';
+                                    provider.picture = url;
+
+                                    utils.saveImageAndGetURL(image_name + '.jpg', req, res, 2);
+                                }
+
+                                if (req.files != undefined && req.files.length > 0) {
+                                    var image_name = provider._id + utils.tokenGenerator(4);
+                                    var url = utils.getImageFolderPath(req, 2) + image_name + '.jpg';
+                                    provider.picture = url;
+                                    utils.saveImageFromBrowser(req.files[0].path, image_name + '.jpg', 2);
+                                }
+                                ///////////////////////////
+
+                                if (req.body.login_by == "manual") {
+                                    var crypto = require('crypto');
+                                    var password = req.body.password;
+                                    var hash = crypto.createHash('md5').update(password).digest('hex');
+                                    provider.password = hash;
+                                    provider.social_unique_id = ""
+                                    Country.findOne({countryname: provider.country}).catch(() => null).then((country) => {
+                                        var country_id = country ? country._id : null;
+                                        var wallet_currency_code = country ? country.currencycode : (setting_detail.adminCurrencyCode || 'USD');
+                                        provider.wallet_currency_code = wallet_currency_code;
+
+                                        utils.insert_documets_for_new_providers(provider,1, country_id, function(document_response){
+                                                provider.is_document_uploaded = document_response.is_document_uploaded;
+                                                provider.save().then(() => {
+                                                    var email_notification = setting_detail.email_notification;
+                                                    if (email_notification == true) {
+                                                        allemails.sendProviderRegisterEmail(req, provider, provider.first_name + " " + provider.last_name);
+                                                    }
+                                                    
+                                                    // Notify admin about new provider
+                                                    const notificationTriggers = require('./notification_triggers');
+                                                    notificationTriggers.notifyNewProvider(provider);
+                                                    
+                                                    var response = {};
+                                                    response.first_name = provider.first_name;
+                                                    response.last_name = provider.last_name;
+                                                    response.email = provider.email;
+                                                    response.country_phone_code = provider.country_phone_code;
+                                                    response.is_document_uploaded = provider.is_document_uploaded;
+                                                    response.address = provider.address;
+                                                    response.is_approved = provider.is_approved;
+                                                    response._id = provider._id;
+                                                    response.social_ids = provider.social_ids;
+                                                    response.social_unique_id = provider.social_unique_id;
+                                                    response.phone = provider.phone;
+                                                    response.login_by = provider.login_by;
+                                                    response.is_documents_expired = provider.is_documents_expired;
+                                                    response.account_id = provider.account_id;
+                                                    response.bank_id = provider.bank_id;
+                                                    response.city = provider.city;
+                                                    response.country = provider.country;
+                                                    response.rate = provider.rate;
+                                                    response.rate_count = provider.rate_count;
+                                                    response.is_referral = provider.is_referral;
+                                                    response.token = provider.token;
+                                                    response.referral_code = provider.referral_code;
+                                                    response.is_vehicle_document_uploaded = provider.is_vehicle_document_uploaded;
+                                                    response.service_type = provider.service_type;
+                                                    response.admintypeid = provider.admintypeid;
+                                                    response.is_available = provider.is_available;
+                                                    response.is_active = provider.is_active;
+                                                    response.is_partner_approved_by_admin = provider.is_partner_approved_by_admin;
+                                                    response.picture = provider.picture;
+                                                    response.wallet_currency_code = provider.wallet_currency_code;
+                                                    response.country_detail = {"is_referral": country ? country.is_provider_referral : 0}
+
+
+                                                    res.json({
+                                                        success: true,
+                                                        message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOU_REGISTERED_SUCCESSFULLY,
+                                                        provider_detail: response,
+                                                        phone_number_min_length: country ? country.phone_number_min_length : 10,
+                                                        phone_number_length: country ? country.phone_number_length : 15
+                                                    });
+                                                }, (err) => {
+                                                    console.log(err);
+                                                    res.json({
+                                                    success: false,
+                                                    error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                                });
+                                                });
+
+                                            });
+
+                                    });
+                                } else {
+                                    provider.password = "";
+                                    Country.findOne({countryname: provider.country}).then((country) => {
+
+                                        if (country) {
+                                            var country_id = country._id;
+                                            var wallet_currency_code = country.currencycode;
+                                            provider.wallet_currency_code = wallet_currency_code;
+                                            utils.insert_documets_for_new_providers(provider, 1, country._id, function(document_response){
+                                                provider.is_document_uploaded = document_response.is_document_uploaded;
+                                                provider.save().then(() => {
+                                                    var email_notification = setting_detail.email_notification;
+                                                    if (email_notification == true) {
+                                                        allemails.sendProviderRegisterEmail(req, provider, provider.first_name + " " + provider.last_name);
+                                                    }
+                                                    
+                                                    // Notify admin about new provider
+                                                    const notificationTriggers = require('./notification_triggers');
+                                                    notificationTriggers.notifyNewProvider(provider);
+                                                    
+                                                    var response = {};
+                                                    response.first_name = provider.first_name;
+                                                    response.last_name = provider.last_name;
+                                                    response.email = provider.email;
+                                                    response.country_phone_code = provider.country_phone_code;
+                                                    response.is_document_uploaded = provider.is_document_uploaded;
+                                                    response.address = provider.address;
+                                                    response.is_approved = provider.is_approved;
+                                                    response._id = provider._id;
+                                                    response.social_ids = provider.social_ids;
+                                                    response.social_unique_id = provider.social_unique_id;
+                                                    response.phone = provider.phone;
+                                                    response.login_by = provider.login_by;
+                                                    response.is_documents_expired = provider.is_documents_expired;
+                                                    response.account_id = provider.account_id;
+                                                    response.bank_id = provider.bank_id;
+                                                    response.referral_code = provider.referral_code;
+                                                    response.city = provider.city;
+                                                    response.is_referral = provider.is_referral;
+                                                    response.country = provider.country;
+                                                    response.rate = provider.rate;
+                                                    response.rate_count = provider.rate_count;
+                                                    response.token = provider.token;
+                                                    response.is_vehicle_document_uploaded = provider.is_vehicle_document_uploaded;
+                                                    response.service_type = provider.service_type;
+                                                    response.admintypeid = provider.admintypeid;
+                                                    response.is_available = provider.is_available;
+                                                    response.is_active = provider.is_active;
+                                                    response.is_partner_approved_by_admin = provider.is_partner_approved_by_admin;
+                                                    response.picture = provider.picture;
+                                                    response.wallet_currency_code = provider.wallet_currency_code;
+                                                    response.country_detail = {"is_referral": country.is_provider_referral}
+
+                                                    res.json({
+                                                        success: true,
+                                                        message: success_messages.MESSAGE_CODE_FOR_PROVIDER_YOU_REGISTERED_SUCCESSFULLY,
+                                                        provider_detail: response,
+                                                        phone_number_min_length: country.phone_number_min_length,
+                                                        phone_number_length: country.phone_number_length
+
+                                                    });
+                                                }, (err) => {
+                                                    console.log(err);
+                                                    res.json({
+                                                        success: false,
+                                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                                    });
+                                                });
+
+                                            });
+                                        }
+
+                                    });
+
+                                }
+                            }, (err) => {
+                                console.log(err);
+                                res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                            });
+
+                        }
+                    }, (err) => {
+                        console.log(err);
+                        res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                    });
+                }
+            }, (err) => {
+                console.log(err);
+                res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+            });
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+exports.provider_login = function (req, res, next) {
+
+    utils.check_request_params(req.body, [{name: 'email', type: 'string'},{name: 'password', type: 'string'}], function (response) {
+        if (response.success) {
+            if (req.body.login_by == "manual") {
+                var email = req.body.email;
+                Provider.findOne({email: email}).then((provider) => {
+
+                    if (!provider) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_NOT_A_REGISTERED_PROVIDER});
+                    } else if (provider) {
+
+                        var crypto = require('crypto');
+                        var password = req.body.password;
+                        var hash = crypto.createHash('md5').update(password).digest('hex');
+                        if (provider.password != hash) {
+                            res.json({success: false, error_code: error_message.ERROR_CODE_INVALID_PASSWORD});
+                        } else {
+                            Country.findOne({countryname: provider.country}).then((country) => {
+                                Provider_Document.find({
+                                    provider_id: provider._id,
+                                    option: 1,
+                                    is_uploaded: 0
+                                }).then((providerdocument) => {
+
+                                    if (providerdocument.length > 0) {
+                                        provider.is_document_uploaded = 0;
+                                    } else {
+                                        provider.is_document_uploaded = 1;
+                                    }
+
+                                    var token = utils.tokenGenerator(32);
+                                    provider.token = token;
+                                    var device_token = "";
+                                    var device_type = "";
+                                    provider.token = token;
+                                    if (provider.device_token != "" && provider.device_token != req.body.device_token) {
+                                        device_token = provider.device_token;
+                                        device_type = provider.device_type;
+                                    }
+
+
+                                    provider.app_version = req.body.app_version;
+                                    provider.device_token = req.body.device_token;
+                                    provider.device_type = req.body.device_type;
+                                    provider.login_by = req.body.login_by;
+                                    Partner.findOne({_id: provider.provider_type_id}, function (err, partnerdata) {
+
+                                        var partner_email = "";
+                                        if (partnerdata) {
+                                            partner_email = partnerdata.email;
+                                        }
+                                        provider.save().then(() => {
+                                            if (device_token != "") {
+                                                utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_PROVIDER_LOGIN_IN_OTHER_DEVICE, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                            }
+                                            var response = {};
+                                            response.first_name = provider.first_name;
+                                            response.last_name = provider.last_name;
+                                            response.email = provider.email;
+                                            response.country_phone_code = provider.country_phone_code;
+                                            response.is_document_uploaded = provider.is_document_uploaded;
+                                            response.address = provider.address;
+                                            response.is_approved = provider.is_approved;
+                                            response._id = provider._id;
+                                            response.social_ids = provider.social_ids;
+                                            response.social_unique_id = provider.social_unique_id;
+                                            response.phone = provider.phone;
+                                            response.login_by = provider.login_by;
+                                            response.is_documents_expired = provider.is_documents_expired;
+                                            response.account_id = provider.account_id;
+                                            response.bank_id = provider.bank_id;
+                                            response.is_referral = provider.is_referral;
+                                            response.referral_code = provider.referral_code;
+                                            response.city = provider.city;
+                                            response.country = provider.country;
+                                            response.rate = provider.rate;
+                                            response.rate_count = provider.rate_count;
+                                            response.token = provider.token;
+                                            response.is_vehicle_document_uploaded = provider.is_vehicle_document_uploaded;
+                                            response.service_type = provider.service_type;
+                                            response.admintypeid = provider.admintypeid;
+                                            response.is_available = provider.is_available;
+                                            response.is_active = provider.is_active;
+                                            response.is_partner_approved_by_admin = provider.is_partner_approved_by_admin;
+                                            response.picture = provider.picture;
+                                            response.wallet_currency_code = provider.wallet_currency_code;
+
+                                            Country.findOne({countryphonecode: provider.country_phone_code}).then((country) => {
+                                                if (country) {
+                                                    response.country_detail = {"is_referral": country.is_provider_referral}
+                                                } else {
+                                                    response.country_detail = {"is_referral": false}
+                                                }
+
+                                                if(provider.is_trip.length>0){
+                                                    Trip.findOne({_id: provider.is_trip[0]}).then((trip_detail)=>{
+                                                        if(trip_detail){
+                                                            var start_time = trip_detail.updated_at;
+                                                            var end_time = new Date();
+                                                            var res_sec = utils.getTimeDifferenceInSecond(end_time, start_time);
+                                                            var provider_timeout = setting_detail.provider_timeout;
+                                                            var time_left_to_responds_trip = provider_timeout - res_sec;
+                                                            User.findOne({_id: trip_detail.user_id}, function(error, user_detail){
+                                                                var trip_details = {
+                                                                    trip_id : provider.is_trip[0],
+                                                                    user_id : trip_detail.user_id,
+                                                                    is_provider_accepted : trip_detail.is_provider_accepted,
+                                                                    is_provider_status : trip_detail.is_provider_status,
+                                                                    trip_type : trip_detail.trip_type,
+                                                                    source_address : trip_detail.source_address,
+                                                                    destination_address : trip_detail.destination_address,
+                                                                    sourceLocation : trip_detail.sourceLocation,
+                                                                    destinationLocation : trip_detail.destinationLocation,
+                                                                    is_trip_end : trip_detail.is_trip_end,
+                                                                    time_left_to_responds_trip : time_left_to_responds_trip,
+                                                                    user: {
+                                                                        first_name: user_detail.first_name,
+                                                                        last_name: user_detail.last_name,
+                                                                        phone: user_detail.phone,
+                                                                        country_phone_code: user_detail.country_phone_code,
+                                                                        rate: user_detail.rate,
+                                                                        rate_count: user_detail.rate_count,
+                                                                        picture: user_detail.picture
+                                                                    }
+                                                                }
+                                                                res.json({success: true, provider_detail: response, trip_detail: trip_details,
+                                                                    phone_number_min_length: country.phone_number_min_length,
+                                                                    phone_number_length: country.phone_number_length
+                                                                });   
+                                                            });
+                                                        } else {
+                                                            res.json({success: true, provider_detail: response,
+                                                                phone_number_min_length: country.phone_number_min_length,
+                                                                phone_number_length: country.phone_number_length
+                                                            });   
+                                                        }
+                                                    });
+                                                } else {
+                                                    res.json({success: true, provider_detail: response,
+                                                        phone_number_min_length: country.phone_number_min_length,
+                                                        phone_number_length: country.phone_number_length
+                                                    });   
+                                                }
+                                            });
+
+                                        }, (err) => {
+                                            console.log(err);
+                                            res.json({
+                                            success: false,
+                                            error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                        });
+                                        });
+                                    });
+                                });
+                            });
+                        }
+
+                    }
+
+                }, (err) => {
+                    console.log(err);
+                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                });
+            } else {
+
+                Provider.findOne({social_unique_id: req.body.social_unique_id}).then((provider) => {
+
+                    if (!provider) {
+                        res.json({success: false, error_code: error_message.ERROR_CODE_NOT_A_REGISTERED_PROVIDER});
+                    } else if (provider) {
+
+                        Country.findOne({countryname: provider.country}).then((country) => {
+                            Provider_Document.find({
+                                provider_id: provider._id,
+                                option: 1,
+                                is_uploaded: 0
+                            }).then((providerdocument) => {
+
+                                if (providerdocument.length > 0) {
+                                    provider.is_document_uploaded = 0;
+                                } else {
+                                    provider.is_document_uploaded = 1;
+                                }
+
+                                var token = utils.tokenGenerator(32);
+                                provider.token = token;
+                                var device_token = "";
+                                var device_type = "";
+                                provider.token = token;
+                                if (provider.device_token != "" && provider.device_token != req.body.device_token) {
+                                    device_token = provider.device_token;
+                                    device_type = provider.device_type;
+                                }
+
+
+                                provider.app_version = req.body.app_version;
+                                provider.device_token = req.body.device_token;
+                                provider.device_type = req.body.device_type;
+                                provider.login_by = req.body.login_by;
+                                Partner.findOne({_id: provider.provider_type_id}, function (err, partnerdata) {
+
+                                        var partner_email = "";
+                                        if (partnerdata) {
+                                            partner_email = partnerdata.email;
+                                        }
+                                        provider.save().then(() => {
+                                            if (device_token != "") {
+                                                utils.sendPushNotification(constant_json.PROVIDER_UNIQUE_NUMBER, device_type, device_token, push_messages.PUSH_CODE_FOR_PROVIDER_LOGIN_IN_OTHER_DEVICE, constant_json.PUSH_NOTIFICATION_SOUND_FILE_IN_IOS);
+                                            }
+                                            var response = {};
+                                            response.first_name = provider.first_name;
+                                            response.last_name = provider.last_name;
+                                            response.email = provider.email;
+                                            response.country_phone_code = provider.country_phone_code;
+                                            response.is_document_uploaded = provider.is_document_uploaded;
+                                            response.address = provider.address;
+                                            response.is_approved = provider.is_approved;
+                                            response._id = provider._id;
+                                            response.social_ids = provider.social_ids;
+                                            response.social_unique_id = provider.social_unique_id;
+                                            response.phone = provider.phone;
+                                            response.login_by = provider.login_by;
+                                            response.is_referral = provider.is_referral;
+                                            response.referral_code = provider.referral_code;
+                                            response.is_documents_expired = provider.is_documents_expired;
+                                            response.account_id = provider.account_id;
+                                            response.bank_id = provider.bank_id;
+                                            response.city = provider.city;
+                                            response.country = provider.country;
+                                            response.rate = provider.rate;
+                                            response.rate_count = provider.rate_count;
+                                            response.token = provider.token;
+                                            response.is_vehicle_document_uploaded = provider.is_vehicle_document_uploaded;
+                                            response.service_type = provider.service_type;
+                                            response.admintypeid = provider.admintypeid;
+                                            response.is_available = provider.is_available;
+                                            response.is_active = provider.is_active;
+                                            response.is_partner_approved_by_admin = provider.is_partner_approved_by_admin;
+                                            response.picture = provider.picture;
+                                            response.wallet_currency_code = provider.wallet_currency_code;
+                                            if (country) {
+                                                response.country_detail = {"is_referral": country.is_provider_referral}
+                                            } else {
+                                                response.country_detail = {"is_referral": false}
+                                            }
+
+                                            if(provider.is_trip.length>0){
+                                                Trip.findOne({_id: provider.is_trip[0]}).then((trip_detail)=>{
+                                                    if(trip_detail){
+                                                        var start_time = trip_detail.updated_at;
+                                                        var end_time = new Date();
+                                                        var res_sec = utils.getTimeDifferenceInSecond(end_time, start_time);
+                                                        var provider_timeout = setting_detail.provider_timeout;
+                                                        var time_left_to_responds_trip = provider_timeout - res_sec;
+                                                        User.findOne({_id: trip_detail.user_id}, function(error, user_detail){
+                                                            var trip_details = {
+                                                                trip_id : provider.is_trip[0],
+                                                                user_id : trip_detail.user_id,
+                                                                is_provider_accepted : trip_detail.is_provider_accepted,
+                                                                is_provider_status : trip_detail.is_provider_status,
+                                                                trip_type : trip_detail.trip_type,
+                                                                source_address : trip_detail.source_address,
+                                                                destination_address : trip_detail.destination_address,
+                                                                sourceLocation : trip_detail.sourceLocation,
+                                                                destinationLocation : trip_detail.destinationLocation,
+                                                                is_trip_end : trip_detail.is_trip_end,
+                                                                time_left_to_responds_trip : time_left_to_responds_trip,
+                                                                user: {
+                                                                    first_name: user_detail.first_name,
+                                                                    last_name: user_detail.last_name,
+                                                                    phone: user_detail.phone,
+                                                                    country_phone_code: user_detail.country_phone_code,
+                                                                    rate: user_detail.rate,
+                                                                    rate_count: user_detail.rate_count,
+                                                                    picture: user_detail.picture
+                                                                }
+                                                            }
+                                                            res.json({success: true, provider_detail: response, trip_detail: trip_details,
+                                                                phone_number_min_length: country.phone_number_min_length,
+                                                                phone_number_length: country.phone_number_length
+                                                            });   
+                                                        });
+                                                    } else {
+                                                        res.json({success: true, provider_detail: response,
+                                                            phone_number_min_length: country.phone_number_min_length,
+                                                            phone_number_length: country.phone_number_length
+                                                        });   
+                                                    }
+                                                });
+                                            } else {
+                                                res.json({success: true, provider_detail: response,
+                                                    phone_number_min_length: country.phone_number_min_length,
+                                                    phone_number_length: country.phone_number_length
+                                                });   
+                                            }
+
+                                        }, (err) => {
+                                            console.log(err);
+                                            res.json({
+                                            success: false,
+                                            error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                        });
+                                    });
+                                });
+                            });
+                        });
+                    }
+                }, (err) => {
+                    console.log(err);
+                    res.json({
+                                        success: false,
+                                        error_code: error_message.ERROR_CODE_SOMETHING_WENT_WRONG
+                                    });
+                });
+            }
+        } else {
+            res.json({
+                success: false,
+                error_code: response.error_code,
+                error_description: response.error_description
+            });
+        }
+    });
+};
+
+/////// get  provider Info  /////////////
+exports.get_provider_info = function (req, res) {
+
+    utils.check_request_params(req.body, [{name: 'provider_id', type: 'string'}], function (response) {
+        if (response.success) {
+            Provider.findOne({_id: req.body.provider_id}).then((provider) => {
+                if (!provider) {
+                    res.json({success: false, error_code: error_message.ERROR_CODE_NOT_GET_YOUR_DETAIL});
+                } else {

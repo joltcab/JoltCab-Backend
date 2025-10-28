@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JoltCab Preloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .preloader-container {
+            text-align: center;
+        }
+
+        /* Logo animado */
+        .logo-wrapper {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 30px;
+        }
+
+        .logo {
+            width: 100%;
+            height: 100%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Círculo de carga alrededor del logo */
+        .loading-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 220px;
+            height: 220px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        /* Texto de carga */
+        .loading-text {
+            color: white;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            animation: fadeInOut 1.5s ease-in-out infinite;
+        }
+
+        /* Puntos animados */
+        .loading-dots {
+            color: white;
+            font-size: 32px;
+            letter-spacing: 5px;
+        }
+
+        .loading-dots span {
+            animation: blink 1.4s infinite;
+        }
+
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        /* Barra de progreso */
+        .progress-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: white;
+            border-radius: 10px;
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        /* Animaciones */
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes spin {
+            0% {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+            100% {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @keyframes blink {
+            0%, 20%, 100% {
+                opacity: 0;
+            }
+            40%, 60% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes progress {
+            0% {
+                width: 0%;
+            }
+            100% {
+                width: 100%;
+            }
+        }
+
+        /* Versión alternativa: Logo con efecto de rayo */
+        .lightning {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 250px;
+            opacity: 0;
+            animation: lightning 2s ease-in-out infinite;
+        }
+
+        @keyframes lightning {
+            0%, 90%, 100% {
+                opacity: 0;
+            }
+            92%, 94%, 96% {
+                opacity: 0.8;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="preloader-container">
+        <div class="logo-wrapper">
+            <!-- Círculo de carga -->
+            <div class="loading-ring"></div>
+            
+            <!-- Logo (reemplaza con tu logo real) -->
+            <svg class="logo" viewBox="0 0 832 832" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Logo "J" de JoltCab -->
+                <path d="M171.307 306.667C171.307 272.364 199.004 244.667 233.307 244.667C267.61 244.667 295.307 272.364 295.307 306.667C295.307 340.97 267.61 368.667 233.307 368.667C199.004 368.667 171.307 340.97 171.307 306.667Z" fill="white"/>
+                <path d="M166.667 500H323.333V262.667H516.667L666.667 82.6667V500C666.667 568.284 611.618 623.333 543.333 623.333H323.333C255.049 623.333 200 568.284 200 500H166.667Z" fill="white"/>
+            </svg>
+            
+            <!-- Efecto de rayo (opcional) -->
+            <div class="lightning"></div>
+        </div>
+
+        <!-- Texto de carga -->
+        <div class="loading-text">Loading JoltCab</div>
+        
+        <!-- Puntos animados -->
+        <div class="loading-dots">
+            <span>.</span><span>.</span><span>.</span>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div class="progress-bar">
+            <div class="progress-fill"></div>
+        </div>
+    </div>
+
+    <script>
+        // Simular carga y redirigir después de 3 segundos
+        setTimeout(() => {
+            // Fade out
+            document.body.style.transition = 'opacity 0.5s';
+            document.body.style.opacity = '0';
+            
+            // Redirigir a la página principal
+            setTimeout(() => {
+                window.location.href = '/';
+            }, 500);
+        }, 3000);
+    </script>
+</body>
+</html>
