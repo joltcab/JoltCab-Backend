@@ -30,7 +30,7 @@
 - [ ] `estimateTrip.js`
 - [ ] `calculateRoute.js`
 - [ ] `calculateETA.js`
-- [ ] `assignDriver.js`
+- [x] `assignDriver.js` ✅ PORTADO
 - [x] `findNearbyDrivers.js` ✅ PORTADO
 - [ ] `cancelRide.js`
 - [ ] `rateRide.js`
@@ -205,18 +205,19 @@
 ## 📊 Progreso
 
 - **Total funciones:** 87
-- **Portadas:** 5 ✅
+- **Portadas:** 6 ✅
 - **En progreso:** 0
-- **Pendientes:** 82
-- **Progreso:** 5.75%
+- **Pendientes:** 81
+- **Progreso:** 6.90%
 
 ---
 
-**Última actualización:** Oct 28, 2025 - 9:20 PM
-**Estado:** Semana 1 - Día 1 COMPLETADO
+**Última actualización:** Oct 28, 2025 - 9:25 PM
+**Estado:** Semana 1 - Día 1 EXTENDIDO
 **Funciones portadas:**
 1. authenticateUser.js ✅
 2. registerDriver.js ✅
 3. calculateFare.js ✅
 4. findNearbyDrivers.js ✅
 5. changePassword.js ✅
+6. assignDriver.js ✅

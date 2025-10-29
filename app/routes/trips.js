@@ -5,6 +5,7 @@
 
 const fareController = require('../controllers/trips/calculateFare');
 const driversController = require('../controllers/trips/findNearbyDrivers');
+const assignController = require('../controllers/trips/assignDriver');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -24,6 +25,10 @@ module.exports = function(app) {
   // Get available drivers
   app.route('/api/trips/available-drivers')
     .get(driversController.getAvailableDrivers);
+
+  // Assign driver automatically
+  app.route('/api/trips/assign-driver')
+    .post(authMiddleware.isAuthenticated, assignController.assignDriver);
 
   console.log('✅ Trips routes configured');
 };
