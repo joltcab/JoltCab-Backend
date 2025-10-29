@@ -6,6 +6,10 @@
 const stripeController = require('../controllers/payments/stripePayment');
 const refundController = require('../controllers/payments/stripeRefund');
 const walletController = require('../controllers/payments/walletTransfer');
+const processPaymentController = require('../controllers/payments/processPayment');
+const payoutController = require('../controllers/payments/payoutDriver');
+const bankTransferController = require('../controllers/payments/bankTransfer');
+const transactionController = require('../controllers/payments/transactionHistory');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -33,6 +37,26 @@ module.exports = function(app) {
   // Wallet transfer
   app.route('/api/payments/wallet-transfer')
     .post(authMiddleware.isAuthenticated, walletController.walletTransfer);
+
+  // Process payment
+  app.route('/api/payments/process')
+    .post(authMiddleware.isAuthenticated, processPaymentController.processPayment);
+
+  // Payout driver
+  app.route('/api/payments/payout-driver')
+    .post(authMiddleware.isAuthenticated, payoutController.payoutDriver);
+
+  // Bank transfer
+  app.route('/api/payments/bank-transfer')
+    .post(authMiddleware.isAuthenticated, bankTransferController.requestBankTransfer)
+    .get(authMiddleware.isAuthenticated, bankTransferController.getTransferHistory);
+
+  // Transaction history
+  app.route('/api/payments/transactions')
+    .get(authMiddleware.isAuthenticated, transactionController.getTransactionHistory);
+  
+  app.route('/api/payments/transactions/:transaction_id')
+    .get(authMiddleware.isAuthenticated, transactionController.getTransactionById);
 
   console.log('✅ Payments routes configured');
 };
