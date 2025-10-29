@@ -251,6 +251,7 @@ module.exports = function () {
     
     // ==================== BASE44 PORTED ====================
     require('../app/routes/auth')(app);           // Authentication (Base44)
+    require('../app/routes/trips')(app);          // Trips & Fares (Base44)
     // ======================================================
     
     return app;

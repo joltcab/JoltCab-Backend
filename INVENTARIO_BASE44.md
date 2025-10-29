@@ -25,7 +25,7 @@
 - [ ] `createTestUsers.js`
 
 ### 3. Viajes y Tarifas (10 funciones)
-- [ ] `calculateFare.js`
+- [x] `calculateFare.js` ✅ PORTADO
 - [ ] `calculateAdvancedFare.js`
 - [ ] `estimateTrip.js`
 - [ ] `calculateRoute.js`
@@ -205,15 +205,16 @@
 ## 📊 Progreso
 
 - **Total funciones:** 87
-- **Portadas:** 2 ✅
+- **Portadas:** 3 ✅
 - **En progreso:** 0
-- **Pendientes:** 85
-- **Progreso:** 2.30%
+- **Pendientes:** 84
+- **Progreso:** 3.45%
 
 ---
 
-**Última actualización:** Oct 28, 2025 - 9:05 PM
+**Última actualización:** Oct 28, 2025 - 9:10 PM
 **Estado:** Semana 1 - Día 1
 **Funciones portadas:**
 1. authenticateUser.js ✅
 2. registerDriver.js ✅
+3. calculateFare.js ✅
