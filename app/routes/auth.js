@@ -3,7 +3,7 @@
  * Rutas de autenticación portadas de Base44
  */
 
-const authController = require('../controllers/auth/authenticateUser');
+const authController = require('../controllers/auth/authenticate');
 const registerController = require('../controllers/auth/registerDriver');
 const passwordController = require('../controllers/auth/changePassword');
 const resetPasswordController = require('../controllers/auth/resetPassword');
