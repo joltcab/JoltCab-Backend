@@ -7,6 +7,7 @@ const uploadController = require('../controllers/verification/uploadDocument');
 const verifyAIController = require('../controllers/verification/verifyDocumentAI');
 const backgroundCheckController = require('../controllers/verification/backgroundCheck');
 const vehicleAgeController = require('../controllers/verification/validateVehicleAge');
+const selfieIDController = require('../controllers/verification/verifySelfieID');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -33,6 +34,10 @@ module.exports = function(app) {
   // Validate vehicle age
   app.route('/api/verification/validate-vehicle-age')
     .post(vehicleAgeController.validateVehicleAge);
+
+  // Verify selfie with ID
+  app.route('/api/verification/verify-selfie-id')
+    .post(authMiddleware.isAuthenticated, selfieIDController.verifySelfieID);
 
   console.log('✅ Verification routes configured');
 };

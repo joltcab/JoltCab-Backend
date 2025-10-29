@@ -7,6 +7,7 @@ module.exports = function(app) {
   const whatsappController = require('../controllers/whatsapp');
   const whatsappBookingController = require('../controllers/whatsapp/whatsappBooking');
   const whatsappNotifController = require('../controllers/whatsapp/whatsappNotifications');
+  const whatsappWebhookController = require('../controllers/whatsapp/whatsappWebhook');
 
   // ==================== BASE44 PORTED ====================
   
@@ -25,6 +26,10 @@ module.exports = function(app) {
   // WhatsApp notification
   app.route('/api/whatsapp/notify')
     .post(whatsappNotifController.sendWhatsAppNotification);
+
+  // WhatsApp webhook (Base44)
+  app.route('/api/whatsapp/webhook')
+    .post(whatsappWebhookController.handleWebhook);
 
   // ==================== ORIGINAL ROUTES ====================
 

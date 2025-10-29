@@ -4,6 +4,8 @@
  */
 
 const fareController = require('../controllers/trips/calculateFare');
+const advancedFareController = require('../controllers/trips/calculateAdvancedFare');
+const etaController = require('../controllers/trips/calculateETA');
 const driversController = require('../controllers/trips/findNearbyDrivers');
 const assignController = require('../controllers/trips/assignDriver');
 const cancelController = require('../controllers/trips/cancelRide');
@@ -20,6 +22,14 @@ module.exports = function(app) {
   // Estimate fare (simplificado)
   app.route('/api/trips/estimate-fare')
     .post(fareController.estimateFare);
+
+  // Advanced fare calculation
+  app.route('/api/trips/calculate-advanced-fare')
+    .post(authMiddleware.isAuthenticated, advancedFareController.calculateAdvancedFare);
+
+  // Calculate ETA
+  app.route('/api/trips/calculate-eta')
+    .post(etaController.calculateETA);
 
   // Find nearby drivers
   app.route('/api/trips/find-nearby-drivers')

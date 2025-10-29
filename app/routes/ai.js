@@ -4,17 +4,30 @@
 
 const aiController = require('../controllers/ai');
 const aiMatchingController = require('../controllers/ai/aiDriverMatching');
+const aiPricingController = require('../controllers/ai/aiDynamicPricing');
+const aiChatbotController = require('../controllers/ai/aiSupportChatbot');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
   
   // ==================== BASE44 PORTED ====================
   
-  // AI Driver Matching (Base44)
-  app.route('/api/ai/match-driver-advanced')
+  // AI Driver Matching
+  app.route('/api/ai/match-driver')
     .post(authMiddleware.isAuthenticated, aiMatchingController.matchDriver);
-  
-  // ==================== ORIGINAL ROUTES ====================
+
+  // AI Dynamic Pricing
+  app.route('/api/ai/dynamic-pricing')
+    .post(authMiddleware.isAuthenticated, aiPricingController.calculateDynamicPrice);
+
+  // AI Support Chatbot
+  app.route('/api/ai/chatbot')
+    .post(authMiddleware.isAuthenticated, aiChatbotController.chatWithSupport);
+
+  console.log('✅ AI routes configured');
+};
+
+// ==================== ORIGINAL ROUTES ====================
   
   // ============================================
   // PRECIOS DINÁMICOS CON IA

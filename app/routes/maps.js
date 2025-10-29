@@ -4,6 +4,9 @@
 
 const maps = require('../controllers/maps');
 const geocodeController = require('../controllers/maps/geocodeAddress');
+const zoneController = require('../controllers/maps/detectZone');
+const routeController = require('../controllers/maps/getRoute');
+const distanceController = require('../controllers/maps/getDistance');
 
 module.exports = function(app) {
   
@@ -12,6 +15,18 @@ module.exports = function(app) {
   // Geocode address (Base44)
   app.route('/api/maps/geocode-address')
     .post(geocodeController.geocodeAddress);
+
+  // Detect zone
+  app.route('/api/maps/detect-zone')
+    .post(zoneController.detectZone);
+
+  // Get route
+  app.route('/api/maps/get-route')
+    .post(routeController.getRoute);
+
+  // Get distance
+  app.route('/api/maps/get-distance')
+    .post(distanceController.getDistance);
 
   // ==================== ORIGINAL ROUTES ====================
   
