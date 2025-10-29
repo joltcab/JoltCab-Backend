@@ -3,9 +3,12 @@
  * Rutas de autenticación portadas de Base44
  */
 
-const authController = require('../controllers/auth/authenticate');
-const registerDriverController = require('../controllers/auth/registerDriver');
+const authController = require('../controllers/auth/authenticateUser');
+const registerController = require('../controllers/auth/registerDriver');
 const passwordController = require('../controllers/auth/changePassword');
+const resetPasswordController = require('../controllers/auth/resetPassword');
+const verifyEmailController = require('../controllers/auth/verifyEmail');
+const profileController = require('../controllers/auth/userProfile');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -28,7 +31,7 @@ module.exports = function(app) {
 
   // Get driver profile
   app.route('/api/auth/driver-profile')
-    .get(authMiddleware.isAuthenticated, registerDriverController.getDriverProfile);
+    .get(authMiddleware.isAuthenticated, registerController.getDriverProfile);
 
   // Change password
   app.route('/api/auth/change-password')
@@ -39,8 +42,25 @@ module.exports = function(app) {
     .post(passwordController.forgotPassword);
 
   // Reset password
+  app.route('/api/auth/request-reset')
+    .post(resetPasswordController.requestReset);
+  
   app.route('/api/auth/reset-password')
-    .post(passwordController.resetPassword);
+    .post(resetPasswordController.resetPassword);
+
+  // Verify email
+  app.route('/api/auth/send-verification')
+    .post(authMiddleware.isAuthenticated, verifyEmailController.sendVerification);
+  
+  app.route('/api/auth/verify-email')
+    .post(verifyEmailController.verifyEmail);
+
+  // User profile
+  app.route('/api/auth/update-profile')
+    .put(authMiddleware.isAuthenticated, profileController.updateProfile);
+  
+  app.route('/api/auth/delete-account')
+    .delete(authMiddleware.isAuthenticated, profileController.deleteAccount);
 
   console.log('✅ Auth routes configured');
 };
