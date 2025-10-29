@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JoltCab Dashboard - Base44 Demo</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    
+    <style>
+        body {
+            background: #f5f5f5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .base44-widget {
+            background: #fff;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .base44-widget:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+        
+        .base44-widget-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .base44-widget-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .base44-widget-badge {
+            display: none;
+            background: #ff9800;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+        
+        .base44-metric {
+            text-align: center;
+            padding: 15px;
+        }
+        
+        .base44-metric-value {
+            font-size: 36px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .base44-metric-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: blink 2s infinite;
+        }
+        
+        .status-indicator.online {
+            background: #4CAF50;
+            box-shadow: 0 0 10px #4CAF50;
+        }
+        
+        .updated {
+            animation: highlight 0.5s;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes highlight {
+            0% { background: #fff; }
+            50% { background: #e3f2fd; }
+            100% { background: #fff; }
+        }
+        
+        .timestamp {
+            color: #999;
+            font-size: 12px;
+        }
+        
+        .demo-badge {
+            background: #ff5722;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1>🚀 JoltCab Dashboard Admin</h1>
+                    <p class="mb-0">Base44 Integration - Métricas en Tiempo Real</p>
+                </div>
+                <span class="demo-badge">DEMO</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Timestamp -->
+        <div class="text-end mb-3">
+            <small class="timestamp">Última actualización: <span id="metrics-timestamp">--:--:--</span></small>
+        </div>
+
+        <!-- Row 1: IA y Análisis -->
+        <div class="row">
+            <div class="col-12">
+                <div class="base44-widget">
+                    <div class="base44-widget-header">
+                        <h3 class="base44-widget-title">
+                            🤖 IA y Análisis
+                        </h3>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="ia-matches-today">0</div>
+                                <div class="base44-metric-label">Matches Hoy</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="ia-accuracy">0%</div>
+                                <div class="base44-metric-label">Accuracy</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="ia-surge-avg">1.0x</div>
+                                <div class="base44-metric-label">Surge Promedio</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="ia-chatbot-queries">0</div>
+                                <div class="base44-metric-label">Consultas Chatbot</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: Verificación y Pagos -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="base44-widget">
+                    <div class="base44-widget-header">
+                        <h3 class="base44-widget-title">
+                            ✅ Verificaciones Pendientes
+                            <span class="base44-widget-badge" id="verification-badge">0</span>
+                        </h3>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="verification-docs-pending">0</div>
+                                <div class="base44-metric-label">Documentos</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="verification-bg-pending">0</div>
+                                <div class="base44-metric-label">Background Checks</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="verification-selfie-pending">0</div>
+                                <div class="base44-metric-label">Selfie+ID</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="base44-widget">
+                    <div class="base44-widget-header">
+                        <h3 class="base44-widget-title">
+                            💰 Pagos Pendientes
+                            <span class="base44-widget-badge" id="payments-badge">0</span>
+                        </h3>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="payments-refunds-pending">$0</div>
+                                <div class="base44-metric-label">Reembolsos</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="payments-payouts-pending">$0</div>
+                                <div class="base44-metric-label">Payouts</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="payments-transfers-today">0</div>
+                                <div class="base44-metric-label">Transfers Hoy</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3: Ganancias y Real-time -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="base44-widget">
+                    <div class="base44-widget-header">
+                        <h3 class="base44-widget-title">📈 Ganancias</h3>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="earnings-today">$0</div>
+                                <div class="base44-metric-label">Hoy</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="earnings-week">$0</div>
+                                <div class="base44-metric-label">Esta Semana</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="earnings-month">$0</div>
+                                <div class="base44-metric-label">Este Mes</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="base44-widget">
+                    <div class="base44-widget-header">
+                        <h3 class="base44-widget-title">
+                            🔴 En Tiempo Real
+                            <span class="status-indicator online" id="realtime-status"></span>
+                        </h3>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="realtime-providers-online">0</div>
+                                <div class="base44-metric-label">Conductores Online</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="realtime-active-trips">0</div>
+                                <div class="base44-metric-label">Viajes Activos</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 4: WhatsApp -->
+        <div class="row">
+            <div class="col-12">
+                <div class="base44-widget">
+                    <div class="base44-widget-header">
+                        <h3 class="base44-widget-title">📱 WhatsApp Booking</h3>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="whatsapp-bookings-today">0</div>
+                                <div class="base44-metric-label">Reservas Hoy</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="base44-metric">
+                                <div class="base44-metric-value" id="whatsapp-messages-processed">0</div>
+                                <div class="base44-metric-label">Mensajes Procesados</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info -->
+        <div class="alert alert-info mt-4">
+            <h5>ℹ️ Información</h5>
+            <p class="mb-0">Esta es una página de demostración de los widgets Base44. Los datos se cargan desde el endpoint <code>/api/admin/dashboard/metrics</code> y se actualizan automáticamente cada 30 segundos.</p>
+        </div>
+    </div>
+
+    <!-- Script de widgets -->
+    <script src="/js/base44-dashboard-widgets.js"></script>
+</body>
+</html>

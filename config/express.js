@@ -247,6 +247,7 @@ module.exports = function () {
     require('../app/routes/dashboard')(app);      // Dashboards actualizados
     require('../app/routes/maps')(app);           // Google Maps proxy
     require('../app/routes/diagnostics')(app);    // Diagnostics
+    require('../app/routes/dashboardDemo')(app);  // Dashboard Demo (sin auth)
     // ======================================================
     
     // ==================== BASE44 PORTED ====================
