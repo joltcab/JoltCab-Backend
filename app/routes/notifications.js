@@ -15,32 +15,34 @@ module.exports = function(app) {
   // ==================== BASE44 PORTED ROUTES ====================
   
   // Send notification (multi-channel)
-  app.route('/api/notifications/send')
-    .post(notificationController.sendNotification);
-
-  // Send mass notification (admin only)
-  app.route('/api/notifications/send-mass')
-    .post(authMiddleware.isAuthenticated, notificationController.sendMassNotification);
+  if (notificationController && notificationController.sendNotification) {
+    app.post('/api/notifications/send', notificationController.sendNotification);
+  }
 
   // Get user notifications
-  app.route('/api/notifications')
-    .get(authMiddleware.isAuthenticated, notificationController.getNotifications);
+  if (notificationController && notificationController.getNotifications) {
+    app.get('/api/notifications', authMiddleware.isAuthenticated, notificationController.getNotifications);
+  }
 
   // Mark notification as read
-  app.route('/api/notifications/:id/read')
-    .put(authMiddleware.isAuthenticated, notificationController.markAsRead);
+  if (notificationController && notificationController.markAsRead) {
+    app.put('/api/notifications/:id/read', authMiddleware.isAuthenticated, notificationController.markAsRead);
+  }
 
   // Send email
-  app.route('/api/notifications/send-email')
-    .post(authMiddleware.isAuthenticated, emailController.sendEmail);
+  if (emailController && emailController.sendEmail) {
+    app.post('/api/notifications/send-email', authMiddleware.isAuthenticated, emailController.sendEmail);
+  }
 
   // Mass notification
-  app.route('/api/notifications/mass')
-    .post(authMiddleware.isAuthenticated, massNotifController.sendMassNotification);
+  if (massNotifController && massNotifController.sendMassNotification) {
+    app.post('/api/notifications/mass', authMiddleware.isAuthenticated, massNotifController.sendMassNotification);
+  }
 
   // Push notification
-  app.route('/api/notifications/push')
-    .post(authMiddleware.isAuthenticated, pushController.sendPush);
+  if (pushController && pushController.sendPush) {
+    app.post('/api/notifications/push', authMiddleware.isAuthenticated, pushController.sendPush);
+  }
 
   console.log('Notifications routes configured');
 
