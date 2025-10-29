@@ -14,34 +14,27 @@ module.exports = function(app) {
   
   // ==================== BASE44 PORTED ROUTES ====================
   
-  // Send notification (multi-channel)
-  if (notificationController && notificationController.sendNotification) {
-    app.post('/api/notifications/send', notificationController.sendNotification);
-  }
-
-  // Get user notifications
-  if (notificationController && notificationController.getNotifications) {
-    app.get('/api/notifications', authMiddleware.isAuthenticated, notificationController.getNotifications);
-  }
-
-  // Mark notification as read
-  if (notificationController && notificationController.markAsRead) {
-    app.put('/api/notifications/:id/read', authMiddleware.isAuthenticated, notificationController.markAsRead);
-  }
-
-  // Send email
-  if (emailController && emailController.sendEmail) {
-    app.post('/api/notifications/send-email', authMiddleware.isAuthenticated, emailController.sendEmail);
-  }
-
-  // Mass notification
-  if (massNotifController && massNotifController.sendMassNotification) {
-    app.post('/api/notifications/mass', authMiddleware.isAuthenticated, massNotifController.sendMassNotification);
-  }
-
-  // Push notification
-  if (pushController && pushController.sendPush) {
-    app.post('/api/notifications/push', authMiddleware.isAuthenticated, pushController.sendPush);
+  try {
+    if (notificationController && typeof notificationController.sendNotification === 'function') {
+      app.post('/api/notifications/send', notificationController.sendNotification);
+    }
+    if (notificationController && typeof notificationController.getNotifications === 'function') {
+      app.get('/api/notifications', authMiddleware.isAuthenticated, notificationController.getNotifications);
+    }
+    if (notificationController && typeof notificationController.markAsRead === 'function') {
+      app.put('/api/notifications/:id/read', authMiddleware.isAuthenticated, notificationController.markAsRead);
+    }
+    if (emailController && typeof emailController.sendEmail === 'function') {
+      app.post('/api/notifications/send-email', authMiddleware.isAuthenticated, emailController.sendEmail);
+    }
+    if (massNotifController && typeof massNotifController.sendMassNotification === 'function') {
+      app.post('/api/notifications/mass', authMiddleware.isAuthenticated, massNotifController.sendMassNotification);
+    }
+    if (pushController && typeof pushController.sendPush === 'function') {
+      app.post('/api/notifications/push', authMiddleware.isAuthenticated, pushController.sendPush);
+    }
+  } catch (e) {
+    console.log('⚠️ Some Base44 notification routes skipped:', e.message);
   }
 
   console.log('Notifications routes configured');
