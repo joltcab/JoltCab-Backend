@@ -249,5 +249,9 @@ module.exports = function () {
     require('../app/routes/diagnostics')(app);    // Diagnostics
     // ======================================================
     
+    // ==================== BASE44 PORTED ====================
+    require('../app/routes/auth')(app);           // Authentication (Base44)
+    // ======================================================
+    
     return app;
 };
