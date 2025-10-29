@@ -5,6 +5,9 @@
 const featureFlags = require('../config/feature-flags');
 const notificationsPg = require('../admin_controllers/notifications-pg');
 const notificationController = require('../controllers/notifications/sendNotification');
+const emailController = require('../controllers/notifications/sendEmail');
+const massNotifController = require('../controllers/notifications/massNotification');
+const pushController = require('../controllers/notifications/pushNotification');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -26,6 +29,20 @@ module.exports = function(app) {
   // Mark notification as read
   app.route('/api/notifications/:id/read')
     .put(authMiddleware.isAuthenticated, notificationController.markAsRead);
+
+  // Send email
+  app.route('/api/notifications/send-email')
+    .post(authMiddleware.isAuthenticated, emailController.sendEmail);
+
+  // Mass notification
+  app.route('/api/notifications/mass')
+    .post(authMiddleware.isAuthenticated, massNotifController.sendMassNotification);
+
+  // Push notification
+  app.route('/api/notifications/push')
+    .post(authMiddleware.isAuthenticated, pushController.sendPush);
+
+  console.log('Notifications routes configured');
 
   // ==================== ORIGINAL ROUTES ====================
   

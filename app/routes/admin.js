@@ -1,6 +1,7 @@
 var admin = require('../controllers/admin');
 const adminLoginController = require('../controllers/admin/adminLogin');
 const notifyAdminController = require('../controllers/admin/notifyAdmin');
+const adminUsersController = require('../controllers/admin/adminUsers');
 
 var admins = require('mongoose').model('admin');
 var session = require("express-session");
@@ -16,6 +17,17 @@ module.exports = function (app) {
      // Notify admins (Base44)
      app.route('/api/admin/notify')
           .post(notifyAdminController.notifyAdmin);
+
+     // Admin users management
+     app.route('/api/admin/users')
+          .get(adminUsersController.listAdminUsers);
+     
+     app.route('/api/admin/users/:admin_id')
+          .put(adminUsersController.updateAdminUser);
+
+     // Check permission
+     app.route('/api/admin/check-permission')
+          .post(adminUsersController.checkPermission);
      
      // ==================== ORIGINAL ROUTES ====================
      app.route('/sendmasssms').get(admin.sendmasssms);
