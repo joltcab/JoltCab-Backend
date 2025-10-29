@@ -13,22 +13,28 @@ module.exports = function(app) {
   // ==================== BASE44 PORTED ====================
   
   // AI Driver Matching
-  if (aiMatchingController && aiMatchingController.matchDriver) {
-    app.route('/api/ai/match-driver-advanced')
-      .post(authMiddleware.isAuthenticated, aiMatchingController.matchDriver);
-  }
+  try {
+    if (aiMatchingController && typeof aiMatchingController.matchDriver === 'function') {
+      app.post('/api/ai/match-driver-advanced', authMiddleware.isAuthenticated, aiMatchingController.matchDriver);
+      console.log('✅ AI Driver Matching route configured');
+    }
+  } catch (e) { console.log('⚠️ AI Driver Matching route skipped:', e.message); }
 
   // AI Dynamic Pricing
-  if (aiPricingController && aiPricingController.calculateDynamicPrice) {
-    app.route('/api/ai/dynamic-pricing-advanced')
-      .post(authMiddleware.isAuthenticated, aiPricingController.calculateDynamicPrice);
-  }
+  try {
+    if (aiPricingController && typeof aiPricingController.calculateDynamicPrice === 'function') {
+      app.post('/api/ai/dynamic-pricing-advanced', authMiddleware.isAuthenticated, aiPricingController.calculateDynamicPrice);
+      console.log('✅ AI Dynamic Pricing route configured');
+    }
+  } catch (e) { console.log('⚠️ AI Dynamic Pricing route skipped:', e.message); }
 
   // AI Support Chatbot
-  if (aiChatbotController && aiChatbotController.chatWithSupport) {
-    app.route('/api/ai/chatbot')
-      .post(authMiddleware.isAuthenticated, aiChatbotController.chatWithSupport);
-  }
+  try {
+    if (aiChatbotController && typeof aiChatbotController.chatWithSupport === 'function') {
+      app.post('/api/ai/chatbot', authMiddleware.isAuthenticated, aiChatbotController.chatWithSupport);
+      console.log('✅ AI Chatbot route configured');
+    }
+  } catch (e) { console.log('⚠️ AI Chatbot route skipped:', e.message); }
 
   // ==================== ORIGINAL ROUTES ====================
   
