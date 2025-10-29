@@ -34,8 +34,9 @@ module.exports = function(app) {
   }
 
   // Get driver profile
-  app.route('/api/auth/driver-profile')
-    .get(authMiddleware.isAuthenticated, registerController.getDriverProfile);
+  if (registerController && registerController.getDriverProfile) {
+    app.get('/api/auth/driver-profile', authMiddleware.isAuthenticated, registerController.getDriverProfile);
+  }
 
   // Change password
   if (passwordController && passwordController.changePassword) {
