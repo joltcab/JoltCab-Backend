@@ -5,6 +5,7 @@
 
 const authController = require('../controllers/auth/authenticate');
 const registerDriverController = require('../controllers/auth/registerDriver');
+const passwordController = require('../controllers/auth/changePassword');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -28,6 +29,18 @@ module.exports = function(app) {
   // Get driver profile
   app.route('/api/auth/driver-profile')
     .get(authMiddleware.isAuthenticated, registerDriverController.getDriverProfile);
+
+  // Change password
+  app.route('/api/auth/change-password')
+    .post(authMiddleware.isAuthenticated, passwordController.changePassword);
+
+  // Forgot password
+  app.route('/api/auth/forgot-password')
+    .post(passwordController.forgotPassword);
+
+  // Reset password
+  app.route('/api/auth/reset-password')
+    .post(passwordController.resetPassword);
 
   console.log('✅ Auth routes configured');
 };
