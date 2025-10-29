@@ -5,6 +5,23 @@
 
 module.exports = function(app) {
   const whatsappController = require('../controllers/whatsapp');
+  const whatsappBookingController = require('../controllers/whatsapp/whatsappBooking');
+
+  // ==================== BASE44 PORTED ====================
+  
+  // Process WhatsApp booking with AI
+  app.route('/api/whatsapp/booking')
+    .post(whatsappBookingController.processWhatsAppBooking);
+
+  // Twilio webhook for incoming messages
+  app.route('/api/whatsapp/webhook-booking')
+    .post(whatsappBookingController.twilioWebhook);
+
+  // Send WhatsApp message
+  app.route('/api/whatsapp/send')
+    .post(whatsappBookingController.sendWhatsAppMessage);
+
+  // ==================== ORIGINAL ROUTES ====================
 
   /**
    * POST /whatsapp/webhook
