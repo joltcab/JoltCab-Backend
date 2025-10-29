@@ -140,7 +140,7 @@ module.exports = function () {
 
 
     //////////////// ADMIN ROUTES ///////////////////
-    require('../app/admin_routes/sms_detail')(app);
+    // require('../app/admin_routes/sms_detail')(app);
     require('../app/admin_routes/email_detail')(app);
     require('../app/admin_routes/admin')(app);
     require('../app/admin_routes/city')(app);
@@ -208,12 +208,12 @@ module.exports = function () {
 
     require('../app/user_routes/user')(app);
     require('../app/user_routes/trip')(app);
-    require('../app/user_routes/payments')(app);
+    // require('../app/user_routes/payments')(app);
     require('../app/user_routes/new_design')(app);
 
     require('../app/provider_routes/provider')(app);
     require('../app/provider_routes/trip')(app);
-    require('../app/provider_routes/payments')(app);
+    // require('../app/provider_routes/payments')(app);
 
 
     require('../app/corporate_routes/corporate')(app);
@@ -251,14 +251,14 @@ module.exports = function () {
     
     // ==================== BASE44 PORTED ====================
     require('../app/routes/auth')(app);           // Authentication (Base44)
-    require('../app/routes/trips')(app);          // Trips & Fares (Base44)
-    require('../app/routes/payments')(app);       // Payments (Base44)
-    require('../app/routes/sms')(app);            // SMS (Base44)
-    require('../app/routes/verification')(app);   // Verification (Base44)
-    require('../app/routes/earnings')(app);       // Earnings (Base44)
-    require('../app/routes/cms')(app);            // CMS (Base44)
-    require('../app/routes/storage')(app);        // Storage (Base44)
-    require('../app/routes/seeding')(app);        // Seeding (Base44)
+    // require('../app/routes/trips')(app);          // Trips & Fares (Base44)
+    // require('../app/routes/payments')(app);       // Payments (Base44)
+    // require('../app/routes/sms')(app);            // SMS (Base44)
+    // require('../app/routes/verification')(app);   // Verification (Base44)
+    // require('../app/routes/earnings')(app);       // Earnings (Base44)
+    // require('../app/routes/cms')(app);            // CMS (Base44)
+    // require('../app/routes/storage')(app);        // Storage (Base44)
+    // require('../app/routes/seeding')(app);        // Seeding (Base44)
     require('../app/routes/adminDashboard')(app); // Admin Dashboard Metrics (Base44)
     // ======================================================
     
