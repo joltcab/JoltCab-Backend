@@ -255,6 +255,8 @@ module.exports = function () {
     require('../app/routes/payments')(app);       // Payments (Base44)
     require('../app/routes/sms')(app);            // SMS (Base44)
     require('../app/routes/verification')(app);   // Verification (Base44)
+    require('../app/routes/earnings')(app);       // Earnings (Base44)
+    require('../app/routes/cms')(app);            // CMS (Base44)
     // ======================================================
     
     return app;

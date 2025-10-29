@@ -34,7 +34,7 @@
 - [x] `findNearbyDrivers.js` ✅ PORTADO
 - [x] `cancelRide.js` ✅ PORTADO
 - [x] `rateRide.js` ✅ PORTADO
-- [ ] `trackDriverLocation.js`
+- [x] `trackDriverLocation.js` ✅ PORTADO
 
 ### 4. IA (3 funciones)
 - [x] `aiDriverMatching.js` ✅ PORTADO
@@ -51,7 +51,7 @@
 - [ ] `bankTransfer.js`
 
 ### 6. Earnings (3 funciones)
-- [ ] `calculateEarnings.js`
+- [x] `calculateEarnings.js` ✅ PORTADO
 - [ ] `calculateDetailedEarnings.js`
 - [ ] `exportRideInvoice.js`
 
@@ -59,8 +59,8 @@
 - [x] `uploadDocument.js` ✅ PORTADO
 - [x] `verifyDocumentAI.js` ✅ PORTADO
 - [ ] `verifySelfieID.js`
-- [ ] `backgroundCheck.js`
-- [ ] `validateVehicleAge.js`
+- [x] `backgroundCheck.js` ✅ PORTADO
+- [x] `validateVehicleAge.js` ✅ PORTADO
 
 ### 8. Notificaciones (7 funciones)
 - [x] `sendNotification.js` ✅ PORTADO
@@ -96,7 +96,7 @@
 - [ ] `listAdminUsers.js`
 - [ ] `syncAdminUser.js`
 - [ ] `upgradeToSuperAdmin.js`
-- [ ] `notifyAdmin.js`
+- [x] `notifyAdmin.js` ✅ PORTADO
 - [ ] `checkPermission.js`
 - [ ] `requestUserAccess.js`
 - [ ] `verifyUserAccess.js`
@@ -105,9 +105,9 @@
 
 ### 13. Cron Jobs (5 funciones)
 - [x] `cronScheduledRides.js` ✅ PORTADO
-- [ ] `cronDailyReports.js`
-- [ ] `cronDocumentExpiry.js`
-- [ ] `cronCleanupOldData.js`
+- [x] `cronDailyReports.js` ✅ PORTADO
+- [x] `cronDocumentExpiry.js` ✅ PORTADO
+- [x] `cronCleanupOldData.js` ✅ PORTADO
 - [x] `processScheduledRides.js` ✅ PORTADO
 
 ### 14. Storage (5 funciones)
@@ -121,6 +121,14 @@
 - [ ] `twilioWebhook.js`
 - [ ] `sendTripShareSMS.js`
 
+### 16. CMS (5 funciones)
+- [x] `createBlogPost.js` ✅ PORTADO
+- [ ] `updateBlogPost.js`
+- [ ] `deleteBlogPost.js`
+- [x] `listBlogPosts.js` ✅ PORTADO
+- [ ] `uploadIosCertificate.js`
+
+### 17. Seeding/Testing (6 funciones)
 ### 16. Seeding/Testing (6 funciones)
 - [ ] `seedRoles.js`
 - [ ] `seedSystemConfig.js`
@@ -208,10 +216,10 @@
 ## 📊 Progreso
 
 - **Total funciones:** 87
-- **Portadas:** 20 ✅
+- **Portadas:** 27 ✅
 - **En progreso:** 0
-- **Pendientes:** 67
-- **Progreso:** 22.99%
+- **Pendientes:** 60
+- **Progreso:** 31.03%
 
 ---
 

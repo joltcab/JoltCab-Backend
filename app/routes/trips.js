@@ -8,6 +8,7 @@ const driversController = require('../controllers/trips/findNearbyDrivers');
 const assignController = require('../controllers/trips/assignDriver');
 const cancelController = require('../controllers/trips/cancelRide');
 const rateController = require('../controllers/trips/rateRide');
+const trackController = require('../controllers/trips/trackDriverLocation');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -39,6 +40,13 @@ module.exports = function(app) {
   // Rate ride
   app.route('/api/trips/rate-ride')
     .post(authMiddleware.isAuthenticated, rateController.rateRide);
+
+  // Track driver location
+  app.route('/api/trips/update-location')
+    .post(authMiddleware.isAuthenticated, trackController.updateDriverLocation);
+  
+  app.route('/api/trips/driver-location/:driver_id')
+    .get(trackController.getDriverLocation);
 
   console.log('✅ Trips routes configured');
 };
