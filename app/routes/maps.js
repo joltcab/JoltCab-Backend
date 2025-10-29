@@ -3,8 +3,17 @@
  */
 
 const maps = require('../controllers/maps');
+const geocodeController = require('../controllers/maps/geocodeAddress');
 
 module.exports = function(app) {
+  
+  // ==================== BASE44 PORTED ====================
+  
+  // Geocode address (Base44)
+  app.route('/api/maps/geocode-address')
+    .post(geocodeController.geocodeAddress);
+
+  // ==================== ORIGINAL ROUTES ====================
   
   // Autocompletado de direcciones
   app.route('/maps/autocomplete').post(maps.autocomplete);

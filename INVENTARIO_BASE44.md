@@ -47,7 +47,7 @@
 - [x] `stripeRefund.js` ✅ PORTADO
 - [ ] `stripeWebhook.js`
 - [ ] `payoutDriver.js`
-- [ ] `walletTransfer.js`
+- [x] `walletTransfer.js` ✅ PORTADO
 - [ ] `bankTransfer.js`
 
 ### 6. Earnings (3 funciones)
@@ -81,13 +81,16 @@
 - [ ] `realtimeChat.js`
 - [ ] `realtimeDashboard.js`
 
-### 11. Maps (3 funciones)
-- [ ] `geocodeAddress.js`
+### 11. Maps (6 funciones)
+- [x] `geocodeAddress.js` ✅ PORTADO
 - [ ] `detectZone.js`
 - [ ] `updateDriverLocation.js`
+- [ ] `getRoute.js`
+- [ ] `getDistance.js`
+- [ ] `getEstimatedTime.js`
 
 ### 12. Admin (12 funciones)
-- [ ] `createAdminUser.js`
+- [x] `adminLogin.js` ✅ PORTADO
 - [ ] `updateAdminUser.js`
 - [ ] `deleteAdminUser.js`
 - [ ] `listAdminUsers.js`
@@ -205,10 +208,10 @@
 ## 📊 Progreso
 
 - **Total funciones:** 87
-- **Portadas:** 17 ✅
+- **Portadas:** 20 ✅
 - **En progreso:** 0
-- **Pendientes:** 70
-- **Progreso:** 19.54%
+- **Pendientes:** 67
+- **Progreso:** 22.99%
 
 ---
 
