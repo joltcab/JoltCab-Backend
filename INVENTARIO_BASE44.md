@@ -31,7 +31,7 @@
 - [ ] `calculateRoute.js`
 - [ ] `calculateETA.js`
 - [ ] `assignDriver.js`
-- [ ] `findNearbyDrivers.js`
+- [x] `findNearbyDrivers.js` ✅ PORTADO
 - [ ] `cancelRide.js`
 - [ ] `rateRide.js`
 - [ ] `trackDriverLocation.js`
@@ -205,16 +205,17 @@
 ## 📊 Progreso
 
 - **Total funciones:** 87
-- **Portadas:** 3 ✅
+- **Portadas:** 4 ✅
 - **En progreso:** 0
-- **Pendientes:** 84
-- **Progreso:** 3.45%
+- **Pendientes:** 83
+- **Progreso:** 4.60%
 
 ---
 
-**Última actualización:** Oct 28, 2025 - 9:10 PM
+**Última actualización:** Oct 28, 2025 - 9:15 PM
 **Estado:** Semana 1 - Día 1
 **Funciones portadas:**
 1. authenticateUser.js ✅
 2. registerDriver.js ✅
 3. calculateFare.js ✅
+4. findNearbyDrivers.js ✅

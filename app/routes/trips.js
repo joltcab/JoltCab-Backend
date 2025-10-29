@@ -4,6 +4,7 @@
  */
 
 const fareController = require('../controllers/trips/calculateFare');
+const driversController = require('../controllers/trips/findNearbyDrivers');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -15,6 +16,14 @@ module.exports = function(app) {
   // Estimate fare (simplificado)
   app.route('/api/trips/estimate-fare')
     .post(fareController.estimateFare);
+
+  // Find nearby drivers
+  app.route('/api/trips/find-nearby-drivers')
+    .post(driversController.findNearbyDrivers);
+
+  // Get available drivers
+  app.route('/api/trips/available-drivers')
+    .get(driversController.getAvailableDrivers);
 
   console.log('✅ Trips routes configured');
 };
