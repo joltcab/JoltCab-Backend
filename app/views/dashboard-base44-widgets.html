@@ -1,0 +1,286 @@
+<!-- Base44 Dashboard Widgets -->
+<style>
+.base44-widget {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.base44-widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.base44-widget-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.base44-widget-badge {
+  display: none;
+  background: #ff9800;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.base44-metric {
+  text-align: center;
+  padding: 10px;
+}
+
+.base44-metric-value {
+  font-size: 32px;
+  font-weight: bold;
+  color: #2196F3;
+}
+
+.base44-metric-label {
+  font-size: 14px;
+  color: #666;
+  margin-top: 5px;
+}
+
+.base44-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.base44-list-item:last-child {
+  border-bottom: none;
+}
+
+.status-indicator {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+
+.status-indicator.online {
+  background: #4CAF50;
+  box-shadow: 0 0 5px #4CAF50;
+}
+
+.updated {
+  animation: pulse 0.5s;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+</style>
+
+<!-- Row 1: IA y Análisis -->
+<div class="row">
+  <div class="col-md-12">
+    <div class="base44-widget">
+      <div class="base44-widget-header">
+        <h3 class="base44-widget-title">
+          🤖 IA y Análisis
+        </h3>
+        <small class="text-muted">Última actualización: <span id="metrics-timestamp">--:--:--</span></small>
+      </div>
+      <div class="row">
+        <div class="col-md-3">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="ia-matches-today">0</div>
+            <div class="base44-metric-label">Matches Hoy</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="ia-accuracy">0%</div>
+            <div class="base44-metric-label">Accuracy</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="ia-surge-avg">1.0x</div>
+            <div class="base44-metric-label">Surge Promedio</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="ia-chatbot-queries">0</div>
+            <div class="base44-metric-label">Consultas Chatbot</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 2: Verificación y Pagos -->
+<div class="row">
+  <div class="col-md-6">
+    <div class="base44-widget">
+      <div class="base44-widget-header">
+        <h3 class="base44-widget-title">
+          ✅ Verificaciones Pendientes
+          <span class="base44-widget-badge" id="verification-badge">0</span>
+        </h3>
+        <a href="/admin/verification" class="btn btn-sm btn-primary">Ver Todas</a>
+      </div>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="verification-docs-pending">0</div>
+            <div class="base44-metric-label">Documentos</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="verification-bg-pending">0</div>
+            <div class="base44-metric-label">Background Checks</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="verification-selfie-pending">0</div>
+            <div class="base44-metric-label">Selfie+ID</div>
+          </div>
+        </div>
+      </div>
+      <div id="verification-pending-list" style="margin-top: 15px;">
+        <!-- Lista de documentos pendientes -->
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="base44-widget">
+      <div class="base44-widget-header">
+        <h3 class="base44-widget-title">
+          💰 Pagos Pendientes
+          <span class="base44-widget-badge" id="payments-badge">0</span>
+        </h3>
+        <a href="/admin/payments" class="btn btn-sm btn-primary">Ver Todas</a>
+      </div>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="payments-refunds-pending">$0</div>
+            <div class="base44-metric-label">Reembolsos</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="payments-payouts-pending">$0</div>
+            <div class="base44-metric-label">Payouts</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="payments-transfers-today">0</div>
+            <div class="base44-metric-label">Transfers Hoy</div>
+          </div>
+        </div>
+      </div>
+      <div id="refunds-pending-list" style="margin-top: 15px;">
+        <!-- Lista de reembolsos pendientes -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 3: Ganancias y Real-time -->
+<div class="row">
+  <div class="col-md-6">
+    <div class="base44-widget">
+      <div class="base44-widget-header">
+        <h3 class="base44-widget-title">📈 Ganancias</h3>
+        <a href="/admin/earnings" class="btn btn-sm btn-primary">Ver Reportes</a>
+      </div>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="earnings-today">$0</div>
+            <div class="base44-metric-label">Hoy</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="earnings-week">$0</div>
+            <div class="base44-metric-label">Esta Semana</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="earnings-month">$0</div>
+            <div class="base44-metric-label">Este Mes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="base44-widget">
+      <div class="base44-widget-header">
+        <h3 class="base44-widget-title">
+          🔴 En Tiempo Real
+          <span class="status-indicator" id="realtime-status"></span>
+        </h3>
+        <a href="/admin/realtime" class="btn btn-sm btn-primary">Ver Mapa</a>
+      </div>
+      <div class="row">
+        <div class="col-md-6">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="realtime-providers-online">0</div>
+            <div class="base44-metric-label">Conductores Online</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="realtime-active-trips">0</div>
+            <div class="base44-metric-label">Viajes Activos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 4: WhatsApp (opcional) -->
+<div class="row">
+  <div class="col-md-12">
+    <div class="base44-widget">
+      <div class="base44-widget-header">
+        <h3 class="base44-widget-title">📱 WhatsApp Booking</h3>
+      </div>
+      <div class="row">
+        <div class="col-md-6">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="whatsapp-bookings-today">0</div>
+            <div class="base44-metric-label">Reservas Hoy</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="base44-metric">
+            <div class="base44-metric-value" id="whatsapp-messages-processed">0</div>
+            <div class="base44-metric-label">Mensajes Procesados</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Incluir el script de widgets -->
+<script src="/js/base44-dashboard-widgets.js"></script>
