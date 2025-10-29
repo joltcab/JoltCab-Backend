@@ -13,16 +13,22 @@ module.exports = function(app) {
   // ==================== BASE44 PORTED ====================
   
   // AI Driver Matching
-  app.route('/api/ai/match-driver')
-    .post(authMiddleware.isAuthenticated, aiMatchingController.matchDriver);
+  if (aiMatchingController && aiMatchingController.matchDriver) {
+    app.route('/api/ai/match-driver-advanced')
+      .post(authMiddleware.isAuthenticated, aiMatchingController.matchDriver);
+  }
 
   // AI Dynamic Pricing
-  app.route('/api/ai/dynamic-pricing')
-    .post(authMiddleware.isAuthenticated, aiPricingController.calculateDynamicPrice);
+  if (aiPricingController && aiPricingController.calculateDynamicPrice) {
+    app.route('/api/ai/dynamic-pricing-advanced')
+      .post(authMiddleware.isAuthenticated, aiPricingController.calculateDynamicPrice);
+  }
 
   // AI Support Chatbot
-  app.route('/api/ai/chatbot')
-    .post(authMiddleware.isAuthenticated, aiChatbotController.chatWithSupport);
+  if (aiChatbotController && aiChatbotController.chatWithSupport) {
+    app.route('/api/ai/chatbot')
+      .post(authMiddleware.isAuthenticated, aiChatbotController.chatWithSupport);
+  }
 
   // ==================== ORIGINAL ROUTES ====================
   
