@@ -3,8 +3,18 @@
  */
 
 const aiController = require('../controllers/ai');
+const aiMatchingController = require('../controllers/ai/aiDriverMatching');
+const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
+  
+  // ==================== BASE44 PORTED ====================
+  
+  // AI Driver Matching (Base44)
+  app.route('/api/ai/match-driver-advanced')
+    .post(authMiddleware.isAuthenticated, aiMatchingController.matchDriver);
+  
+  // ==================== ORIGINAL ROUTES ====================
   
   // ============================================
   // PRECIOS DINÁMICOS CON IA
