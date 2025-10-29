@@ -1,85 +1,70 @@
-/**
- * Script para resetear la contraseña del administrador
- * Uso: node scripts/reset-admin-password.js
- */
+const mongoose = require('mongoose');
+const crypto = require('crypto');
+require('dotenv').config();
 
-var mongoose = require('mongoose');
-var crypto = require('crypto');
+const mongoUrl = process.env.MONGODB_URI || process.env.MONGO_URL || 'mongodb://localhost:27017/joltcab';
 
-// Configuración
-var DB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/joltcab';
-var NEW_PASSWORD = 'admin123';  // Cambia esto a la contraseña que quieras
-
-console.log('=================================');
-console.log('Reset Admin Password Script');
-console.log('=================================');
-console.log('Database:', DB_URI);
-console.log('New Password:', NEW_PASSWORD);
-console.log('=================================\n');
-
-// Conectar a MongoDB
-mongoose.connect(DB_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
+mongoose.connect(mongoUrl, {
+  useNewUrlParser: true,
+  useUnifiedTopology: true
+}).then(() => {
+  console.log('✅ Conectado a MongoDB');
+}).catch(err => {
+  console.error('❌ Error:', err);
+  process.exit(1);
 });
 
-// Definir schema de Admin
-var AdminSchema = new mongoose.Schema({
-    email: String,
-    password: String,
-    first_name: String,
-    last_name: String,
-    phone: String,
-    country_phone_code: String
-});
+const Admin = require('../app/models/admin');
 
-var Admin = mongoose.model('admin', AdminSchema);
-
-mongoose.connection.on('connected', function () {
-    console.log('✓ Connected to MongoDB\n');
+async function resetPassword() {
+  try {
+    const email = 'admin@joltcab.com';
+    const newPassword = 'Admin123!';
     
-    // Buscar el admin
-    Admin.findOne({}).then(function(admin) {
-        if (!admin) {
-            console.log('✗ No admin found in database');
-            console.log('Creating new admin...\n');
-            
-            // Crear nuevo admin
-            var newAdmin = new Admin({
-                email: 'admin@joltcab.com',
-                password: crypto.createHash('md5').update(NEW_PASSWORD).digest("hex"),
-                first_name: 'Admin',
-                last_name: 'JoltCab',
-                phone: '1234567890',
-                country_phone_code: '+1'
-            });
-            
-            return newAdmin.save();
-        } else {
-            console.log('✓ Admin found:', admin.email);
-            console.log('Updating password...\n');
-            
-            // Actualizar contraseña
-            admin.password = crypto.createHash('md5').update(NEW_PASSWORD).digest("hex");
-            return admin.save();
-        }
-    }).then(function(admin) {
-        console.log('=================================');
-        console.log('✓ SUCCESS!');
-        console.log('=================================');
-        console.log('Email:', admin.email);
-        console.log('Password:', NEW_PASSWORD);
-        console.log('=================================\n');
-        console.log('You can now login to admin panel with these credentials.\n');
-        
-        process.exit(0);
-    }).catch(function(err) {
-        console.error('✗ Error:', err);
-        process.exit(1);
-    });
-});
-
-mongoose.connection.on('error', function (err) {
-    console.error('✗ MongoDB connection error:', err);
+    // Buscar admin
+    let admin = await Admin.findOne({ email });
+    
+    if (!admin) {
+      console.log('⚠️  Admin no existe, creando...');
+      admin = new Admin({
+        email,
+        username: 'admin',
+        first_name: 'Super',
+        last_name: 'Admin',
+        type: 1, // super admin
+        is_active: true,
+        is_email_verified: true,
+        created_at: new Date()
+      });
+    }
+    
+    // Hash SHA-256 (compatible con Base44)
+    const hashedPassword = crypto
+      .createHash('sha256')
+      .update(newPassword)
+      .digest('hex');
+    
+    admin.password = hashedPassword;
+    admin.updated_at = new Date();
+    
+    await admin.save();
+    
+    console.log('✅ Password actualizado exitosamente!');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('📧 Email: admin@joltcab.com');
+    console.log('🔑 Password: Admin123!');
+    console.log('🔐 Hash (SHA-256):', hashedPassword.substring(0, 20) + '...');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    
+    // Verificar
+    const testHash = crypto.createHash('sha256').update(newPassword).digest('hex');
+    console.log('✅ Verificación:', testHash === admin.password ? 'OK' : 'ERROR');
+    
+    process.exit(0);
+  } catch (error) {
+    console.error('❌ Error:', error);
     process.exit(1);
-});
+  }
+}
+
+resetPassword();

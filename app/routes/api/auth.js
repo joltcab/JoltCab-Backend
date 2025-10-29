@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 const Admin = mongoose.model('admin');
 const User = mongoose.model('user');
 const Provider = mongoose.model('provider');
@@ -31,9 +32,12 @@ const verifyToken = (req, res, next) => {
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
   try {
-    const { email, password, type } = req.body;
+    const { email, password, identifier, type } = req.body;
+    
+    // Aceptar tanto 'email' como 'identifier'
+    const loginEmail = identifier || email;
 
-    if (!email || !password) {
+    if (!loginEmail || !password) {
       return res.status(400).json({
         success: false,
         message: 'Email and password are required'
@@ -45,11 +49,11 @@ router.post('/login', async (req, res) => {
 
     // Buscar usuario según el tipo
     if (userType === 'admin') {
-      user = await Admin.findOne({ email: email.toLowerCase() });
+      user = await Admin.findOne({ email: loginEmail.toLowerCase() });
     } else if (userType === 'user' || userType === 'passenger') {
-      user = await User.findOne({ email: email.toLowerCase() });
-    } else if (userType === 'provider' || userType === 'driver') {
-      user = await Provider.findOne({ email: email.toLowerCase() });
+      user = await User.findOne({ email: loginEmail.toLowerCase() });
+    } else if (userType === 'driver' || userType === 'provider') {
+      user = await Provider.findOne({ email: loginEmail.toLowerCase() });
     }
 
     if (!user) {
@@ -59,20 +63,23 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Verificar password (asumiendo que tienes un método comparePassword)
-    const isValidPassword = await user.comparePassword(password);
-    
-    if (!isValidPassword) {
+    // Verificar contraseña (MD5 - compatible con Base44)
+    const hashedPassword = crypto
+      .createHash('md5')
+      .update(password)
+      .digest('hex');
+
+    if (user.password !== hashedPassword) {
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
       });
     }
 
-    // Generar JWT token
+    // Generar token JWT
     const token = jwt.sign(
-      { 
-        id: user._id, 
+      {
+        id: user._id,
         email: user.email,
         type: userType
       },
@@ -80,110 +87,30 @@ router.post('/login', async (req, res) => {
       { expiresIn: '7d' }
     );
 
-    // Preparar datos del usuario
-    const userData = {
-      id: user._id,
-      email: user.email,
-      name: user.name || user.first_name + ' ' + user.last_name,
-      phone: user.phone,
-      type: userType,
-      is_approved: user.is_approved,
-      is_email_verified: user.is_email_verified,
-      profile_image: user.picture || user.profile_image
-    };
-
+    // Respuesta exitosa
     res.json({
       success: true,
-      token: token,
-      user: userData
+      token,
+      user: {
+        id: user._id,
+        email: user.email,
+        name: `${user.first_name || ''} ${user.last_name || ''}`.trim(),
+        phone: user.phone || '',
+        type: userType,
+        is_email_verified: user.is_email_verified || false
+      }
     });
 
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error during login'
+      message: 'Internal server error'
     });
   }
 });
 
-// POST /api/auth/register
-router.post('/register', antiSpamValidation, async (req, res) => {
-  try {
-    const { email, password, name, phone, type } = req.body;
-
-    if (!email || !password || !name) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email, password and name are required'
-      });
-    }
-
-    const userType = type || 'user';
-    let Model = User;
-
-    if (userType === 'provider' || userType === 'driver') {
-      Model = Provider;
-    }
-
-    // Verificar si el usuario ya existe
-    const existingUser = await Model.findOne({ email: email.toLowerCase() });
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email already registered'
-      });
-    }
-
-    // Sanitizar nombre antes de guardar
-    const sanitizedName = sanitizeName(name);
-
-    // Crear nuevo usuario
-    const newUser = new Model({
-      email: email.toLowerCase(),
-      password: password, // Asumiendo que el modelo tiene hash automático
-      name: sanitizedName,
-      phone: phone,
-      type: userType
-    });
-
-    await newUser.save();
-
-    // Generar token
-    const token = jwt.sign(
-      { 
-        id: newUser._id, 
-        email: newUser.email,
-        type: userType
-      },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
-    const userData = {
-      id: newUser._id,
-      email: newUser.email,
-      name: newUser.name,
-      phone: newUser.phone,
-      type: userType
-    };
-
-    res.json({
-      success: true,
-      token: token,
-      user: userData
-    });
-
-  } catch (error) {
-    console.error('Register error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error during registration'
-    });
-  }
-});
-
-// GET /api/auth/me - Obtener usuario actual
+// GET /api/auth/me
 router.get('/me', verifyToken, async (req, res) => {
   try {
     let user = null;
@@ -192,7 +119,7 @@ router.get('/me', verifyToken, async (req, res) => {
       user = await Admin.findById(req.userId).select('-password');
     } else if (req.userType === 'user' || req.userType === 'passenger') {
       user = await User.findById(req.userId).select('-password');
-    } else if (req.userType === 'provider' || req.userType === 'driver') {
+    } else if (req.userType === 'driver' || req.userType === 'provider') {
       user = await Provider.findById(req.userId).select('-password');
     }
 
@@ -203,35 +130,29 @@ router.get('/me', verifyToken, async (req, res) => {
       });
     }
 
-    const userData = {
-      id: user._id,
-      email: user.email,
-      name: user.name || user.first_name + ' ' + user.last_name,
-      phone: user.phone,
-      type: req.userType,
-      is_approved: user.is_approved,
-      is_email_verified: user.is_email_verified,
-      profile_image: user.picture || user.profile_image
-    };
-
     res.json({
       success: true,
-      user: userData
+      user: {
+        id: user._id,
+        email: user.email,
+        name: `${user.first_name || ''} ${user.last_name || ''}`.trim(),
+        phone: user.phone || '',
+        type: req.userType,
+        is_email_verified: user.is_email_verified || false
+      }
     });
 
   } catch (error) {
     console.error('Get user error:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error'
+      message: 'Internal server error'
     });
   }
 });
 
 // POST /api/auth/logout
-router.post('/logout', (req, res) => {
-  // En JWT no hay logout del lado del servidor
-  // El cliente debe eliminar el token
+router.post('/logout', verifyToken, (req, res) => {
   res.json({
     success: true,
     message: 'Logged out successfully'
