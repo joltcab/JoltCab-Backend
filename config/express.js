@@ -26,19 +26,32 @@ module.exports = function () {
 
     // CORS Configuration - FIRST
     app.use(function(req, res, next) {
-        // Permitir origen específico para desarrollo
-        const allowedOrigins = ['http://localhost:5173', 'http://localhost:3000'];
+        // Permitir orígenes de desarrollo y producción
+        const allowedOrigins = [
+            'http://localhost:5173',
+            'http://localhost:3000',
+            'https://joltcab.com',
+            'https://www.joltcab.com',
+            'https://admin.joltcab.com',
+            'https://jolt-cab-c98e6d49.vercel.app',
+            'https://joltcab.vercel.app'
+        ];
         const origin = req.headers.origin;
         
         if (allowedOrigins.includes(origin)) {
             res.header("Access-Control-Allow-Origin", origin);
+        } else if (origin && (origin.includes('joltcab.com') || origin.includes('vercel.app'))) {
+            // Permitir cualquier subdominio de joltcab.com o vercel.app
+            res.header("Access-Control-Allow-Origin", origin);
         } else {
-            res.header("Access-Control-Allow-Origin", "*");
+            // En desarrollo, permitir cualquier origen
+            res.header("Access-Control-Allow-Origin", origin || "*");
         }
         
         res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
-        res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+        res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, Content-Length");
         res.header("Access-Control-Allow-Credentials", "true");
+        res.header("Access-Control-Max-Age", "86400"); // 24 horas de cache para preflight
         
         // Handle preflight requests
         if (req.method === 'OPTIONS') {
