@@ -24,20 +24,10 @@ module.exports = function(app) {
   app.route('/api/ai/chatbot')
     .post(authMiddleware.isAuthenticated, aiChatbotController.chatWithSupport);
 
-  console.log('✅ AI routes configured');
-};
-
-// ==================== ORIGINAL ROUTES ====================
+  // ==================== ORIGINAL ROUTES ====================
   
-  // ============================================
-  // PRECIOS DINÁMICOS CON IA
-  // ============================================
-  
-  /**
-   * Calcular precio dinámico (ruta simplificada documentada)
-   * Body: { pickupLocation, dropoffLocation, vehicleType, estimatedDistance, estimatedDuration }
-   */
-  app.post('/api/ai/dynamic-pricing', aiController.calculateDynamicPrice);
+  // Precios dinámicos (ruta original)
+  app.post('/api/ai/pricing/calculate', aiController.calculateDynamicPrice);
   
   /**
    * Calcular precio dinámico (ruta detallada)
