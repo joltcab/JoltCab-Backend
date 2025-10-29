@@ -250,15 +250,15 @@ module.exports = function () {
     // ======================================================
     
     // ==================== BASE44 PORTED ====================
-    require('../app/routes/auth')(app);           // Authentication (Base44)
-    require('../app/routes/trips')(app);          // Trips & Fares (Base44)
-    require('../app/routes/payments')(app);       // Payments (Base44)
-    require('../app/routes/sms')(app);            // SMS (Base44)
-    require('../app/routes/verification')(app);   // Verification (Base44)
-    require('../app/routes/earnings')(app);       // Earnings (Base44)
-    require('../app/routes/cms')(app);            // CMS (Base44)
-    require('../app/routes/storage')(app);        // Storage (Base44)
-    require('../app/routes/seeding')(app);        // Seeding (Base44)
+    // require('../app/routes/auth')(app);           // Authentication (Base44) - TEMPORALMENTE DESHABILITADO
+    // require('../app/routes/trips')(app);          // Trips & Fares (Base44) - TEMPORALMENTE DESHABILITADO
+    // require('../app/routes/payments')(app);       // Payments (Base44) - TEMPORALMENTE DESHABILITADO
+    // require('../app/routes/sms')(app);            // SMS (Base44) - TEMPORALMENTE DESHABILITADO
+    // require('../app/routes/verification')(app);   // Verification (Base44) - TEMPORALMENTE DESHABILITADO
+    // require('../app/routes/earnings')(app);       // Earnings (Base44) - TEMPORALMENTE DESHABILITADO
+    // require('../app/routes/cms')(app);            // CMS (Base44) - TEMPORALMENTE DESHABILITADO
+    // require('../app/routes/storage')(app);        // Storage (Base44) - TEMPORALMENTE DESHABILITADO
+    // require('../app/routes/seeding')(app);        // Seeding (Base44) - TEMPORALMENTE DESHABILITADO
     // ======================================================
     
     return app;

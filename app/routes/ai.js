@@ -33,7 +33,9 @@ module.exports = function(app) {
   // ==================== ORIGINAL ROUTES ====================
   
   // Precios dinámicos (ruta original)
-  app.post('/api/ai/pricing/calculate', aiController.calculateDynamicPrice);
+  if (aiController && aiController.calculateDynamicPrice) {
+    app.post('/api/ai/pricing/calculate', aiController.calculateDynamicPrice);
+  }
   
   /**
    * Calcular precio dinámico (ruta detallada)
