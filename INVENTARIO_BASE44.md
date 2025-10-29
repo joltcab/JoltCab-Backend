@@ -55,8 +55,8 @@
 - [ ] `calculateDetailedEarnings.js`
 - [ ] `exportRideInvoice.js`
 
-### 7. Verificación (4 funciones)
-- [ ] `uploadDocument.js`
+### 7. Verificación (5 funciones)
+- [x] `uploadDocument.js` ✅ PORTADO
 - [ ] `verifyDocumentAI.js`
 - [ ] `verifySelfieID.js`
 - [ ] `backgroundCheck.js`
@@ -65,7 +65,7 @@
 ### 8. Notificaciones (7 funciones)
 - [x] `sendNotification.js` ✅ PORTADO
 - [ ] `sendEmail.js`
-- [ ] `sendSMS.js`
+- [x] `sendSMS.js` ✅ PORTADO
 - [ ] `sendMassNotification.js`
 - [ ] `pushNotification.js`
 - [ ] `notificationTriggers.js`
@@ -205,15 +205,15 @@
 ## 📊 Progreso
 
 - **Total funciones:** 87
-- **Portadas:** 11 ✅
+- **Portadas:** 13 ✅
 - **En progreso:** 0
-- **Pendientes:** 76
-- **Progreso:** 12.64%
+- **Pendientes:** 74
+- **Progreso:** 14.94%
 
 ---
 
-**Última actualización:** Oct 28, 2025 - 10:30 PM
-**Estado:** Semana 1 - Día 1 EXTENDIDO (Continuando)
+**Última actualización:** Oct 28, 2025 - 10:45 PM
+**Estado:** Semana 1 - Día 1 COMPLETADO 🎉
 **Funciones portadas:**
 1. authenticateUser.js ✅
 2. registerDriver.js ✅
@@ -226,3 +226,5 @@
 9. aiDriverMatching.js ✅
 10. processScheduledRides.js ✅
 11. whatsappBooking.js ✅
+12. sendSMS.js ✅
+13. uploadDocument.js ✅

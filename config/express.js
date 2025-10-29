@@ -253,6 +253,8 @@ module.exports = function () {
     require('../app/routes/auth')(app);           // Authentication (Base44)
     require('../app/routes/trips')(app);          // Trips & Fares (Base44)
     require('../app/routes/payments')(app);       // Payments (Base44)
+    require('../app/routes/sms')(app);            // SMS (Base44)
+    require('../app/routes/verification')(app);   // Verification (Base44)
     // ======================================================
     
     return app;
