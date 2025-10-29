@@ -6,6 +6,8 @@
 const fareController = require('../controllers/trips/calculateFare');
 const driversController = require('../controllers/trips/findNearbyDrivers');
 const assignController = require('../controllers/trips/assignDriver');
+const cancelController = require('../controllers/trips/cancelRide');
+const rateController = require('../controllers/trips/rateRide');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -29,6 +31,14 @@ module.exports = function(app) {
   // Assign driver automatically
   app.route('/api/trips/assign-driver')
     .post(authMiddleware.isAuthenticated, assignController.assignDriver);
+
+  // Cancel ride
+  app.route('/api/trips/cancel-ride')
+    .post(authMiddleware.isAuthenticated, cancelController.cancelRide);
+
+  // Rate ride
+  app.route('/api/trips/rate-ride')
+    .post(authMiddleware.isAuthenticated, rateController.rateRide);
 
   console.log('✅ Trips routes configured');
 };

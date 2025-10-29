@@ -4,6 +4,7 @@
  */
 
 const stripeController = require('../controllers/payments/stripePayment');
+const refundController = require('../controllers/payments/stripeRefund');
 const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
@@ -23,6 +24,10 @@ module.exports = function(app) {
   // Get payment methods
   app.route('/api/payments/payment-methods')
     .get(authMiddleware.isAuthenticated, stripeController.getPaymentMethods);
+
+  // Process refund
+  app.route('/api/payments/refund')
+    .post(authMiddleware.isAuthenticated, refundController.processRefund);
 
   console.log('✅ Payments routes configured');
 };

@@ -32,8 +32,8 @@
 - [ ] `calculateETA.js`
 - [x] `assignDriver.js` ✅ PORTADO
 - [x] `findNearbyDrivers.js` ✅ PORTADO
-- [ ] `cancelRide.js`
-- [ ] `rateRide.js`
+- [x] `cancelRide.js` ✅ PORTADO
+- [x] `rateRide.js` ✅ PORTADO
 - [ ] `trackDriverLocation.js`
 
 ### 4. IA (3 funciones)
@@ -44,7 +44,7 @@
 ### 5. Pagos (7 funciones)
 - [ ] `processPayment.js`
 - [x] `stripePaymentIntent.js` ✅ PORTADO
-- [ ] `stripeRefund.js`
+- [x] `stripeRefund.js` ✅ PORTADO
 - [ ] `stripeWebhook.js`
 - [ ] `payoutDriver.js`
 - [ ] `walletTransfer.js`
@@ -205,10 +205,10 @@
 ## 📊 Progreso
 
 - **Total funciones:** 87
-- **Portadas:** 14 ✅
+- **Portadas:** 17 ✅
 - **En progreso:** 0
-- **Pendientes:** 73
-- **Progreso:** 16.09%
+- **Pendientes:** 70
+- **Progreso:** 19.54%
 
 ---
 
