@@ -100,12 +100,12 @@
 - [ ] `endUserAccess.js`
 - [ ] `verifyConfigStatus.js`
 
-### 13. Cron Jobs (4 funciones)
-- [ ] `cronScheduledRides.js`
+### 13. Cron Jobs (5 funciones)
+- [x] `cronScheduledRides.js` ✅ PORTADO
 - [ ] `cronDailyReports.js`
 - [ ] `cronDocumentExpiry.js`
 - [ ] `cronCleanupOldData.js`
-- [ ] `processScheduledRides.js`
+- [x] `processScheduledRides.js` ✅ PORTADO
 
 ### 14. Storage (5 funciones)
 - [ ] `r2Upload.js`
@@ -205,15 +205,15 @@
 ## 📊 Progreso
 
 - **Total funciones:** 87
-- **Portadas:** 9 ✅
+- **Portadas:** 10 ✅
 - **En progreso:** 0
-- **Pendientes:** 78
-- **Progreso:** 10.34%
+- **Pendientes:** 77
+- **Progreso:** 11.49%
 
 ---
 
-**Última actualización:** Oct 28, 2025 - 10:00 PM
-**Estado:** Semana 1 - Día 1 FINALIZADO 🎉
+**Última actualización:** Oct 28, 2025 - 10:15 PM
+**Estado:** Semana 1 - Día 1 EXTENDIDO (Continuando)
 **Funciones portadas:**
 1. authenticateUser.js ✅
 2. registerDriver.js ✅
@@ -224,3 +224,4 @@
 7. sendNotification.js ✅
 8. stripePaymentIntent.js ✅
 9. aiDriverMatching.js ✅
+10. processScheduledRides.js ✅

@@ -28,6 +28,7 @@ var req = require("request");
 var Transfer_History = require('mongoose').model('transfer_history');
 var utils = require('./utils');
 var config = require('../../config/config');
+var scheduledRidesProcessor = require('./cron/scheduledRides');
 
 // Configurar Redis client para Redis 4.x
 var redis = require('redis').createClient(config.redis || {});
@@ -116,6 +117,19 @@ var run_continue_30_sec_cron = new CronJob('*/30 * * * * *', function () {
 
 });
 run_continue_30_sec_cron.start();
+
+// ==================== BASE44 PORTED: Scheduled Rides Processor ====================
+// Cron cada 5 minutos para procesar viajes programados con recordatorios
+var run_scheduled_rides_cron = new CronJob('*/5 * * * *', async function () {
+    console.log('🕐 [Cron] Running scheduled rides processor...');
+    try {
+        await scheduledRidesProcessor.processScheduledRides();
+    } catch (error) {
+        console.error('❌ [Cron] Error in scheduled rides processor:', error);
+    }
+});
+run_scheduled_rides_cron.start();
+console.log('✅ [Cron] Scheduled rides processor started (every 5 minutes)');
 
 function check_provider_trip(provider){
     Trip.findOne({_id: provider.is_trip[0]}).then((trip) => {
