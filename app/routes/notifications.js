@@ -4,8 +4,30 @@
 
 const featureFlags = require('../config/feature-flags');
 const notificationsPg = require('../admin_controllers/notifications-pg');
+const notificationController = require('../controllers/notifications/sendNotification');
+const authMiddleware = require('../middleware/auth');
 
 module.exports = function(app) {
+  
+  // ==================== BASE44 PORTED ROUTES ====================
+  
+  // Send notification (multi-channel)
+  app.route('/api/notifications/send')
+    .post(notificationController.sendNotification);
+
+  // Send mass notification (admin only)
+  app.route('/api/notifications/send-mass')
+    .post(authMiddleware.isAuthenticated, notificationController.sendMassNotification);
+
+  // Get user notifications
+  app.route('/api/notifications')
+    .get(authMiddleware.isAuthenticated, notificationController.getNotifications);
+
+  // Mark notification as read
+  app.route('/api/notifications/:id/read')
+    .put(authMiddleware.isAuthenticated, notificationController.markAsRead);
+
+  // ==================== ORIGINAL ROUTES ====================
   
   app.post('/admin/api/notifications/send', (req, res) => {
     if (featureFlags.usesPostgreSQL('NOTIFICATIONS_PG')) {
