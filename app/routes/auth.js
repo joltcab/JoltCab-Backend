@@ -14,53 +14,63 @@ const authMiddleware = require('../middleware/auth');
 module.exports = function(app) {
   
   // Login
-  app.route('/api/auth/login')
-    .post(authController.login);
+  if (authController && authController.login) {
+    app.post('/api/auth/login', authController.login);
+  }
 
   // Get current user
-  app.route('/api/auth/me')
-    .get(authMiddleware.isAuthenticated, authController.me);
+  if (authController && authController.me) {
+    app.get('/api/auth/me', authMiddleware.isAuthenticated, authController.me);
+  }
 
   // Logout
-  app.route('/api/auth/logout')
-    .post(authMiddleware.isAuthenticated, authController.logout);
+  if (authController && authController.logout) {
+    app.post('/api/auth/logout', authMiddleware.isAuthenticated, authController.logout);
+  }
 
   // Register as driver
-  app.route('/api/auth/register-driver')
-    .post(authMiddleware.isAuthenticated, registerDriverController.registerDriver);
+  if (registerController && registerController.registerDriver) {
+    app.post('/api/auth/register-driver', authMiddleware.isAuthenticated, registerController.registerDriver);
+  }
 
   // Get driver profile
   app.route('/api/auth/driver-profile')
     .get(authMiddleware.isAuthenticated, registerController.getDriverProfile);
 
   // Change password
-  app.route('/api/auth/change-password')
-    .post(authMiddleware.isAuthenticated, passwordController.changePassword);
+  if (passwordController && passwordController.changePassword) {
+    app.post('/api/auth/change-password', authMiddleware.isAuthenticated, passwordController.changePassword);
+  }
 
-  // Forgot password
-  app.route('/api/auth/forgot-password')
-    .post(passwordController.forgotPassword);
+  // Reset password request
+  if (resetPasswordController && resetPasswordController.requestReset) {
+    app.post('/api/auth/reset-password', resetPasswordController.requestReset);
+  }
 
-  // Reset password
-  app.route('/api/auth/request-reset')
-    .post(resetPasswordController.requestReset);
-  
-  app.route('/api/auth/reset-password')
-    .post(resetPasswordController.resetPassword);
+  // Reset password confirm
+  if (resetPasswordController && resetPasswordController.confirmReset) {
+    app.post('/api/auth/reset-password/confirm', resetPasswordController.confirmReset);
+  }
 
   // Verify email
-  app.route('/api/auth/send-verification')
-    .post(authMiddleware.isAuthenticated, verifyEmailController.sendVerification);
-  
-  app.route('/api/auth/verify-email')
-    .post(verifyEmailController.verifyEmail);
+  if (verifyEmailController && verifyEmailController.verifyEmail) {
+    app.post('/api/auth/verify-email', verifyEmailController.verifyEmail);
+  }
 
-  // User profile
-  app.route('/api/auth/update-profile')
-    .put(authMiddleware.isAuthenticated, profileController.updateProfile);
-  
-  app.route('/api/auth/delete-account')
-    .delete(authMiddleware.isAuthenticated, profileController.deleteAccount);
+  // Get user profile
+  if (profileController && profileController.getCurrentUser) {
+    app.get('/api/auth/profile', authMiddleware.isAuthenticated, profileController.getCurrentUser);
+  }
+
+  // Update user profile
+  if (profileController && profileController.updateProfile) {
+    app.put('/api/auth/profile', authMiddleware.isAuthenticated, profileController.updateProfile);
+  }
+
+  // Delete account
+  if (profileController && profileController.deleteAccount) {
+    app.delete('/api/auth/account', authMiddleware.isAuthenticated, profileController.deleteAccount);
+  }
 
   console.log('✅ Auth routes configured');
 };
